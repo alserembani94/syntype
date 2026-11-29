@@ -1,0 +1,254 @@
+=== Greet.m
+NSString *Greet(NSString *name) {
+    return [NSString stringWithFormat:@"Hello, %@!", name];
+}
+=== Literals.m
+NSArray<NSString *> *names = @[@"Ada", @"Grace", @"Linus"];
+NSDictionary *ages = @{@"Ada": @36, @"Grace": @85};
+=== Notifications.m
+NSNotificationName const SessionDidExpireNotification = @"SessionDidExpireNotification";
+=== Clamp.m
+static inline CGFloat Clamp(CGFloat value, CGFloat low, CGFloat high) {
+    return MIN(MAX(value, low), high);
+}
+=== MainQueue.m
+dispatch_async(dispatch_get_main_queue(), ^{
+    [self.tableView reloadData];
+});
+=== WeakSelf.m
+__weak typeof(self) weakSelf = self;
+self.onClose = ^{
+    [weakSelf dismissViewControllerAnimated:YES completion:nil];
+};
+=== Person.m
+#import <Foundation/Foundation.h>
+
+@interface Person : NSObject
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic) NSInteger age;
+@end
+
+@implementation Person
+
+- (BOOL)isAdult {
+    return self.age >= 18;
+}
+
+@end
+=== Trimmed.m
+#import <Foundation/Foundation.h>
+
+@interface NSString (Trimmed)
+- (NSString *)trimmed;
+@end
+
+@implementation NSString (Trimmed)
+
+- (NSString *)trimmed {
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    return [self stringByTrimmingCharactersInSet:spaces];
+}
+
+@end
+=== Settings.m
+#import <Foundation/Foundation.h>
+
+@implementation Settings
+
++ (instancetype)shared {
+    static Settings *shared = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        shared = [[Settings alloc] init];
+    });
+    return shared;
+}
+
+@end
+=== PlayerDelegate.m
+@class Player;
+
+@protocol PlayerDelegate <NSObject>
+- (void)playerDidFinish:(Player *)player;
+@optional
+- (void)player:(Player *)player didFailWithError:(NSError *)error;
+@end
+
+@interface Player : NSObject
+@property (nonatomic, weak, nullable) id<PlayerDelegate> delegate;
+@end
+=== ActiveUsers.m
+#import <Foundation/Foundation.h>
+
+NSArray<User *> *ActiveUsers(NSArray<User *> *users) {
+    NSIndexSet *indexes = [users indexesOfObjectsPassingTest:^BOOL(User *user,
+        NSUInteger index, BOOL *stop) {
+        return user.isActive;
+    }];
+    return [users objectsAtIndexes:indexes];
+}
+=== TodoListViewController.m
+#import <UIKit/UIKit.h>
+
+@interface TodoListViewController : UITableViewController
+@property (nonatomic, copy) NSArray<NSString *> *todos;
+@end
+
+@implementation TodoListViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"Todos";
+    [self.tableView registerClass:[UITableViewCell class]
+        forCellReuseIdentifier:@"Cell"];
+}
+
+- (NSInteger)tableView:(UITableView *)tableView
+    numberOfRowsInSection:(NSInteger)section {
+    return self.todos.count;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView
+    cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"Cell"
+        forIndexPath:indexPath];
+    cell.textLabel.text = self.todos[indexPath.row];
+    return cell;
+}
+
+@end
+=== APIClient.m
+#import <Foundation/Foundation.h>
+
+typedef void (^JSONCompletion)(NSDictionary *_Nullable json, NSError *_Nullable error);
+
+@interface APIClient : NSObject
+@property (nonatomic, strong) NSURL *baseURL;
+@end
+
+@implementation APIClient
+
+- (void)fetchPath:(NSString *)path completion:(JSONCompletion)completion {
+    NSURL *url = [self.baseURL URLByAppendingPathComponent:path];
+    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:url
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        if (error) {
+            completion(nil, error);
+            return;
+        }
+        NSError *parseError = nil;
+        NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data
+            options:0 error:&parseError];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(json, parseError);
+        });
+    }];
+    [task resume];
+}
+
+@end
+=== Note.m
+#import <Foundation/Foundation.h>
+
+@interface Note : NSObject <NSSecureCoding>
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, strong) NSDate *createdAt;
+@end
+
+@implementation Note
+
++ (BOOL)supportsSecureCoding {
+    return YES;
+}
+
+- (instancetype)initWithDictionary:(NSDictionary *)dictionary {
+    if (self = [super init]) {
+        _title = [dictionary[@"title"] copy];
+        _createdAt = [NSDate date];
+    }
+    return self;
+}
+
+- (instancetype)initWithCoder:(NSCoder *)coder {
+    if (self = [super init]) {
+        _title = [coder decodeObjectOfClass:[NSString class] forKey:@"title"];
+        _createdAt = [coder decodeObjectOfClass:[NSDate class] forKey:@"createdAt"];
+    }
+    return self;
+}
+
+- (void)encodeWithCoder:(NSCoder *)coder {
+    [coder encodeObject:self.title forKey:@"title"];
+    [coder encodeObject:self.createdAt forKey:@"createdAt"];
+}
+
+@end
+=== BadgeView.m
+#import <UIKit/UIKit.h>
+
+@interface BadgeView : UIView
+@property (nonatomic, strong, readonly) UILabel *label;
+@end
+
+@implementation BadgeView
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if (self = [super initWithFrame:frame]) {
+        self.backgroundColor = [UIColor systemBlueColor];
+        self.layer.cornerRadius = 12;
+        self.layoutMargins = UIEdgeInsetsMake(4, 8, 4, 8);
+
+        _label = [[UILabel alloc] init];
+        _label.translatesAutoresizingMaskIntoConstraints = NO;
+        _label.textColor = [UIColor whiteColor];
+        _label.font = [UIFont boldSystemFontOfSize:13];
+        [self addSubview:_label];
+
+        UILayoutGuide *margins = self.layoutMarginsGuide;
+        [NSLayoutConstraint activateConstraints:@[
+            [_label.topAnchor constraintEqualToAnchor:margins.topAnchor],
+            [_label.bottomAnchor constraintEqualToAnchor:margins.bottomAnchor],
+            [_label.leadingAnchor constraintEqualToAnchor:margins.leadingAnchor],
+            [_label.trailingAnchor constraintEqualToAnchor:margins.trailingAnchor],
+        ]];
+    }
+    return self;
+}
+
+@end
+=== ImageCache.m
+#import <UIKit/UIKit.h>
+
+@interface ImageCache : NSObject
+- (nullable UIImage *)imageForKey:(NSString *)key;
+- (void)setImage:(UIImage *)image forKey:(NSString *)key;
+@end
+
+@implementation ImageCache {
+    NSMutableDictionary<NSString *, UIImage *> *_images;
+    dispatch_queue_t _queue;
+}
+
+- (instancetype)init {
+    if (self = [super init]) {
+        _images = [NSMutableDictionary dictionary];
+        _queue = dispatch_queue_create("cache.images", DISPATCH_QUEUE_CONCURRENT);
+    }
+    return self;
+}
+
+- (nullable UIImage *)imageForKey:(NSString *)key {
+    __block UIImage *image = nil;
+    dispatch_sync(_queue, ^{
+        image = self->_images[key];
+    });
+    return image;
+}
+
+- (void)setImage:(UIImage *)image forKey:(NSString *)key {
+    dispatch_barrier_async(_queue, ^{
+        self->_images[key] = image;
+    });
+}
+
+@end
