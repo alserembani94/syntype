@@ -63,6 +63,8 @@ ReactDOM is the largest single piece. The usual escape, Preact's compatibility l
 - **No source maps in production;** only `report:bundle` builds with them, into `.visual/`.
 - **Snippet data files** (`/data/snippets/…`) are for the server, which replays submitted runs against them; the game doesn't fetch them.
 
+- **No CSS from language data:** Tailwind doesn't scan `src/languages` (`src/styles/system.css`), which holds no UI, so a word in a snippet or a suggestion list (`ordinal`, `lowercase`, `resize`) can't become a utility class; `tailwind.test.ts` checks it with Tailwind's own scanner. Before the rule, three such classes shipped (39 bytes gzip).
+
 Not measured yet: the Google Fonts families, loaded from another site.
 
 ## Measuring

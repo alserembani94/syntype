@@ -4,9 +4,10 @@
  * color-scheme (design system step 5).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
+import { Scanner } from '@tailwindcss/oxide'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const dir = fileURLToPath(new URL('.', import.meta.url))
@@ -181,5 +182,29 @@ describe('sizes come from the scale (D1)', () => {
   it('no arbitrary properties ([text-shadow:…]): a utility or a theme value does it once', () => {
     const found = utilities.filter((u) => /^\[[a-z-]+:[^\]]+\]$/.test(u.utility)).map((u) => `${u.where}: ${u.token}`)
     expect(found).toEqual([])
+  })
+})
+
+describe('what Tailwind scans', () => {
+  // system.css's @source rules, given to Tailwind's own scanner as the build does.
+  const sources = [...read('./system.css').matchAll(/@source (not )?"([^"]+)";/g)].map(([, not, path]) => {
+    const full = resolve(dir, path)
+    const glob = full.search(/[*{]/)
+    const base = glob < 0 ? full : dirname(full.slice(0, glob))
+    return { base, pattern: glob < 0 ? '**/*' : relative(base, full), negated: !!not }
+  })
+  const scanner = new Scanner({ sources })
+  const candidates = new Set(scanner.scan())
+
+  it("skips the languages (snippets and suggestion words), so a word in one can't add CSS", () => {
+    expect(scanner.files.filter((f) => f.includes('/src/languages/'))).toEqual([])
+    // Once scanned: "ordinal" in a Kotlin snippet, "lowercase" in Kotlin's suggestion words.
+    expect(candidates.has('ordinal')).toBe(false)
+    expect(candidates.has('lowercase')).toBe(false)
+  })
+
+  it('still scans the app itself', () => {
+    expect(scanner.files.some((f) => f.endsWith('src/App.tsx'))).toBe(true)
+    expect(candidates.has('text-muted-foreground')).toBe(true)
   })
 })

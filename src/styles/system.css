@@ -22,8 +22,12 @@
 
 /*
  * Tailwind scans only the app's source for classes: not tests, scripts, fixtures
- * or the agent skills in .claude (whose examples would add unused utilities).
+ * or the agent skills in .claude (whose examples would add unused utilities), nor
+ * the languages, which hold no UI: their snippets and suggestion words ("ordinal",
+ * "lowercase") would become utilities every visitor downloads (tailwind.test.ts
+ * checks with Tailwind's own scanner).
  */
 @source "../";
 @source "../../*.html";
 @source not "../**/*.test.ts";
+@source not "../languages";
