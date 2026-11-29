@@ -17,6 +17,7 @@ Every snippet is real, idiomatic code of the kind people write, declares the nam
 | Go | Systems | gofmt: tabs (shown 4 wide) | tab | structs, slices, interfaces, error handling |
 | x86-64 Assembly | Systems | NASM syntax, Linux syscalls; labels at column 0, instructions one level in | 4 | syscalls, loops, string functions, a bubble sort |
 | C# | Applications | C# 12 on .NET 8: records, pattern matching, file-scoped namespaces, primary constructors, collection expressions; Allman braces. .NET 8's implicit usings are assumed; snippets write only the others (`using System.Text;`) | 4 | records, LINQ, async/await, pattern matching, generic repositories |
+| Java | Applications | Java 21 LTS: records, sealed interfaces, pattern matching in `switch` and `instanceof` (record patterns), `var`, text blocks, streams, `Optional`; Oracle's conventions, braces on the same line; standard library only. A file's snippet name is its public class (`OrderService.java`) | 4 | records, sealed types and pattern matching, streams and collectors, an LRU cache, file I/O, `CompletableFuture` |
 | Objective-C | Applications | Modern: ARC, `@property`, blocks and GCD, literals (`@[]`, `@{}`, `@42`), nullability, lightweight generics; Foundation and UIKit; Xcode's style, braces on the same line. A class's `@interface` and `@implementation` share one `.m` file. Long message sends wrap with one extra indent level, not Xcode's colon alignment (R4) | 4 | classes, categories, delegates, singletons, table views, `NSURLSession`, `NSSecureCoding`, Auto Layout, a concurrent cache |
 | Python | Scripting | Python 3, PEP 8, type hints where natural | 4 | comprehensions, dataclasses, async functions |
 | YAML | Data & config | Real configuration files | 2 | GitHub Actions, Docker Compose, Kubernetes, OpenAPI, tool configs |
@@ -47,6 +48,7 @@ Auto-close pairs come from the language's VS Code `language-configuration.json`,
 | Go | VS Code, `extensions/go/language-configuration.json` |
 | x86-64 Assembly | Extension 13xforever.language-x86-64-assembly |
 | C# | VS Code, `extensions/csharp/language-configuration.json` |
+| Java | VS Code, `extensions/java/language-configuration.json` |
 | Objective-C | VS Code, `extensions/objective-c/language-configuration.json` |
 | Python | VS Code, `extensions/python/language-configuration.json` |
 | YAML | VS Code, `extensions/yaml/language-configuration.json` |

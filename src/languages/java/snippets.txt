@@ -1,0 +1,260 @@
+=== Point.java
+public record Point(double x, double y) {
+    double length() {
+        return Math.hypot(x, y);
+    }
+}
+=== SortedNames.java
+var names = users.stream().map(User::name).sorted().toList();
+=== FindEmail.java
+String email = findUser(id).map(User::email).orElse("unknown");
+=== DayKind.java
+String kind = switch (day) {
+    case SATURDAY, SUNDAY -> "weekend";
+    default -> "weekday";
+};
+=== ActiveUsersQuery.java
+String query = """
+    SELECT id, name
+    FROM users
+    WHERE active = true
+    """;
+=== Shapes.java
+sealed interface Shape permits Circle, Square {}
+record Circle(double r) implements Shape {}
+record Square(double a) implements Shape {}
+
+static double area(Shape shape) {
+    return switch (shape) {
+        case Circle c -> Math.PI * c.r() * c.r();
+        case Square s -> s.a() * s.a();
+    };
+}
+=== NamesByCity.java
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+Map<String, List<String>> namesByCity = people.stream()
+    .collect(Collectors.groupingBy(
+        Person::city,
+        Collectors.mapping(Person::name, Collectors.toList())));
+=== InsufficientFundsException.java
+public class InsufficientFundsException extends Exception {
+    private final long shortfall;
+
+    public InsufficientFundsException(long shortfall) {
+        super("Short by " + shortfall);
+        this.shortfall = shortfall;
+    }
+
+    public long shortfall() {
+        return shortfall;
+    }
+}
+=== Coin.java
+public enum Coin {
+    PENNY(1),
+    NICKEL(5),
+    DIME(10),
+    QUARTER(25);
+
+    private final int cents;
+
+    Coin(int cents) {
+        this.cents = cents;
+    }
+
+    public int cents() {
+        return cents;
+    }
+}
+=== DueDate.java
+import java.time.LocalDate;
+
+static LocalDate dueDate(LocalDate start, int workingDays) {
+    LocalDate date = start;
+    while (workingDays > 0) {
+        date = date.plusDays(1);
+        if (date.getDayOfWeek().getValue() < 6) {
+            workingDays--;
+        }
+    }
+    return date;
+}
+=== OrderService.java
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+record Order(String id, String customer, long totalCents) {}
+
+interface OrderRepository {
+    Optional<Order> findById(String id);
+
+    List<Order> findByCustomer(String customer);
+
+    void save(Order order);
+}
+
+class InMemoryOrderRepository implements OrderRepository {
+    private final Map<String, Order> orders = new HashMap<>();
+
+    @Override
+    public Optional<Order> findById(String id) {
+        return Optional.ofNullable(orders.get(id));
+    }
+
+    @Override
+    public List<Order> findByCustomer(String customer) {
+        List<Order> result = new ArrayList<>();
+        for (Order order : orders.values()) {
+            if (order.customer().equals(customer)) {
+                result.add(order);
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public void save(Order order) {
+        orders.put(order.id(), order);
+    }
+}
+
+public class OrderService {
+    private final OrderRepository repository;
+
+    public OrderService(OrderRepository repository) {
+        this.repository = repository;
+    }
+
+    public long totalSpent(String customer) {
+        return repository.findByCustomer(customer).stream()
+            .mapToLong(Order::totalCents)
+            .sum();
+    }
+}
+=== LruCache.java
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class LruCache<K, V> {
+    private final int capacity;
+    private final LinkedHashMap<K, V> entries;
+
+    public LruCache(int capacity) {
+        this.capacity = capacity;
+        this.entries = new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > LruCache.this.capacity;
+            }
+        };
+    }
+
+    public V get(K key) {
+        return entries.get(key);
+    }
+
+    public void put(K key, V value) {
+        entries.put(key, value);
+    }
+
+    public int size() {
+        return entries.size();
+    }
+}
+=== WordCount.java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
+public class WordCount {
+    public static void main(String[] args) throws IOException {
+        Map<String, Integer> counts = new HashMap<>();
+        try (BufferedReader reader = Files.newBufferedReader(Path.of(args[0]))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                for (String word : line.toLowerCase().split("\\W+")) {
+                    if (!word.isBlank()) {
+                        counts.merge(word, 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        counts.entrySet().stream()
+            .sorted((a, b) -> b.getValue() - a.getValue())
+            .limit(10)
+            .forEach(e -> System.out.println(e.getKey() + " " + e.getValue()));
+    }
+}
+=== PriceCheck.java
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class PriceCheck {
+    record Quote(String store, long cents) {}
+
+    static Quote fetchQuote(String store, String item) {
+        long cents = Math.abs((store + item).hashCode()) % 5000;
+        return new Quote(store, cents);
+    }
+
+    public static void main(String[] args) {
+        List<String> stores = List.of("north", "south", "online");
+        try (ExecutorService pool = Executors.newFixedThreadPool(3)) {
+            List<CompletableFuture<Quote>> futures = stores.stream()
+                .map(store -> CompletableFuture.supplyAsync(
+                    () -> fetchQuote(store, "headphones"), pool))
+                .toList();
+            Quote best = futures.stream()
+                .map(CompletableFuture::join)
+                .min((a, b) -> Long.compare(a.cents(), b.cents()))
+                .orElseThrow();
+            System.out.println("Cheapest at " + best.store() + ": " + best.cents());
+        }
+    }
+}
+=== Calculator.java
+public class Calculator {
+    sealed interface Expr permits Num, Add, Mul, Neg {}
+
+    record Num(double value) implements Expr {}
+
+    record Add(Expr left, Expr right) implements Expr {}
+
+    record Mul(Expr left, Expr right) implements Expr {}
+
+    record Neg(Expr operand) implements Expr {}
+
+    static double eval(Expr expr) {
+        return switch (expr) {
+            case Num n -> n.value();
+            case Add(Expr left, Expr right) -> eval(left) + eval(right);
+            case Mul(Expr left, Expr right) -> eval(left) * eval(right);
+            case Neg(Expr operand) -> -eval(operand);
+        };
+    }
+
+    static String show(Expr expr) {
+        return switch (expr) {
+            case Num n -> String.valueOf(n.value());
+            case Add(var l, var r) -> "(" + show(l) + " + " + show(r) + ")";
+            case Mul(var l, var r) -> show(l) + " * " + show(r);
+            case Neg(var operand) -> "-" + show(operand);
+        };
+    }
+
+    public static void main(String[] args) {
+        Expr expr = new Mul(new Add(new Num(2), new Num(3)), new Neg(new Num(4)));
+        System.out.println(show(expr) + " = " + eval(expr));
+    }
+}
