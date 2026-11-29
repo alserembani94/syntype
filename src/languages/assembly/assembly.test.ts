@@ -25,6 +25,8 @@ const toolsReady = process.platform === 'linux' && process.arch === 'x64' && ['n
 const programs: Record<string, { input?: string; output: string }> = {
   'hello.asm': { output: 'Hello, world!\n' },
   'echo.asm': { input: 'meow\npurr\n', output: 'meow\npurr\n' },
+  'word_count.asm': { input: 'meow purr\n\thiss  \nend', output: '2 4 21\n' },
+  'fizzbuzz.asm': { output: '1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n' },
   'print_number.asm': { output: '2026\n' },
   'countdown.asm': { output: '3\n2\n1\n' },
 }

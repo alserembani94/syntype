@@ -7,7 +7,6 @@
 import {
   acceptCompletion,
   backspace,
-  counts,
   createRun,
   isFinished,
   move,
@@ -93,7 +92,13 @@ export type LoggedAction =
   | { type: 'resume'; now: number }
   | { type: 'tick'; now: number }
 
-const logged = (s: TestState, a: LoggedAction): TestState => ({ ...s, log: [...s.log, a] })
+/** Appends to the log; a replay (RunOptions.inPlace) appends in place, as copying made it O(n²). */
+/** Appends a sample; a replay appends in place, as the log does (a 30-minute run has 1,800). */
+const sampled = (s: TestState, now: number): Sample[] =>
+  s.run.inPlace ? (s.samples.push(sample(s, now)), s.samples) : [...s.samples, sample(s, now)]
+
+const logged = (s: TestState, a: LoggedAction): TestState =>
+  s.run.inPlace ? (s.log.push(a), { ...s }) : { ...s, log: [...s.log, a] }
 
 export type Action =
   | { type: 'load'; snippet: Snippet; options: TestOptions }
@@ -219,7 +224,7 @@ function sample(s: TestState, now: number): Sample {
   const since = t - (s.samples.at(-1)?.t ?? 0)
   return {
     t,
-    wpm: wpm(counts(s.run).correct, t),
+    wpm: wpm(s.run.correctChars, t),
     raw: since > 0 ? wpm(s.intervalTyped, since) : 0,
     errors: s.intervalErrors,
   }
@@ -231,7 +236,7 @@ function finishIfDone(s: TestState, now: number): TestState {
     ...s,
     phase: 'done',
     finishedAt: now,
-    samples: [...s.samples, sample(s, now)],
+    samples: sampled(s, now),
     intervalTyped: 0,
     intervalErrors: 0,
     suggest: null,
@@ -364,7 +369,7 @@ export function reducer(s: TestState, a: Action): TestState {
       return {
         ...logged(s, { type: 'tick', now: a.now }),
         now: a.now,
-        samples: [...s.samples, sample(s, a.now)],
+        samples: sampled(s, a.now),
         intervalTyped: 0,
         intervalErrors: 0,
       }

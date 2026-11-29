@@ -16,7 +16,7 @@ Not goals for now: weekly or monthly boards, boards that rank across snippets, l
 | Topic | Decision |
 |---|---|
 | Boards | **One per snippet.** The leaderboard page is browsed by language, then snippet. |
-| Lengths | No "any length" anywhere: removed from the game too. Every run belongs to its snippet's length. |
+| Lengths | Short, medium, long and **extended** (over 800 characters, added 29 Nov 2026). No "any length" anywhere: removed from the game too. Every run belongs to its snippet's current length, which follows its text (`lengthOf`): when extended arrived, the 27 snippets over 800 characters moved from long, and migration `0006_extended.sql` relabelled their stored versions; on the device, personal bests read each snippet's current length. |
 | Entries | **One per player per snippet.** A better run replaces the old one; the board doesn't grow. |
 | Better | Higher WPM, with at least **75% accuracy** (the game's existing `MIN_ACCURACY_FOR_BEST`). Ties: higher accuracy, then whoever got there first. |
 | Typing aids | Every run records auto-indent, auto-close and autocomplete. Boards show everyone together by default and can be filtered by aids. |
@@ -272,14 +272,15 @@ Cloudflare's free plan:
 - **Workers:** 100,000 requests a day, 10 ms of CPU per request. Static files are free and unlimited.
 - **D1:** 5 million rows read and 100,000 rows written a day, 500 MB per database, 5 GB in total, Time Travel 7 days.
 
-**CPU per submitted run**, measured by replaying realistic logs for all 241 snippets through the real engine:
+**CPU per submitted run**, measured by replaying realistic logs for all 429 snippets through the real check (`checkRun`), each with every typing aid on and off (November 2026, after the extended length):
 
 | Server replay | Typical | Worst, warm | Worst, fresh Worker |
 |---|---|---|---|
-| Keystrokes only (the design) | 0.27 ms | 2.2 ms | ~6.6 ms |
+| Keystrokes only (the design) | 0.07 ms | 1.0 ms | ~3 ms (estimated at 3× warm, as measured before) |
+| A 30-minute run (the cap) of the longest snippet | | 3.9 ms | |
 | Also re-running the suggestion engine | 9.7 ms | 87 ms | n/a |
 
-So the server replays keystrokes only, and the log size is capped. The longest snippets use about two-thirds of the free 10 ms.
+So the server replays keystrokes only, and the log size is capped. The replay is linear in the run's length: it edits one state in place (`inPlace` in `src/lib/engine.ts`, used only by `replayLog`) and keeps a running count of correct characters for the once-a-second samples. Before, every key copied the whole snippet's state and the whole log, and every sample walked the whole snippet: the longest extended snippet (2,277 characters) took 22.8 ms and a 30-minute run of it 28.7 ms, over the free plan's 10 ms. The game keeps copying, because the editor's memoised lines compare old and new states; `runlog.test.ts` checks the two give the same run, log and result for every snippet.
 
 **Traffic:** a 30-day simulation of visitors with random behaviour (25% signed in, about 6 snippets a visit, 70% finished, 1.5 leaderboard views a visit):
 

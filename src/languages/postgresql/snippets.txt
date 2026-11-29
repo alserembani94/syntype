@@ -142,3 +142,88 @@ WITH RECURSIVE reports AS (
 SELECT repeat('-', depth - 1) || name AS employee, depth
 FROM reports
 ORDER BY depth, name;
+=== audit_log.sql
+CREATE TABLE audit_log (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  table_name text NOT NULL,
+  operation text NOT NULL,
+  row_id bigint,
+  old_row jsonb,
+  new_row jsonb,
+  changed_by text NOT NULL DEFAULT current_user,
+  changed_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX audit_log_row_idx ON audit_log (table_name, row_id);
+
+CREATE OR REPLACE FUNCTION record_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    INSERT INTO audit_log (table_name, operation, row_id, old_row)
+    VALUES (TG_TABLE_NAME, TG_OP, OLD.id, to_jsonb(OLD));
+    RETURN OLD;
+  END IF;
+
+  INSERT INTO audit_log (table_name, operation, row_id, old_row, new_row)
+  VALUES (
+    TG_TABLE_NAME,
+    TG_OP,
+    NEW.id,
+    CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) END,
+    to_jsonb(NEW)
+  );
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER audit_changes
+AFTER INSERT OR UPDATE OR DELETE ON orders
+FOR EACH ROW
+EXECUTE FUNCTION record_change();
+=== job_queue.sql
+CREATE TABLE jobs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  queue text NOT NULL DEFAULT 'default',
+  payload jsonb NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  run_at timestamptz NOT NULL DEFAULT now(),
+  locked_at timestamptz,
+  finished_at timestamptz
+);
+
+-- Claim the next due job; SKIP LOCKED lets many workers poll at once.
+CREATE OR REPLACE FUNCTION claim_job(target_queue text)
+RETURNS SETOF jobs
+LANGUAGE sql
+AS $$
+  UPDATE jobs
+  SET locked_at = now(), attempts = attempts + 1
+  WHERE id = (
+    SELECT id
+    FROM jobs
+    WHERE queue = target_queue
+      AND finished_at IS NULL
+      AND run_at <= now()
+      AND (locked_at IS NULL OR locked_at < now() - interval '5 minutes')
+    ORDER BY run_at
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED
+  )
+  RETURNING *;
+$$;
+
+-- Put a failed job back, waiting twice as long after each attempt.
+CREATE OR REPLACE FUNCTION retry_job(job_id bigint)
+RETURNS void
+LANGUAGE sql
+AS $$
+  UPDATE jobs
+  SET locked_at = NULL,
+    run_at = now() + interval '1 second' * power(2, attempts)
+  WHERE id = job_id;
+$$;
+
+CREATE INDEX jobs_due_idx ON jobs (queue, run_at) WHERE finished_at IS NULL;

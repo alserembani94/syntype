@@ -274,3 +274,164 @@ _start:
     mov rax, 60
     xor edi, edi
     syscall
+=== word_count.asm
+; wc: counts the lines, words and bytes on standard input
+section .bss
+    buffer resb 4096
+    digits resb 21
+
+section .text
+    global _start
+
+_start:
+    ; r12 lines, r13 words, r14 bytes, r15 is 1 inside a word
+    xor r12d, r12d
+    xor r13d, r13d
+    xor r14d, r14d
+    xor r15d, r15d
+.read:
+    xor eax, eax
+    xor edi, edi
+    mov rsi, buffer
+    mov edx, 4096
+    syscall
+    test rax, rax
+    jle .report
+    add r14, rax
+    xor ecx, ecx
+.scan:
+    movzx edx, byte [buffer + rcx]
+    cmp dl, 10
+    jne .classify
+    inc r12
+.classify:
+    ; a space, or a tab to a carriage return (9 to 13), ends a word
+    cmp dl, ' '
+    je .space
+    sub dl, 9
+    cmp dl, 4
+    jbe .space
+    test r15d, r15d
+    jnz .next
+    inc r13
+    mov r15d, 1
+    jmp .next
+.space:
+    xor r15d, r15d
+.next:
+    inc rcx
+    cmp rcx, rax
+    jb .scan
+    jmp .read
+
+.report:
+    mov bl, ' '
+    mov rax, r12
+    call print_number
+    mov rax, r13
+    call print_number
+    mov bl, 10
+    mov rax, r14
+    call print_number
+
+    mov eax, 60
+    xor edi, edi
+    syscall
+
+; print_number: writes rax in decimal, then the character in bl
+print_number:
+    lea rsi, [digits + 20]
+    mov [rsi], bl
+    mov ecx, 10
+.divide:
+    xor edx, edx
+    div rcx
+    add dl, '0'
+    dec rsi
+    mov [rsi], dl
+    test rax, rax
+    jnz .divide
+
+    mov eax, 1
+    mov edi, 1
+    lea rdx, [digits + 21]
+    sub rdx, rsi
+    syscall
+    ret
+=== fizzbuzz.asm
+section .data
+    fizz_text db "Fizz"
+    buzz_text db "Buzz"
+    newline db 10
+
+section .bss
+    digits resb 20
+
+section .text
+    global _start
+
+_start:
+    mov ebx, 1
+.loop:
+    ; r12d is set once a word is printed
+    xor r12d, r12d
+    mov eax, ebx
+    xor edx, edx
+    mov ecx, 3
+    div ecx
+    test edx, edx
+    jnz .check_buzz
+    mov rsi, fizz_text
+    mov edx, 4
+    call write
+    mov r12d, 1
+.check_buzz:
+    mov eax, ebx
+    xor edx, edx
+    mov ecx, 5
+    div ecx
+    test edx, edx
+    jnz .check_number
+    mov rsi, buzz_text
+    mov edx, 4
+    call write
+    mov r12d, 1
+.check_number:
+    test r12d, r12d
+    jnz .end_line
+    mov eax, ebx
+    call print_digits
+.end_line:
+    mov rsi, newline
+    mov edx, 1
+    call write
+    inc ebx
+    cmp ebx, 15
+    jbe .loop
+
+    mov eax, 60
+    xor edi, edi
+    syscall
+
+; write: sends rdx bytes from rsi to standard output
+write:
+    mov eax, 1
+    mov edi, 1
+    syscall
+    ret
+
+; print_digits: prints eax in decimal, with no newline
+print_digits:
+    lea rsi, [digits + 20]
+    mov ecx, 10
+.divide:
+    xor edx, edx
+    div ecx
+    add dl, '0'
+    dec rsi
+    mov [rsi], dl
+    test eax, eax
+    jnz .divide
+    lea rdx, [digits + 20]
+    sub rdx, rsi
+    jmp write

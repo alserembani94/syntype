@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backspace, caretPosition, counts, createRun, isFinished, typeChar, type Run } from './engine'
+import { acceptCompletion, backspace, caretPosition, counts, createRun, isFinished, typeChar, type Run } from './engine'
 import { summarize } from './stats'
 import { LANGUAGES, getLanguage, pickSnippet } from '../languages'
 import { parseSnippets } from '../languages/snippets'
@@ -7,6 +7,53 @@ import type { HighlightRules } from '../languages'
 import { tokenize } from './tokenize'
 
 const typeAll = (run: Run, text: string) => [...text].reduce(typeChar, run)
+
+describe('in place (replays)', () => {
+  const code = 'if (a) {\n  go();\n}'
+
+  it('edits the arrays in place but still returns a new run, so "nothing changed" is still `next === prev`', () => {
+    const start = createRun(code, { autoIndent: true, autoClose: false, inPlace: true })
+    const next = typeChar(start, 'i')
+    expect(next).not.toBe(start)
+    expect(next.states).toBe(start.states)
+    expect(backspace(createRun(code, { autoIndent: true, autoClose: false, inPlace: true }))).toEqual(
+      createRun(code, { autoIndent: true, autoClose: false, inPlace: true }),
+    )
+    const atStart = createRun(code, { autoIndent: true, autoClose: false, inPlace: true })
+    expect(backspace(atStart)).toBe(atStart)
+  })
+
+  it('gives the same run as copying', () => {
+    const keys = 'if (x) {\n\b\bgo();\n}'
+    const play = (inPlace: boolean) =>
+      [...keys].reduce((r, k) => (k === '\b' ? backspace(r) : typeChar(r, k)), createRun(code, { autoIndent: true, autoClose: false, inPlace }))
+    const { inPlace: _a, ...copied } = play(false)
+    const { inPlace: _b, ...edited } = play(true)
+    expect(edited).toEqual(copied)
+  })
+
+  it('keeps correctChars equal to counts(run).correct after every step', () => {
+    const lang = getLanguage('javascript')
+    for (const sn of lang.snippets) {
+      let run = createRun(sn.code, { autoIndent: true, autoClose: false })
+      let seed = 1
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+      for (let guard = 0; !isFinished(run) && guard < 20000; guard++) {
+        const r = rand()
+        if (r < 0.04) run = backspace(run, r < 0.01)
+        else if (r < 0.06 && run.pos > 0) run = acceptCompletion(run, Math.max(0, run.pos - 2), 'xy')
+        else run = typeChar(run, r < 0.09 ? '#' : run.chars[run.pos])
+        expect(run.correctChars, sn.name).toBe(counts(run).correct)
+      }
+    }
+  })
+
+  it('leaves the game copying: an earlier state never changes', () => {
+    const start = createRun(code, { autoIndent: true, autoClose: false })
+    typeChar(start, 'x')
+    expect(start.states.every((s) => s === undefined)).toBe(true)
+  })
+})
 
 describe('engine', () => {
   const code = 'if (a) {\n  go();\n}'

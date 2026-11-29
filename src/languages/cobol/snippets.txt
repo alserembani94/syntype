@@ -144,3 +144,70 @@
        REPORT-PARA.
            MOVE WS-BALANCE TO WS-BALANCE-OUT
            DISPLAY "Balance after a year: " WS-BALANCE-OUT.
+=== parse_csv.cbl
+       WORKING-STORAGE SECTION.
+       01  WS-LINE           PIC X(40)
+           VALUE "1042,Acme Supplies,250.75".
+       01  WS-ID             PIC X(6).
+       01  WS-NAME           PIC X(20).
+       01  WS-AMOUNT-TEXT    PIC X(10).
+       01  WS-AMOUNT         PIC 9(5)V99.
+       01  WS-AMOUNT-OUT     PIC ZZ,ZZ9.99.
+
+       PROCEDURE DIVISION.
+           UNSTRING WS-LINE DELIMITED BY ","
+               INTO WS-ID WS-NAME WS-AMOUNT-TEXT
+           END-UNSTRING
+           COMPUTE WS-AMOUNT = FUNCTION NUMVAL(WS-AMOUNT-TEXT)
+           MOVE WS-AMOUNT TO WS-AMOUNT-OUT
+           DISPLAY "Customer " WS-ID ": " WS-NAME
+           DISPLAY "Amount due: " WS-AMOUNT-OUT
+           STOP RUN.
+=== stock_report.cbl
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKRPT.
+
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-STOCK-DATA.
+           05  FILLER PIC X(19) VALUE "Bolts     120000015".
+           05  FILLER PIC X(19) VALUE "Hinges    003500450".
+           05  FILLER PIC X(19) VALUE "Brackets  000000225".
+       01  WS-ITEMS REDEFINES WS-STOCK-DATA.
+           05  WS-ITEM OCCURS 3 TIMES INDEXED BY ITEM-IDX.
+               10  WS-ITEM-NAME  PIC X(10).
+               10  WS-ITEM-QTY   PIC 9(4).
+               10  WS-ITEM-PRICE PIC 9(3)V99.
+       01  WS-VALUE              PIC 9(7)V99.
+       01  WS-TOTAL              PIC 9(7)V99 VALUE ZERO.
+       01  WS-REORDERS           PIC 9 VALUE ZERO.
+       01  WS-STATUS             PIC X(3).
+       01  WS-QTY-OUT            PIC Z,ZZ9.
+       01  WS-VALUE-OUT          PIC $$$,$$9.99.
+
+       PROCEDURE DIVISION.
+           PERFORM PRINT-ITEM VARYING ITEM-IDX FROM 1 BY 1
+               UNTIL ITEM-IDX > 3
+           MOVE WS-TOTAL TO WS-VALUE-OUT
+           DISPLAY "Stock value: " WS-VALUE-OUT
+           DISPLAY "Items to reorder: " WS-REORDERS
+           STOP RUN.
+
+       PRINT-ITEM.
+           COMPUTE WS-VALUE =
+               WS-ITEM-QTY(ITEM-IDX) * WS-ITEM-PRICE(ITEM-IDX)
+           ADD WS-VALUE TO WS-TOTAL
+           EVALUATE TRUE
+               WHEN WS-ITEM-QTY(ITEM-IDX) = ZERO
+                   MOVE "OUT" TO WS-STATUS
+                   ADD 1 TO WS-REORDERS
+               WHEN WS-ITEM-QTY(ITEM-IDX) < 50
+                   MOVE "LOW" TO WS-STATUS
+                   ADD 1 TO WS-REORDERS
+               WHEN OTHER
+                   MOVE "OK" TO WS-STATUS
+           END-EVALUATE
+           MOVE WS-ITEM-QTY(ITEM-IDX) TO WS-QTY-OUT
+           MOVE WS-VALUE TO WS-VALUE-OUT
+           DISPLAY WS-ITEM-NAME(ITEM-IDX) WS-QTY-OUT " "
+               WS-VALUE-OUT " " WS-STATUS.

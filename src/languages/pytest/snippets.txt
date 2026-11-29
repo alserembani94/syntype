@@ -140,3 +140,123 @@ CASES = [
 @pytest.mark.parametrize("title, slug", CASES, ids=[c[1] for c in CASES])
 def test_slugify(title, slug):
     assert slugify(title) == slug
+=== test_rate_limiter.py
+import pytest
+
+from ratelimit import RateLimiter, RateLimitExceeded
+
+
+class FakeClock:
+    def __init__(self, start: float = 0.0) -> None:
+        self.now = start
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+@pytest.fixture
+def clock():
+    return FakeClock()
+
+
+@pytest.fixture
+def limiter(clock):
+    return RateLimiter(limit=3, window=60, clock=clock)
+
+
+def test_allows_requests_up_to_the_limit(limiter):
+    for _ in range(3):
+        limiter.acquire("ada")
+    assert limiter.remaining("ada") == 0
+
+
+def test_rejects_the_next_request(limiter):
+    for _ in range(3):
+        limiter.acquire("ada")
+    with pytest.raises(RateLimitExceeded, match="ada"):
+        limiter.acquire("ada")
+
+
+def test_counts_each_key_separately(limiter):
+    for _ in range(3):
+        limiter.acquire("ada")
+    limiter.acquire("grace")
+    assert limiter.remaining("grace") == 2
+
+
+@pytest.mark.parametrize(
+    ("elapsed", "remaining"),
+    [
+        pytest.param(30, 0, id="inside-window"),
+        pytest.param(60, 3, id="window-ends"),
+        pytest.param(90, 3, id="long-after"),
+    ],
+)
+def test_window_resets(limiter, clock, elapsed, remaining):
+    for _ in range(3):
+        limiter.acquire("ada")
+    clock.advance(elapsed)
+    assert limiter.remaining("ada") == remaining
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_limit_must_be_positive(clock, limit):
+    with pytest.raises(ValueError):
+        RateLimiter(limit=limit, window=60, clock=clock)
+=== test_notes_cli.py
+import json
+import logging
+
+import pytest
+
+from notes import main
+
+
+@pytest.fixture
+def notes_file(tmp_path, monkeypatch):
+    store = tmp_path / "notes.json"
+    monkeypatch.setenv("NOTES_FILE", str(store))
+    return store
+
+
+def read_notes(path):
+    return json.loads(path.read_text())
+
+
+def test_add_saves_a_note(notes_file):
+    assert main(["add", "buy milk"]) == 0
+    assert read_notes(notes_file) == ["buy milk"]
+
+
+def test_list_prints_numbered_notes(notes_file, capsys):
+    notes_file.write_text(json.dumps(["buy milk", "call Ada"]))
+    main(["list"])
+    out = capsys.readouterr().out
+    assert out.splitlines() == ["1. buy milk", "2. call Ada"]
+
+
+def test_list_when_empty(notes_file, capsys):
+    main(["list"])
+    assert "No notes yet" in capsys.readouterr().out
+
+
+def test_done_removes_a_note(notes_file):
+    notes_file.write_text(json.dumps(["buy milk", "call Ada"]))
+    main(["done", "1"])
+    assert read_notes(notes_file) == ["call Ada"]
+
+
+def test_done_warns_about_a_missing_note(notes_file, caplog):
+    with caplog.at_level(logging.WARNING):
+        assert main(["done", "7"]) == 1
+    assert caplog.messages == ["no note 7"]
+
+
+def test_unknown_command_exits(notes_file, capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        main(["archive"])
+    assert excinfo.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err

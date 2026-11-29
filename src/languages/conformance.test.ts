@@ -10,11 +10,17 @@ import { tokenize } from '../lib/tokenize'
 import { counts } from '../lib/engine'
 import { firstMistake, hasService, play, TEST_COMPLETERS } from '../test/harness'
 
-/** R2: snippets per language and length, so a session has variety. */
+/** R2: snippets per language and length, so a session has variety; extended ones are long work, so fewer. */
 export const MIN_SNIPPETS_PER_LENGTH = 4
+const MIN_EXTENDED_SNIPPETS = 2
 /** R4: longest line, roughly what the editor shows on desktop without scrolling sideways. */
 export const MAX_LINE_LENGTH = 88
-const LENGTHS: SnippetLength[] = ['short', 'medium', 'long']
+const MINIMUMS: [number, SnippetLength][] = [
+  [MIN_SNIPPETS_PER_LENGTH, 'short'],
+  [MIN_SNIPPETS_PER_LENGTH, 'medium'],
+  [MIN_SNIPPETS_PER_LENGTH, 'long'],
+  [MIN_EXTENDED_SNIPPETS, 'extended'],
+]
 
 describe('R1 · every language has a unique id', () => {
   it('ids do not repeat', () => {
@@ -33,8 +39,8 @@ describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
     if (!lang.symbolic) expect(lang.highlight.keywords.length).toBeGreaterThan(0)
   })
 
-  it.each(LENGTHS)(`R2 · has at least ${MIN_SNIPPETS_PER_LENGTH} %s snippets`, (length) => {
-    expect(lang.snippets.filter((s) => s.length === length).length).toBeGreaterThanOrEqual(MIN_SNIPPETS_PER_LENGTH)
+  it.each(MINIMUMS)('R2 · has at least %i %s snippets', (min, length) => {
+    expect(lang.snippets.filter((s) => s.length === length).length).toBeGreaterThanOrEqual(min)
   })
 
   it('R3 · snippet names are unique and use the language extension', () => {

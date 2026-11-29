@@ -4,7 +4,8 @@ Work that's agreed or open but not done, so it outlives any one working session.
 
 ## Next
 
-Nothing agreed is waiting to be built.
+- **Find the per-key work that grows with the snippet.** A keystroke costs twice as much on the 2,277-character `test_checkout.py` as on an 853-character snippet (`docs/performance.md`, "Typing cost and snippet size"), so some of App's work per key is O(n) though `CodeView` re-renders only the caret's line. Profile with `bench:restyle` and `bench:renders`, find what walks the whole snippet, and make it proportional to the line.
+- **Fix `shop.lol`.** `IM IN YR shop WILE …` isn't valid LOLCODE 1.2: a loop with a condition needs an operation and a variable (`IM IN YR shop UPPIN YR i WILE …`). Found while checking the extended snippets.
 
 ## Waiting on something
 

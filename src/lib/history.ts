@@ -12,6 +12,7 @@ import type { LogEntry } from './runcore'
 import type { RunRecord } from './runlog'
 import type { Submission } from './submit'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
+import { isSnippetLength } from '../languages/types'
 
 const DB_NAME = 'syntype'
 const DB_VERSION = 1
@@ -86,7 +87,7 @@ function validRun(r: unknown): r is StoredRun {
     typeof x.language === 'string' &&
     typeof x.snippet === 'string' &&
     typeof x.fingerprint === 'string' &&
-    ['short', 'medium', 'long'].includes(x.length) &&
+    isSnippetLength(x.length) &&
     typeof x.wpm === 'number' &&
     Number.isFinite(x.wpm) &&
     typeof x.accuracy === 'number' &&

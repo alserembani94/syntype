@@ -9,6 +9,7 @@ import { LANGUAGES } from '../languages'
 import { hasService, play, type Aids } from '../test/harness'
 import { decodeLog, encodeLog, fingerprint, resultOf } from './runcore'
 import { recordRun, replay } from './runlog'
+import { counts } from './engine'
 import type { TestState } from './typing'
 
 const snippets = LANGUAGES.flatMap((lang) => lang.snippets.map((s) => [`${lang.id}/${s.name}`, lang, s] as const))
@@ -21,6 +22,9 @@ function expectSameRun(replayed: TestState, original: TestState) {
   expect(replayed.run.completed).toEqual(original.run.completed)
   expect(replayed.run.keystrokes).toBe(original.run.keystrokes)
   expect(replayed.run.correctKeystrokes).toBe(original.run.correctKeystrokes)
+  // The running count the samples use matches a full count, in the game and in a replay.
+  expect(replayed.run.correctChars).toBe(counts(replayed.run).correct)
+  expect(original.run.correctChars).toBe(counts(original.run).correct)
   const a = resultOf(replayed)
   const b = resultOf(original)
   expect(a.correct).toBe(b.correct)
@@ -31,6 +35,8 @@ function expectSameRun(replayed: TestState, original: TestState) {
   expect(Math.abs(a.seconds - b.seconds)).toBeLessThan(0.001)
   expect(Math.abs(a.wpm - b.wpm) / b.wpm).toBeLessThan(0.001)
   expect(replayed.samples.length).toBe(original.samples.length)
+  // A replay edits its run and log in place (RunOptions.inPlace); the game copies them. Both log the same.
+  expect(encodeLog(replayed.log)).toEqual(encodeLog(original.log))
 }
 
 describe('replaying a run log rebuilds the run', () => {

@@ -215,3 +215,153 @@ impl Inventory {
             .collect()
     }
 }
+=== calculator.rs
+use std::iter::Peekable;
+use std::str::Chars;
+
+struct Parser<'a> {
+    chars: Peekable<Chars<'a>>,
+}
+
+impl Parser<'_> {
+    fn eat(&mut self, expected: char) -> bool {
+        while self.chars.next_if(|c| c.is_whitespace()).is_some() {}
+        self.chars.next_if_eq(&expected).is_some()
+    }
+
+    fn expression(&mut self) -> Result<f64, String> {
+        let mut value = self.term()?;
+        loop {
+            if self.eat('+') {
+                value += self.term()?;
+            } else if self.eat('-') {
+                value -= self.term()?;
+            } else {
+                return Ok(value);
+            }
+        }
+    }
+
+    fn term(&mut self) -> Result<f64, String> {
+        let mut value = self.factor()?;
+        loop {
+            if self.eat('*') {
+                value *= self.factor()?;
+            } else if self.eat('/') {
+                value /= self.factor()?;
+            } else {
+                return Ok(value);
+            }
+        }
+    }
+
+    fn factor(&mut self) -> Result<f64, String> {
+        if self.eat('(') {
+            let value = self.expression()?;
+            if !self.eat(')') {
+                return Err(self.unexpected());
+            }
+            return Ok(value);
+        }
+        let mut digits = String::new();
+        while let Some(c) = self.chars.next_if(|c| c.is_ascii_digit() || *c == '.') {
+            digits.push(c);
+        }
+        digits.parse().map_err(|_| self.unexpected())
+    }
+
+    fn unexpected(&mut self) -> String {
+        match self.chars.next() {
+            Some(c) => format!("unexpected {c:?}"),
+            None => String::from("unexpected end of input"),
+        }
+    }
+}
+
+fn evaluate(input: &str) -> Result<f64, String> {
+    let mut parser = Parser {
+        chars: input.chars().peekable(),
+    };
+    let value = parser.expression()?;
+    if parser.chars.peek().is_some() {
+        return Err(parser.unexpected());
+    }
+    Ok(value)
+}
+
+fn main() {
+    for input in ["2 * (3 + 4.5)", "1 +", "(8 - 2) 3"] {
+        match evaluate(input) {
+            Ok(value) => println!("{input} = {value}"),
+            Err(err) => println!("{input}: {err}"),
+        }
+    }
+}
+=== tasks.rs
+use std::fmt;
+use std::str::FromStr;
+
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Priority {
+    Low,
+    Normal,
+    High,
+}
+
+impl FromStr for Priority {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim().to_lowercase().as_str() {
+            "low" => Ok(Priority::Low),
+            "normal" => Ok(Priority::Normal),
+            "high" => Ok(Priority::High),
+            other => Err(format!("unknown priority: {other}")),
+        }
+    }
+}
+
+struct Task {
+    title: String,
+    priority: Priority,
+    done: bool,
+}
+
+impl FromStr for Task {
+    type Err = String;
+
+    // Reads lines such as "high: Renew the certificate".
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (priority, title) = text
+            .split_once(':')
+            .ok_or_else(|| format!("missing priority in {text:?}"))?;
+        Ok(Task {
+            title: title.trim().to_string(),
+            priority: priority.parse()?,
+            done: false,
+        })
+    }
+}
+
+impl fmt::Display for Task {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mark = if self.done { "x" } else { " " };
+        write!(f, "[{mark}] {} ({:?})", self.title, self.priority)
+    }
+}
+
+fn main() {
+    let input = "low: Tidy the README\nhigh: Renew the certificate\nsoon: Ship it";
+    let mut tasks: Vec<Task> = Vec::new();
+    for line in input.lines() {
+        match line.parse() {
+            Ok(task) => tasks.push(task),
+            Err(err) => eprintln!("skipped: {err}"),
+        }
+    }
+    tasks.sort_by(|a, b| b.priority.cmp(&a.priority));
+    tasks[0].done = true;
+    for task in &tasks {
+        println!("{task}");
+    }
+}

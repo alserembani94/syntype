@@ -270,3 +270,125 @@ builder.add_edge("done", END)
 builder.add_edge("give_up", END)
 graph = builder.compile()
 graph.invoke({"attempts": 0, "ok": False})
+=== sequence.py
+from typing import TypedDict
+
+from langgraph.graph import START, StateGraph
+
+
+class Signup(TypedDict):
+    email: str
+    valid: bool
+    welcome: str
+
+
+def normalize(signup: Signup) -> dict:
+    return {"email": signup["email"].strip().lower()}
+
+
+def validate(signup: Signup) -> dict:
+    return {"valid": "@" in signup["email"]}
+
+
+def welcome(signup: Signup) -> dict:
+    if not signup["valid"]:
+        return {"welcome": "Please check your email."}
+    return {"welcome": f"Welcome aboard, {signup['email']}!"}
+
+
+builder = StateGraph(Signup)
+builder.add_sequence([normalize, validate, welcome])
+builder.add_edge(START, "normalize")
+graph = builder.compile()
+print(graph.invoke({"email": "  Ada@Example.org "})["welcome"])
+=== merge_counts.py
+from typing import Annotated, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+
+def add_counts(old: dict[str, int], new: dict[str, int]) -> dict[str, int]:
+    return {sku: old.get(sku, 0) + new.get(sku, 0) for sku in old | new}
+
+
+class Stock(TypedDict):
+    counts: Annotated[dict[str, int], add_counts]
+
+
+def warehouse(stock: Stock) -> dict:
+    return {"counts": {"mug": 12, "lamp": 3}}
+
+
+def store(stock: Stock) -> dict:
+    return {"counts": {"mug": 4}}
+
+
+builder = StateGraph(Stock)
+builder.add_node("warehouse", warehouse)
+builder.add_node("store", store)
+builder.add_edge(START, "warehouse")
+builder.add_edge(START, "store")
+builder.add_edge(["warehouse", "store"], END)
+graph = builder.compile()
+totals = graph.invoke({"counts": {}})
+=== goto.py
+from typing import Literal, TypedDict
+
+from langgraph.graph import START, StateGraph
+from langgraph.types import Command
+
+
+class Payment(TypedDict):
+    amount: float
+    status: str
+
+
+def check(payment: Payment) -> Command[Literal["approve", "flag"]]:
+    if payment["amount"] > 1000:
+        return Command(update={"status": "held"}, goto="flag")
+    return Command(goto="approve")
+
+
+def approve(payment: Payment) -> dict:
+    return {"status": "approved"}
+
+
+def flag(payment: Payment) -> dict:
+    return {"status": "flagged"}
+
+
+builder = StateGraph(Payment)
+builder.add_node("check", check)
+builder.add_node("approve", approve)
+builder.add_node("flag", flag)
+builder.add_edge(START, "check")
+graph = builder.compile()
+=== running_summary.py
+import os
+
+from langchain.chat_models import init_chat_model
+from langgraph.graph import START, MessagesState, StateGraph
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+
+
+class Chat(MessagesState):
+    summary: str
+
+
+def respond(chat: Chat) -> dict:
+    note = ("system", f"Summary so far: {chat['summary']}")
+    return {"messages": [model.invoke([note, *chat["messages"]])]}
+
+
+def summarize(chat: Chat) -> dict:
+    ask = ("user", "Summarize our chat in two sentences.")
+    return {"summary": model.invoke([*chat["messages"], ask]).content}
+
+
+builder = StateGraph(Chat)
+builder.add_node("respond", respond)
+builder.add_node("summarize", summarize)
+builder.add_edge(START, "respond")
+builder.add_edge("respond", "summarize")
+graph = builder.compile()

@@ -183,3 +183,101 @@ const withTimeout = (promise, ms) =>
       setTimeout(() => reject(new Error("Timed out")), ms)
     ),
   ]);
+=== TaskQueue.js
+export class TaskQueue {
+  #concurrency;
+  #running = 0;
+  #pending = [];
+  #idleWaiters = [];
+
+  constructor(concurrency = 4) {
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+      throw new RangeError("concurrency must be a positive integer");
+    }
+    this.#concurrency = concurrency;
+  }
+
+  get size() {
+    return this.#pending.length;
+  }
+
+  get running() {
+    return this.#running;
+  }
+
+  add(task) {
+    return new Promise((resolve, reject) => {
+      this.#pending.push({ task, resolve, reject });
+      this.#next();
+    });
+  }
+
+  onIdle() {
+    if (this.#running === 0 && this.#pending.length === 0) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.#idleWaiters.push(resolve));
+  }
+
+  #next() {
+    if (this.#running >= this.#concurrency) return;
+    const job = this.#pending.shift();
+    if (!job) {
+      if (this.#running === 0) {
+        this.#idleWaiters.splice(0).forEach((resolve) => resolve());
+      }
+      return;
+    }
+    this.#running++;
+    Promise.resolve()
+      .then(job.task)
+      .then(job.resolve, job.reject)
+      .finally(() => {
+        this.#running--;
+        this.#next();
+      });
+  }
+}
+=== useFetch.js
+import { useCallback, useEffect, useReducer, useState } from "react";
+
+const initialState = { status: "idle", data: null, error: null };
+
+function fetchReducer(state, action) {
+  switch (action.type) {
+    case "start":
+      return { ...state, status: "loading", error: null };
+    case "success":
+      return { status: "success", data: action.data, error: null };
+    case "failure":
+      return { ...state, status: "error", error: action.error };
+    default:
+      throw new Error(`Unknown action: ${action.type}`);
+  }
+}
+
+export function useFetch(url, { skip = false } = {}) {
+  const [state, dispatch] = useReducer(fetchReducer, initialState);
+  const [reloads, setReloads] = useState(0);
+  const refetch = useCallback(() => setReloads((n) => n + 1), []);
+
+  useEffect(() => {
+    if (skip || !url) return;
+    const controller = new AbortController();
+    dispatch({ type: "start" });
+
+    fetch(url, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => dispatch({ type: "success", data }))
+      .catch((error) => {
+        if (error.name !== "AbortError") dispatch({ type: "failure", error });
+      });
+
+    return () => controller.abort();
+  }, [url, skip, reloads]);
+
+  return { ...state, refetch };
+}

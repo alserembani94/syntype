@@ -65,6 +65,17 @@ ReactDOM is the largest single piece. The usual escape, Preact's compatibility l
 
 - **No CSS from language data:** Tailwind doesn't scan `src/languages` (`src/styles/system.css`), which holds no UI, so a word in a snippet or a suggestion list (`ordinal`, `lowercase`, `resize`) can't become a utility class; `tailwind.test.ts` checks it with Tailwind's own scanner. Before the rule, three such classes shipped (39 bytes gzip).
 
+## Typing cost and snippet size (measured November 2026)
+
+The extended length (over 800 characters) made the longest snippet three times longer: Selenium's `test_checkout.py` is 2,277 characters on 72 lines, where the longest had been about 850. The cost of a keystroke grows with the whole snippet, not only the caret's line, so long snippets show work that's O(n) per key:
+
+| Snippet | Characters | Main thread per key | Elements restyled per key | `bench:keys` at 4×, median / p95 |
+| --- | --- | --- | --- | --- |
+| `customer_report.cbl` | 853 | 4.6 ms | 12.8 | 6.2 / 13.4 ms |
+| `test_checkout.py` | 2,277 | 6.1 ms | 26.8 | 12 / 19.2 ms |
+
+`bench:renders` measures 2.5 ms of React work per key on the longest snippet (1.6 ms before), with the header and settings row still not rendering. Typing stays smooth, but the backlog has an item to find the O(n) work. Part of it was in the reducer, which copied the whole action log on every key and walked the whole snippet for each once-a-second sample; on the server that made replaying the longest snippet take 22.8 ms against a 10 ms limit. The replay now runs in place in 1.0 ms (`docs/leaderboard.md`, "CPU per submitted run"). The game still copies the log each key (a few microseconds) and its character states (which the memoised lines need). The benchmark scripts play `test_checkout.py`, the longest, so this is what they measure from now on.
+
 Not measured yet: the Google Fonts families, loaded from another site.
 
 ## Measuring

@@ -6,7 +6,7 @@ describe('saved settings from older versions', () => {
     expect(savedLength('any')).toBe('medium')
     expect(savedLength(undefined)).toBe('medium')
     expect(savedLength('huge')).toBe('medium')
-    for (const l of ['short', 'medium', 'long']) expect(savedLength(l)).toBe(l)
+    for (const l of ['short', 'medium', 'long', 'extended']) expect(savedLength(l)).toBe(l)
   })
 
   it('drops bests for the "any" length, which mixed lengths, and keeps the rest', () => {

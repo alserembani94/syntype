@@ -247,3 +247,75 @@ bool ring_pop(Ring *r, int *out) {
     r->count--;
     return true;
 }
+=== bst.c
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Tree {
+    int key;
+    struct Tree *left;
+    struct Tree *right;
+} Tree;
+
+// Returns false only when memory runs out; a key already present is left as is.
+bool tree_insert(Tree **root, int key) {
+    Tree **link = root;
+    while (*link) {
+        if (key == (*link)->key) return true;
+        link = key < (*link)->key ? &(*link)->left : &(*link)->right;
+    }
+    Tree *node = malloc(sizeof *node);
+    if (!node) return false;
+    *node = (Tree){ .key = key };
+    *link = node;
+    return true;
+}
+
+bool tree_contains(const Tree *t, int key) {
+    while (t) {
+        if (key == t->key) return true;
+        t = key < t->key ? t->left : t->right;
+    }
+    return false;
+}
+
+int tree_height(const Tree *t) {
+    if (!t) return 0;
+    int left = tree_height(t->left);
+    int right = tree_height(t->right);
+    return 1 + (left > right ? left : right);
+}
+
+void tree_walk(const Tree *t, void (*visit)(int key, void *ctx), void *ctx) {
+    if (!t) return;
+    tree_walk(t->left, visit, ctx);
+    visit(t->key, ctx);
+    tree_walk(t->right, visit, ctx);
+}
+
+void tree_free(Tree *t) {
+    if (!t) return;
+    tree_free(t->left);
+    tree_free(t->right);
+    free(t);
+}
+
+static void print_key(int key, void *ctx) {
+    fprintf(ctx, "%d ", key);
+}
+
+int main(void) {
+    Tree *root = NULL;
+    int keys[] = { 8, 3, 10, 1, 6, 14, 4, 7, 13 };
+    for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++) {
+        if (!tree_insert(&root, keys[i])) {
+            tree_free(root);
+            return 1;
+        }
+    }
+    tree_walk(root, print_key, stdout);
+    printf("\nheight %d, has 6: %d\n", tree_height(root), tree_contains(root, 6));
+    tree_free(root);
+    return 0;
+}

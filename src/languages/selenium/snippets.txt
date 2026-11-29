@@ -104,3 +104,139 @@ def add_to_cart(driver, product):
     assert badge.text == "1"
     driver.find_element(By.LINK_TEXT, "Cart").click()
     wait.until(EC.title_contains("Cart"))
+=== test_checkout.py
+import pytest
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select, WebDriverWait
+
+BASE_URL = "https://shop.example.com"
+
+
+class CartPage:
+    ITEMS = (By.CSS_SELECTOR, ".cart-item")
+    TOTAL = (By.ID, "cart-total")
+    CHECKOUT = (By.ID, "checkout")
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.wait = WebDriverWait(browser, 10)
+
+    def open(self):
+        self.browser.get(f"{BASE_URL}/cart")
+        return self
+
+    def item_names(self):
+        rows = self.browser.find_elements(*self.ITEMS)
+        return [row.find_element(By.CLASS_NAME, "name").text for row in rows]
+
+    def total(self):
+        return self.browser.find_element(*self.TOTAL).text
+
+    def checkout(self):
+        self.wait.until(EC.element_to_be_clickable(self.CHECKOUT)).click()
+        return CheckoutPage(self.browser)
+
+
+class CheckoutPage:
+    COUNTRY = (By.ID, "country")
+    CONFIRMATION = (By.ID, "confirmation")
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.wait = WebDriverWait(browser, 10)
+        self.wait.until(EC.title_contains("Checkout"))
+
+    def fill_address(self, name, city, country):
+        self.browser.find_element(By.ID, "name").send_keys(name)
+        self.browser.find_element(By.ID, "city").send_keys(city)
+        countries = Select(self.browser.find_element(*self.COUNTRY))
+        countries.select_by_visible_text(country)
+
+    def place_order(self):
+        self.browser.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
+        message = self.wait.until(EC.visibility_of_element_located(self.CONFIRMATION))
+        return message.text
+
+
+@pytest.fixture
+def browser():
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    browser = webdriver.Chrome(options=options)
+    yield browser
+    browser.quit()
+
+
+def test_checkout_places_order(browser):
+    cart = CartPage(browser).open()
+    assert cart.item_names() == ["Keyboard", "Mouse"]
+    assert cart.total() == "$85.00"
+    checkout = cart.checkout()
+    checkout.fill_address("Ada Lovelace", "London", "United Kingdom")
+    assert "Thank you" in checkout.place_order()
+=== scrape_jobs.py
+import csv
+from dataclasses import dataclass
+
+from selenium import webdriver
+from selenium.common.exceptions import NoSuchElementException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+
+@dataclass
+class Listing:
+    title: str
+    company: str
+    location: str
+
+
+def read_page(driver) -> list[Listing]:
+    cards = driver.find_elements(By.CSS_SELECTOR, ".job-card")
+    return [
+        Listing(
+            card.find_element(By.CLASS_NAME, "title").text,
+            card.find_element(By.CLASS_NAME, "company").text,
+            card.find_element(By.CLASS_NAME, "location").text,
+        )
+        for card in cards
+    ]
+
+
+def scrape(driver, url: str, max_pages: int = 5) -> list[Listing]:
+    driver.get(url)
+    wait = WebDriverWait(driver, 10)
+    listings: list[Listing] = []
+    for _ in range(max_pages):
+        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, ".job-card")))
+        listings.extend(read_page(driver))
+        try:
+            next_link = driver.find_element(By.CSS_SELECTOR, "a[rel=next]")
+        except NoSuchElementException:
+            break
+        first_card = driver.find_element(By.CSS_SELECTOR, ".job-card")
+        driver.execute_script("arguments[0].scrollIntoView();", next_link)
+        next_link.click()
+        wait.until(EC.staleness_of(first_card))
+    return listings
+
+
+def save(listings: list[Listing], path: str) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["title", "company", "location"])
+        for job in listings:
+            writer.writerow([job.title, job.company, job.location])
+
+
+if __name__ == "__main__":
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    driver = webdriver.Chrome(options=options)
+    try:
+        save(scrape(driver, "https://jobs.example.com/search?q=python"), "jobs.csv")
+    finally:
+        driver.quit()

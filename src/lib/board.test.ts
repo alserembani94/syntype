@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesAids, overview, snippetStats, TREND_RUNS } from './board'
+import { currentLength, matchesAids, overview, snippetStats, TREND_RUNS } from './board'
 import type { StoredRun } from './history'
 
 const ON = { autoIndent: true, autoClose: true, autocomplete: true }
@@ -81,5 +81,19 @@ describe('overview', () => {
     const newer = Array.from({ length: 10 }, () => run({ wpm: 60 }))
     expect(overview(newer, 'medium')).toMatchObject({ last10: 60, previous10: null })
     expect(overview([...older, ...newer], 'medium')).toMatchObject({ last10: 60, previous10: 50 })
+  })
+})
+
+describe('runs count under their snippet\'s current length', () => {
+  const catalog = [{ id: 'java', name: 'Java', category: 'Applications', extension: 'java', snippets: [{ name: 'OrderService.java', length: 'extended' }] }] as const
+  it('a run recorded as long on a snippet that became extended counts as extended', () => {
+    const r = run({ language: 'java', snippet: 'OrderService.java', length: 'long' })
+    expect(currentLength(r, catalog as never)).toBe('extended')
+    expect(overview([r], 'extended', catalog as never).best).toBe(r)
+    expect(overview([r], 'long', catalog as never).best).toBeNull()
+  })
+  it('a run on a snippet the catalog no longer has keeps its recorded length', () => {
+    const r = run({ language: 'java', snippet: 'Gone.java', length: 'long' })
+    expect(currentLength(r, catalog as never)).toBe('long')
   })
 })

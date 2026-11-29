@@ -106,3 +106,62 @@ turn the count into a digit by adding 48 from cell two
 >>++++++[<++++++++>-]<
 print the digit then a newline
 .>++++++++++.
+=== fibonacci.bf
+print the first twelve Fibonacci numbers one to a line
+cell zero counts the numbers left and cell nine holds a newline
+++++++++++++>>>>>>>>>++++++++++
+cell one is a which starts at zero and cell two is b which starts at one
+<<<<<<<+<<
+[
+  copy a into cell three using cell eight as spare room
+  >[->>+>>>>>+<<<<<<<]>>>>>>>[-<<<<<<<+>>>>>>>]
+  put ten in cell four then divide cell three by it
+  this leaves the ones in cell five and the tens in cell six
+  <<<<++++++++++<
+  [->-[>+>>]>[+[-<+>]>+>>]<<<<<]
+  print the tens digit only if there is one
+  then clear it so the loop ends
+  >>>[>++++++[<++++++++>-]<.[-]]
+  print the ones digit and clear it
+  >++++++[<<++++++++>>-]<<.[-]
+  clear what is left of the ten in cell four
+  <[-]
+  print the newline from cell nine
+  >>>>>.
+  add a and b: cell one takes the old b and cell two takes the sum
+  <<<<<<<[-<+>>+<]<[->+<]>>[-<<+>>]
+  count this number off in cell zero
+  <<<-
+]
+=== rot13.bf
+encode a line of lowercase words with ROT13
+each letter moves thirteen places along the alphabet and spaces stay
+read the first character and take away 10 to test for a newline
+,----------
+[
+  take away 22 more so that a space becomes zero
+  ----------------------
+  set the flag in cell one which says this is a space
+  >+<
+  [
+    a letter: take away 52 using cell two so that a counts as 13
+    >>++++[<<------------->>-]<<
+    clear the flag then move the letter to cell two and put 26 in cell three
+    >-<[->>+<<]>>>++++++++++++++++++++++++++
+    divide by 26 so the letter wraps round after z
+    the place in the alphabet is left in cell four
+    <[->-[>+>>]>[+[-<+>]>+>>]<<<<<]
+    clear cell three and the quotient in cell five
+    >[-]>>[-]
+    add 97 to cell four using cell six then print it
+    >++++++++[<<++++++++++++>>-]<<+.[-]
+    go back to cell zero which is now empty
+    <<<<
+  ]
+  a space: clear the flag then build 32 in cell four and print it
+  >[->>++++++++[>++++<-]>.[-]<<<]
+  read the next character and test it the same way
+  <,----------
+]
+finish with a newline
+++++++++++.
