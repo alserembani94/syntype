@@ -18,6 +18,7 @@ export const SAMPLE_LANGUAGES: { id: string; name: string; section: string; alia
   { id: 'playwright', name: 'Playwright', section: 'Testing & QA' },
   { id: 'pytest', name: 'pytest', section: 'Testing & QA' },
   { id: 'langchain', name: 'LangChain', section: 'AI & LLM' },
+  { id: 'langgraph', name: 'LangGraph', section: 'AI & LLM' },
   { id: 'cobol', name: 'COBOL', section: 'Mainframe' },
   { id: 'brainfuck', name: 'Brainfuck', section: 'Esoteric' },
 ]

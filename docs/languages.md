@@ -28,6 +28,7 @@ Every snippet is real, idiomatic code of the kind people write, declares the nam
 | Selenium | Testing & QA | Built on Python: Selenium 4 WebDriver | 4 | waits, dropdowns, headless runs, page objects |
 | pytest | Testing & QA | Built on Python | 4 | fixtures, `parametrize`, `pytest.raises`, `monkeypatch`, `tmp_path` |
 | LangChain | AI & LLM | Built on Python: LangChain 1.x (`langchain`, `langchain_core`, `langchain_text_splitters`), Python 3.11+, type hints and Pydantic models. No model names in snippets: models come from configuration (`init_chat_model(os.environ["CHAT_MODEL"])`). No legacy `LLMChain` or `initialize_agent` | 4 | chat models, prompts, LCEL chains, structured output, tools, `create_agent`, retrieval over a vector store, batching with fallbacks |
+| LangGraph | AI & LLM | Built on Python: LangGraph 1.x graph API (`StateGraph`, `TypedDict` or `MessagesState` state, reducers, conditional edges, `InMemorySaver`, `interrupt` and `Command`), Python 3.11+. Model calls take the model from configuration, as LangChain's; about half the graphs are plain Python. No prebuilt `ToolNode`, Functional API or `Send` | 4 | state graphs, reducers, routing, review loops, checkpoints and threads, pausing for approval |
 
 The "Covers" column follows each language's line in `BLURBS` (`src/seo/site.ts`), which becomes its page's description; keep both in step with the snippets.
 
@@ -57,6 +58,7 @@ Auto-close pairs come from the language's VS Code `language-configuration.json`,
 | Selenium | As Python |
 | pytest | As Python |
 | LangChain | As Python |
+| LangGraph | As Python |
 
 Suggestions: JavaScript, TypeScript and Playwright run TypeScript's own language service in a worker. Every other language has no service that can run in a browser, so it offers keywords, words already typed, and vocabulary packs (`completions.ts`) switched on by what the snippet imports: C and C++ headers, Go packages, Python and Rust modules, C# namespaces beyond the implicit ones, Objective-C's Foundation and UIKit.
 
@@ -68,4 +70,4 @@ Suggestions: JavaScript, TypeScript and Playwright run TypeScript's own language
 - **Go:** indented with tabs, as gofmt does; auto-indent skips them and Tab types one.
 - **Rust:** no `'` pair, because of lifetimes.
 - **PHP:** brackets don't auto-close inside strings, so `"{$name}"` types as written; `$` is part of a word.
-- **Framework tracks** (Playwright, Selenium, pytest, LangChain) spread their base language and add only snippets and vocabulary; their snippets must be self-contained (CLAUDE.md, Framework tracks).
+- **Framework tracks** (Playwright, Selenium, pytest, LangChain, LangGraph) spread their base language and add only snippets and vocabulary; their snippets must be self-contained (CLAUDE.md, Framework tracks).

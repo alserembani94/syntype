@@ -36,6 +36,7 @@ export const BLURBS: Record<string, string> = {
   selenium: 'WebDriver waits, dropdowns, headless runs and page objects',
   pytest: 'fixtures, parametrize, pytest.raises, monkeypatch and tmp_path',
   langchain: 'prompts, LCEL chains, structured output, tools, agents and retrieval',
+  langgraph: 'state graphs, reducers, routing, checkpoints and human approval',
 }
 
 export interface Page {

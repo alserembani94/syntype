@@ -1,0 +1,272 @@
+=== state.py
+class Order(TypedDict):
+    items: list[str]
+    total: float
+    paid: bool
+=== nodes.py
+builder.add_node("plan", plan)
+builder.add_edge(START, "plan")
+builder.add_edge("plan", END)
+=== compile.py
+from langgraph.checkpoint.memory import InMemorySaver
+
+graph = builder.compile(checkpointer=InMemorySaver())
+=== thread.py
+config = {"configurable": {"thread_id": "user-42"}}
+result = graph.invoke({"topic": "tides"}, config)
+=== resume.py
+from langgraph.types import Command
+
+graph.invoke(Command(resume={"approved": True}), config)
+=== pipeline.py
+class Text(TypedDict):
+    text: str
+
+
+def clean(state: Text) -> dict:
+    return {"text": state["text"].strip().lower()}
+
+
+builder = StateGraph(Text)
+builder.add_node("clean", clean)
+builder.add_edge(START, "clean")
+builder.add_edge("clean", END)
+graph = builder.compile()
+=== reducer.py
+import operator
+from typing import Annotated, TypedDict
+
+
+class Progress(TypedDict):
+    steps: Annotated[list[str], operator.add]
+
+
+def fetch(state: Progress) -> dict:
+    return {"steps": ["fetched"]}
+
+
+def parse(state: Progress) -> dict:
+    return {"steps": ["parsed"]}
+=== route.py
+def route(state: Claim) -> str:
+    return "refund" if state["amount"] < 100 else "review"
+
+
+builder.add_conditional_edges("check", route, ["refund", "review"])
+=== chatbot.py
+from langgraph.graph import MessagesState, StateGraph
+
+
+def chatbot(state: MessagesState) -> dict:
+    reply = model.invoke(state["messages"])
+    return {"messages": [reply]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("chatbot", chatbot)
+=== stream_updates.py
+for update in graph.stream({"text": "  Hello  "}, stream_mode="updates"):
+    for node, values in update.items():
+        print(node, values)
+=== triage.py
+import os
+from typing import Literal, TypedDict
+
+from langchain.chat_models import init_chat_model
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+
+
+class Category(BaseModel):
+    name: Literal["billing", "bug", "other"]
+
+
+class Ticket(TypedDict):
+    text: str
+    category: str
+    reply: str
+
+
+def classify(ticket: Ticket) -> dict:
+    result = model.with_structured_output(Category).invoke(ticket["text"])
+    return {"category": result.name}
+
+
+def billing(ticket: Ticket) -> dict:
+    return {"reply": "Forwarded to the billing team."}
+
+
+def bug(ticket: Ticket) -> dict:
+    return {"reply": "Logged for engineering."}
+
+
+def other(ticket: Ticket) -> dict:
+    return {"reply": "A support agent will get back to you."}
+
+
+builder = StateGraph(Ticket)
+builder.add_node("classify", classify)
+for name, node in [("billing", billing), ("bug", bug), ("other", other)]:
+    builder.add_node(name, node)
+    builder.add_edge(name, END)
+builder.add_edge(START, "classify")
+builder.add_conditional_edges("classify", lambda ticket: ticket["category"])
+graph = builder.compile()
+=== review_loop.py
+import os
+from typing import TypedDict
+
+from langchain.chat_models import init_chat_model
+from langgraph.graph import END, START, StateGraph
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+
+
+class Essay(TypedDict):
+    topic: str
+    draft: str
+    feedback: str
+    rounds: int
+
+
+def write(essay: Essay) -> dict:
+    request = f"Write a short paragraph about {essay['topic']}."
+    if essay["feedback"]:
+        request += f" Apply this feedback: {essay['feedback']}"
+    draft = model.invoke(request).content
+    return {"draft": draft, "rounds": essay["rounds"] + 1}
+
+
+def review(essay: Essay) -> dict:
+    verdict = model.invoke(
+        f"Reply APPROVED, or give one concrete fix:\n\n{essay['draft']}"
+    )
+    return {"feedback": verdict.content}
+
+
+def next_step(essay: Essay) -> str:
+    if "APPROVED" in essay["feedback"] or essay["rounds"] >= 3:
+        return END
+    return "write"
+
+
+builder = StateGraph(Essay)
+builder.add_node("write", write)
+builder.add_node("review", review)
+builder.add_edge(START, "write")
+builder.add_edge("write", "review")
+builder.add_conditional_edges("review", next_step, ["write", END])
+graph = builder.compile()
+
+essay = graph.invoke({"topic": "tides", "draft": "", "feedback": "", "rounds": 0})
+=== approval.py
+from typing import TypedDict
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+
+class Refund(TypedDict):
+    order_id: str
+    amount: float
+    approved: bool
+
+
+def ask_manager(refund: Refund) -> dict:
+    question = f"Refund {refund['amount']} on order {refund['order_id']}?"
+    answer = interrupt({"question": question})
+    return {"approved": answer == "yes"}
+
+
+def pay(refund: Refund) -> dict:
+    print("Refund sent" if refund["approved"] else "Refund declined")
+    return {}
+
+
+builder = StateGraph(Refund)
+builder.add_node("ask_manager", ask_manager)
+builder.add_node("pay", pay)
+builder.add_edge(START, "ask_manager")
+builder.add_edge("ask_manager", "pay")
+builder.add_edge("pay", END)
+graph = builder.compile(checkpointer=InMemorySaver())
+
+config = {"configurable": {"thread_id": "refund-7"}}
+graph.invoke({"order_id": "A100", "amount": 42.0, "approved": False}, config)
+graph.invoke(Command(resume="yes"), config)
+=== memory_chat.py
+import os
+
+from langchain.chat_models import init_chat_model
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, MessagesState, StateGraph
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+
+
+def chatbot(state: MessagesState) -> dict:
+    return {"messages": [model.invoke(state["messages"])]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("chatbot", chatbot)
+builder.add_edge(START, "chatbot")
+builder.add_edge("chatbot", END)
+graph = builder.compile(checkpointer=InMemorySaver())
+
+config = {"configurable": {"thread_id": "ada"}}
+graph.invoke({"messages": [{"role": "user", "content": "Hi, I'm Ada."}]}, config)
+graph.invoke({"messages": [{"role": "user", "content": "What's my name?"}]}, config)
+
+snapshot = graph.get_state(config)
+for message in snapshot.values["messages"]:
+    print(message.type, message.content)
+=== retry_loop.py
+import random
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+MAX_ATTEMPTS = 3
+
+
+class Job(TypedDict):
+    attempts: int
+    ok: bool
+
+
+def run(job: Job) -> dict:
+    return {"attempts": job["attempts"] + 1, "ok": random.random() > 0.5}
+
+
+def decide(job: Job) -> str:
+    if job["ok"]:
+        return "done"
+    if job["attempts"] >= MAX_ATTEMPTS:
+        return "give_up"
+    return "run"
+
+
+def done(job: Job) -> dict:
+    print(f"Finished after {job['attempts']} attempts")
+    return {}
+
+
+def give_up(job: Job) -> dict:
+    print("Giving up")
+    return {}
+
+
+builder = StateGraph(Job)
+builder.add_node("run", run)
+builder.add_node("done", done)
+builder.add_node("give_up", give_up)
+builder.add_edge(START, "run")
+builder.add_conditional_edges("run", decide, ["done", "give_up", "run"])
+builder.add_edge("done", END)
+builder.add_edge("give_up", END)
+graph = builder.compile()
+graph.invoke({"attempts": 0, "ok": False})
