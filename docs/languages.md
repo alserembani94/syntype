@@ -32,7 +32,29 @@ The "Covers" column follows each language's line in `BLURBS` (`src/seo/site.ts`)
 
 ## Where the behaviour comes from
 
-Auto-close pairs come from the language's VS Code `language-configuration.json`; each language's `index.ts` names the file in a comment. Languages without built-in VS Code support use their most used extension: x86-64 Assembly (13xforever.language-x86-64-assembly), COBOL (bitlang.cobol), Brainfuck (attilabuti.brainfuck-syntax) and LOLCODE (arwinneil.lolcode).
+Auto-close pairs come from the language's VS Code `language-configuration.json`, or, where VS Code has no built-in support, from the most used extension. The languages page reads this table.
+
+| Language | Auto-close pairs from |
+| --- | --- |
+| JavaScript | VS Code, `extensions/javascript/javascript-language-configuration.json` |
+| TypeScript | VS Code, `extensions/typescript-basics/language-configuration.json` (as JavaScript's) |
+| PHP | VS Code, `extensions/php/language-configuration.json` |
+| C | VS Code, `extensions/cpp/language-configuration.json` |
+| C++ | VS Code, `extensions/cpp/language-configuration.json` |
+| Rust | VS Code, `extensions/rust/language-configuration.json` |
+| Go | VS Code, `extensions/go/language-configuration.json` |
+| x86-64 Assembly | Extension 13xforever.language-x86-64-assembly |
+| C# | VS Code, `extensions/csharp/language-configuration.json` |
+| Objective-C | VS Code, `extensions/objective-c/language-configuration.json` |
+| Python | VS Code, `extensions/python/language-configuration.json` |
+| YAML | VS Code, `extensions/yaml/language-configuration.json` |
+| PostgreSQL | VS Code, `extensions/sql/language-configuration.json` |
+| COBOL | Extension bitlang.cobol (`cobol.configuration.json` in spgennard/vscode_cobol) |
+| Brainfuck | Extension attilabuti.brainfuck-syntax |
+| LOLCODE | Extension arwinneil.lolcode |
+| Playwright | As TypeScript |
+| Selenium | As Python |
+| pytest | As Python |
 
 Suggestions: JavaScript, TypeScript and Playwright run TypeScript's own language service in a worker. Every other language has no service that can run in a browser, so it offers keywords, words already typed, and vocabulary packs (`completions.ts`) switched on by what the snippet imports: C and C++ headers, Go packages, Python and Rust modules, C# namespaces beyond the implicit ones, Objective-C's Foundation and UIKit.
 

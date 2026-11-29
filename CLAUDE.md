@@ -9,6 +9,7 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 - `npm run build`: regular build (the TypeScript worker is a separate file, and the leaderboard, My runs, About and Account & data views are loaded on demand).
 - `npm run build:page`: one self-contained page in `dist-page/index.html`, used for the published artifact (its own build, with every view in one script and the worker gzipped inside the page).
 - `npm run build:gallery`: the design system gallery as one page in `dist-gallery/index.html`, for its review artifact.
+- `npm run build:languages`: every language's settings, rules and snippets as one page in `dist-languages/index.html`, read from the code and `docs/languages.md` (`src/languages/spec.ts`), for the languages artifact.
 
 ## Language rules
 
@@ -28,7 +29,7 @@ Every language must meet these. `src/languages/conformance.test.ts` checks them 
 
 Beyond the automated rules, a new language also needs:
 
-- **A style, written down.** Its version, formatting and topics go in `docs/languages.md`, which every later snippet (and any snippet players submit) follows.
+- **A style, written down.** Its version, formatting and topics go in `docs/languages.md`, which every later snippet (and any snippet players submit) follows, with a row in its auto-close sources table (`spec.test.ts` fails without both). Then rebuild the languages page (`npm run build:languages`) and republish its artifact.
 
 - **VS Code parity.** Auto-close pairs copied from the language's VS Code `language-configuration.json`. If VS Code has no built-in support for the language (COBOL), use the configuration of its most widely used VS Code extension and say which in a comment. If it has a language service, completion behaviour (triggers, commit characters, ranking) taken from VS Code's extension for that language, checked against its source rather than memory. One deliberate difference, in the engine: Enter at a line break that auto-close already inserted (the closer moved down by an earlier Enter) steps over it rather than adding a blank line, because that's the key players press (`src/lib/engine.ts`).
 - **Snippets that are real code.** Idiomatic, the kind people actually write. Prefer declaring the types and names a snippet uses, so suggestions have something to work with. Names from code outside the snippet (`items`, `todos`) are fine as long as R8 passes.
@@ -117,3 +118,4 @@ While typing, only the editor and the status bar render. The header and the sett
 - Commits are authored as Atif <alserembani94@gmail.com> (set in the repo's git config).
 - Remote: https://github.com/alserembani94/syntype, branch `main`.
 - The published page is the claude.ai artifact https://claude.ai/artifact/G6DgBP2VgTzXX7X3zabmyg. Update it from `dist-page/index.html` after `npm run build:page`.
+- The languages page is the artifact https://claude.ai/artifact/EZcZJgJZEpH9nnXpLpAgjH. Update it from `dist-languages/index.html` after `npm run build:languages`, whenever a language is added or changed.

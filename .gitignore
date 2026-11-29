@@ -25,6 +25,7 @@ dist-ssr
 
 dist-page
 dist-gallery
+dist-languages
 
 # Wrangler (Cloudflare) local dev state
 .wrangler
