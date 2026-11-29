@@ -1,0 +1,73 @@
+# Performance: what Syntype ships and why
+
+What a first visit downloads, the decisions behind it, and how to measure it again. The rules that keep typing fast (memoised lines, no transitions on keystroke-driven elements, the render benchmarks) are in CLAUDE.md, Performance; this is the bundle side.
+
+## The first load today
+
+The typing page's first load is **137.5 KB of JavaScript and 22.9 KB of CSS, gzip** (29 November 2026, with 19 languages). `npm run build` fails above **145 KB JS or 24 KB CSS** (`scripts/size-budget.mjs`), so Cloudflare won't deploy a change that grows it past that. Raise a limit only on purpose, with a comment beside it saying why.
+
+What's in it, roughly (shares from the November 2026 analysis, before languages moved out):
+
+| Part | Notes |
+| --- | --- |
+| React + ReactDOM | The largest piece (ReactDOM alone about 64 KB gzip). Stays: see the decisions below. |
+| App code | The shell, the editor (typing engine, `CodeView`, suggestions, auto-close), the result screen. |
+| React Aria | Its core (about 21 KB gzip); overlay code (`Dialog.js`, 31 KB) loads with the first dialog. |
+| `cn` | Class merging, about 11 KB gzip. Stays: see below. |
+| The language catalog | Names, sections and snippet names of every language (about 2 KB). Each language's rules and snippets are their own file. |
+| Icons, runtime | lucide-react ships only the icons used. |
+
+For reference, two published budgets for first-load JavaScript: web.dev's 2018 figure of 170 KB, and Alex Russell's 2024 figure of 365 KB compressed for a 3-second load on a budget Android phone over a slow network (the Performance Inequality Gap). Syntype was at 172 KB before languages moved out.
+
+## Decisions
+
+### Languages load on demand (November 2026)
+
+Every language's snippet text (24 KB gzip) and rules (11 KB) used to be in the first load, though a visit plays one language, and each new language added about 3 KB to every visit. Now the first load keeps a catalog (`src/languages/catalog.ts`) and each language is its own file (1–4 KB gzip), fetched for the language being played, the one My runs, the leaderboard or a replay shows, and all of them when the picker opens. Language pages preload their language with a `modulepreload` link; `/`, `/runs` and `/leaderboard` add it from a small boot script (the saved language). The single-file artifact keeps every language in its one script.
+
+| Measured (slow phone and slow 4G emulated, median of 7) | Before | After |
+| --- | --- | --- |
+| First-load JavaScript, gzip | 172.2 KB | 137.3 KB (−20%) |
+| First snippet on screen, `/` | 1,563 ms | 1,419 ms |
+| First snippet, `/c` | 1,536 ms | 1,348 ms |
+| First snippet, `/` with C++ saved | 1,558 ms | 1,391 ms |
+| Leaderboard's first paint | 2,169 ms | 2,001 ms |
+
+How it works and how to add a language: CLAUDE.md, "Registered twice, loaded once".
+
+### `cn` stays as it is (November 2026)
+
+`cn` (shadcn's replacement for `clsx` + `tailwind-merge`) costs about 11.3 KB gzip and misreads three of Syntype's own classes (`text-display`, `text-display-sm`, `text-shadow-glow`). The options, measured:
+
+| Option | Bundled, gzip | Fixes the misreads |
+| --- | --- | --- |
+| Today's `cn` | 11.3 KB | no |
+| `cn` build mode (tables fitted to our CSS) | 9.6 KB | yes, with a build step and a generated file |
+| `tailwind-merge` + `clsx`, set up for our sizes | 10.2 KB | yes, with a list kept by hand |
+| `cn` with a runtime config extension | 16.9 KB | yes, but ships its compiler |
+| `clsx` only (no merging) | 0.3 KB | n/a; 7 conflicts in our code to fix by hand, and every later override must avoid conflicts |
+
+Kept: 1–2 KB isn't worth a build step or a hand-kept list while no code hits the misreads, and dropping merging trades 11 KB for a safety net shadcn's components rely on. The misreads are documented (`docs/design-system.md`, Merging classes) and pinned by `src/lib/cn.test.ts`, which fails once `cn` learns them.
+
+### ReactDOM stays
+
+ReactDOM is the largest single piece. The usual escape, Preact's compatibility layer, isn't a safe swap: React Aria depends on React internals and React 19 features, and the typing screen's render benchmarks are tuned to React's scheduler. It's paid once and cached for a year.
+
+## Already right (checked November 2026)
+
+- **No duplicates:** one copy each of React, React Aria and every other package, and no module in more than one chunk.
+- **Tree shaking:** lucide-react ships only the icons used; React Aria arrives as small modules, so only what's imported ships.
+- **Heavy code on demand:** the TypeScript service worker (3.9 MB, the TypeScript compiler) loads only when a JavaScript, TypeScript or Playwright snippet needs suggestions. My runs, the leaderboard, replays, the account dialogs, About and the share dialog are their own chunks; the pickers are fetched once the page is idle.
+- **Admin kept out:** the admin page and gallery are a separate build, behind Cloudflare Access.
+- **Caching:** Brotli on every file; hashed assets cached for a year (`immutable`); HTML revalidated on every visit, so a deploy shows at once.
+- **No source maps in production;** only `report:bundle` builds with them, into `.visual/`.
+- **Snippet data files** (`/data/snippets/…`) are for the server, which replays submitted runs against them; the game doesn't fetch them.
+
+Not measured yet: the Google Fonts families, loaded from another site.
+
+## Measuring
+
+- `npm run build` prints the first load against its budget, and fails over it.
+- `npm run report:size` (after a build): the first load, every lazy chunk, the TypeScript worker, admin-only code and the artifact page, gzip. Writes `.visual/size-<label>.json`, so two builds can be compared.
+- `npm run report:bundle`: a treemap of every module in each bundle (game, TypeScript worker, admin), with source maps, in `.visual/bundle/`. Use it to find what an import pulled in. It uses rollup-plugin-visualizer, pinned to an older release as a supply-chain precaution.
+- Startup timing, keystroke cost and renders while typing: `scripts/visual/README.md`.

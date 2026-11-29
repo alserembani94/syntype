@@ -1,0 +1,47 @@
+# Languages: how each one's snippets are written
+
+The style each language's snippets follow: the version, the formatting and what they cover. Keep new snippets (and any snippets players submit later) to it, so a language reads as one codebase. The rules every language must meet (R1–R9) and the steps for adding one are in CLAUDE.md, Language rules; this is the part those rules leave to judgement.
+
+Every snippet is real, idiomatic code of the kind people write, declares the names it uses where it can (so suggestions have something to work with), and is printable ASCII within the language's line length (88 columns unless noted).
+
+## At a glance
+
+| Language | Section | Version and style | Indent | Covers |
+| --- | --- | --- | --- | --- |
+| JavaScript | Web | Modern ES modules, semicolons, double quotes in imports | 2 | debounce, reducers, fetch helpers, React hooks, an Express server |
+| TypeScript | Web | As JavaScript, with types declared | 2 | interfaces, generics, an LRU cache |
+| PHP | Web | PHP 8 with types, PSR-12 (braces of functions and classes on their own line) | 4 | classes, enums, JSON responses, a repository class |
+| C | Systems | C11/C17: `//` comments, `stdbool.h`, `stdint.h`, declarations in `for`, designated initialisers; K&R braces | 4 | pointers, structs, `malloc`/`realloc`, file I/O, `qsort`, a hash table |
+| C++ | Systems | C++20: `auto`, lambdas, smart pointers, structured bindings, `std::format`, ranges and concepts where natural; `std::` everywhere, never `using namespace std` | 4 | classes and RAII, templates, smart pointers, ranges, an LRU cache |
+| Rust | Systems | Stable Rust, rustfmt | 4 | structs, impl blocks, `Result`, iterators |
+| Go | Systems | gofmt: tabs (shown 4 wide) | tab | structs, slices, interfaces, error handling |
+| x86-64 Assembly | Systems | NASM syntax, Linux syscalls; labels at column 0, instructions one level in | 4 | syscalls, loops, string functions, a bubble sort |
+| C# | Applications | C# 12 on .NET 8: records, pattern matching, file-scoped namespaces, primary constructors, collection expressions; Allman braces. .NET 8's implicit usings are assumed; snippets write only the others (`using System.Text;`) | 4 | records, LINQ, async/await, pattern matching, generic repositories |
+| Objective-C | Applications | Modern: ARC, `@property`, blocks and GCD, literals (`@[]`, `@{}`, `@42`), nullability, lightweight generics; Foundation and UIKit; Xcode's style, braces on the same line. A class's `@interface` and `@implementation` share one `.m` file. Long message sends wrap with one extra indent level, not Xcode's colon alignment (R4) | 4 | classes, categories, delegates, singletons, table views, `NSURLSession`, `NSSecureCoding`, Auto Layout, a concurrent cache |
+| Python | Scripting | Python 3, PEP 8, type hints where natural | 4 | comprehensions, dataclasses, async functions |
+| YAML | Data & config | Real configuration files | 2 | GitHub Actions, Docker Compose, Kubernetes, OpenAPI, tool configs |
+| PostgreSQL | Data & config | Upper-case keywords, one clause per line | 2 | joins, window functions, upserts, recursive queries, triggers |
+| COBOL | Mainframe | Fixed format: code from column 8 (Area A), statements from column 12 (Area B), 4 columns per level, nothing past column 72 | 4 after 7 | divisions, `PERFORM` loops, `EVALUATE`, reports |
+| Brainfuck | Esoteric | The eight commands; everything else is a comment | 2 | Hello World to upper-case conversion |
+| LOLCODE | Esoteric | LOLCODE 1.2, `HAI 1.2` … `KTHXBYE` | 2 | variables, loops, `O RLY?`, FizzBuzz |
+| Playwright | Testing & QA | Built on TypeScript: `@playwright/test` | 2 | locators, web-first assertions, fixtures, page objects |
+| Selenium | Testing & QA | Built on Python: Selenium 4 WebDriver | 4 | waits, dropdowns, headless runs, page objects |
+| pytest | Testing & QA | Built on Python | 4 | fixtures, `parametrize`, `pytest.raises`, `monkeypatch`, `tmp_path` |
+
+The "Covers" column follows each language's line in `BLURBS` (`src/seo/site.ts`), which becomes its page's description; keep both in step with the snippets.
+
+## Where the behaviour comes from
+
+Auto-close pairs come from the language's VS Code `language-configuration.json`; each language's `index.ts` names the file in a comment. Languages without built-in VS Code support use their most used extension: x86-64 Assembly (13xforever.language-x86-64-assembly), COBOL (bitlang.cobol), Brainfuck (attilabuti.brainfuck-syntax) and LOLCODE (arwinneil.lolcode).
+
+Suggestions: JavaScript, TypeScript and Playwright run TypeScript's own language service in a worker. Every other language has no service that can run in a browser, so it offers keywords, words already typed, and vocabulary packs (`completions.ts`) switched on by what the snippet imports: C and C++ headers, Go packages, Python and Rust modules, C# namespaces beyond the implicit ones, Objective-C's Foundation and UIKit.
+
+## Notes per language
+
+- **C, C++, Objective-C:** VS Code's comment pairs (`/*` → `*/`) are left out, as for PHP: Syntype's openers are brackets and quotes, and a comment closer isn't in the snippet's text to type over. C++ doesn't auto-close `<`, as VS Code can't tell `vector<int>` from `a < b`.
+- **C#:** as in VS Code, `{` auto-closes inside `$"…"` strings too.
+- **Objective-C:** `@` is part of a word for suggestions, so `@end` offers `@end` itself, and quotes auto-close inside comments (only strings are excluded, as in VS Code's configuration).
+- **Go:** indented with tabs, as gofmt does; auto-indent skips them and Tab types one.
+- **Rust:** no `'` pair, because of lifetimes.
+- **PHP:** brackets don't auto-close inside strings, so `"{$name}"` types as written; `$` is part of a word.
+- **Framework tracks** (Playwright, Selenium, pytest) spread their base language and add only snippets and vocabulary; their snippets must be self-contained (CLAUDE.md, Framework tracks).
