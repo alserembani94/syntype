@@ -21,13 +21,14 @@ import { csharp } from './csharp'
 import { java } from './java'
 import { kotlin } from './kotlin'
 import { objectivec } from './objectivec'
+import { swift } from './swift'
 import type { Language } from './types'
 
 /**
  * Every language the game offers. To add one, create a folder next to
  * `javascript/` with a snippets.txt and an index.ts, then list it here.
  */
-export const LANGUAGES: Language[] = [javascript, typescript, python, c, cpp, csharp, java, kotlin, objectivec, rust, go, assembly, php, yaml, postgresql, cobol, brainfuck, lolcode, playwright, selenium, pytest, langchain, langgraph]
+export const LANGUAGES: Language[] = [javascript, typescript, python, c, cpp, csharp, java, kotlin, objectivec, swift, rust, go, assembly, php, yaml, postgresql, cobol, brainfuck, lolcode, playwright, selenium, pytest, langchain, langgraph]
 
 export function getLanguage(id: string): Language {
   return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0]

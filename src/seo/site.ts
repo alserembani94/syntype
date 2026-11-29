@@ -25,6 +25,7 @@ export const BLURBS: Record<string, string> = {
   java: 'records, sealed types, pattern matching, streams, collectors and CompletableFuture',
   kotlin: 'data and sealed classes, null safety, collections, scope functions and coroutines',
   objectivec: 'classes, categories, blocks and GCD, table views, NSURLSession and Auto Layout',
+  swift: 'structs, protocols, optionals, Codable, async/await, actors and SwiftUI views',
   rust: 'structs, impl blocks, Result and iterators',
   go: 'structs, slices, interfaces and error handling',
   assembly: 'NASM syntax, syscalls, loops, string functions and a bubble sort',

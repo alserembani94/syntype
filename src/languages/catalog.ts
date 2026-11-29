@@ -13,7 +13,7 @@
 import type { Language, LanguageInfo, LanguageMeta, SnippetInfo } from './types'
 
 /** The order of the picker, as LANGUAGES has it. */
-const ORDER = ['javascript', 'typescript', 'python', 'c', 'cpp', 'csharp', 'java', 'kotlin', 'objectivec', 'rust', 'go', 'assembly', 'php', 'yaml', 'postgresql', 'cobol', 'brainfuck', 'lolcode', 'playwright', 'selenium', 'pytest', 'langchain', 'langgraph']
+const ORDER = ['javascript', 'typescript', 'python', 'c', 'cpp', 'csharp', 'java', 'kotlin', 'objectivec', 'swift', 'rust', 'go', 'assembly', 'php', 'yaml', 'postgresql', 'cobol', 'brainfuck', 'lolcode', 'playwright', 'selenium', 'pytest', 'langchain', 'langgraph']
 
 const metas = import.meta.glob<LanguageMeta>('./*/meta.ts', { eager: true, import: 'meta' })
 const indexes = import.meta.glob<SnippetInfo[]>('./*/snippets.txt', { eager: true, query: '?index', import: 'default' })

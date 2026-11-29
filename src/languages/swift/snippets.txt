@@ -1,0 +1,277 @@
+=== Point.swift
+struct Point {
+    var x: Double
+    var y: Double
+}
+=== City.swift
+let city = user.address?.city ?? "Unknown"
+=== ParseURL.swift
+guard let url = URL(string: path) else {
+    return nil
+}
+=== Squares.swift
+let squares = numbers.filter { $0.isMultiple(of: 2) }.map { $0 * $0 }
+=== Barcode.swift
+enum Barcode {
+    case upc(Int, Int, Int, Int)
+    case qrCode(String)
+}
+=== Describable.swift
+protocol Describable {
+    var name: String { get }
+}
+
+extension Describable {
+    var summary: String {
+        "This is \(name)."
+    }
+}
+
+struct Planet: Describable {
+    let name: String
+}
+=== DecodeUser.swift
+import Foundation
+
+struct User: Codable {
+    let id: Int
+    let name: String
+    let email: String?
+}
+
+let json = #"{"id": 1, "name": "Ada", "email": null}"#
+let user = try JSONDecoder().decode(User.self, from: Data(json.utf8))
+=== Withdraw.swift
+enum BankError: Error {
+    case insufficientFunds(needed: Int)
+    case accountLocked
+}
+
+func withdraw(_ amount: Int, from balance: Int) throws -> Int {
+    guard amount <= balance else {
+        throw BankError.insufficientFunds(needed: amount - balance)
+    }
+    return balance - amount
+}
+=== Shipping.swift
+func shippingCost(for weight: Double, express: Bool) -> Double {
+    switch weight {
+    case ..<1 where express: return 15
+    case ..<1: return 5
+    case 1..<10: return express ? 25 : 10
+    default: return weight * 2
+    }
+}
+=== CounterView.swift
+import SwiftUI
+
+struct CounterView: View {
+    @State private var count = 0
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("Count: \(count)")
+            Button("Add one") {
+                count += 1
+            }
+        }
+    }
+}
+=== Inventory.swift
+struct Item: Identifiable, Hashable {
+    let id: String
+    var name: String
+    var quantity: Int
+}
+
+protocol InventoryStore {
+    func item(withID id: String) -> Item?
+    mutating func restock(_ id: String, by amount: Int) throws
+}
+
+enum InventoryError: Error {
+    case unknownItem(String)
+    case invalidQuantity(Int)
+}
+
+struct InMemoryInventory: InventoryStore {
+    private var items: [String: Item]
+
+    init(_ items: [Item]) {
+        self.items = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+    }
+
+    func item(withID id: String) -> Item? {
+        items[id]
+    }
+
+    mutating func restock(_ id: String, by amount: Int) throws {
+        guard amount > 0 else { throw InventoryError.invalidQuantity(amount) }
+        guard var entry = items[id] else { throw InventoryError.unknownItem(id) }
+        entry.quantity += amount
+        items[id] = entry
+    }
+}
+
+extension InMemoryInventory {
+    func lowStock(below threshold: Int = 5) -> [Item] {
+        items.values
+            .filter { $0.quantity < threshold }
+            .sorted { $0.quantity < $1.quantity }
+    }
+}
+=== APIClient.swift
+import Foundation
+
+struct Repository: Decodable {
+    let name: String
+    let stargazersCount: Int
+}
+
+enum APIError: Error {
+    case badStatus(Int)
+}
+
+struct APIClient {
+    let baseURL: URL
+    var session: URLSession = .shared
+
+    func repositories(for user: String) async throws -> [Repository] {
+        let url = baseURL.appendingPathComponent("users/\(user)/repos")
+        let (data, response) = try await session.data(from: url)
+        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+            throw APIError.badStatus(http.statusCode)
+        }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode([Repository].self, from: data)
+    }
+}
+
+func printTopRepositories() async {
+    let client = APIClient(baseURL: URL(string: "https://api.github.com")!)
+    do {
+        let repos = try await client.repositories(for: "swiftlang")
+        for repo in repos.sorted(by: { $0.stargazersCount > $1.stargazersCount }) {
+            print("\(repo.name): \(repo.stargazersCount)")
+        }
+    } catch {
+        print("Request failed: \(error)")
+    }
+}
+=== ThumbnailCache.swift
+import Foundation
+
+actor ThumbnailCache {
+    private var thumbnails: [URL: Data] = [:]
+    private var inFlight: [URL: Task<Data, Error>] = [:]
+
+    func thumbnail(for url: URL) async throws -> Data {
+        if let cached = thumbnails[url] {
+            return cached
+        }
+        if let running = inFlight[url] {
+            return try await running.value
+        }
+        let job = Task { try await Self.render(url) }
+        inFlight[url] = job
+        defer { inFlight[url] = nil }
+        let rendered = try await job.value
+        thumbnails[url] = rendered
+        return rendered
+    }
+
+    func clear() {
+        thumbnails.removeAll()
+    }
+
+    private static func render(_ url: URL) async throws -> Data {
+        try await Task.sleep(for: .milliseconds(200))
+        return Data(url.lastPathComponent.utf8)
+    }
+}
+=== CheapestStore.swift
+struct Quote: Sendable {
+    let store: String
+    let cents: Int
+}
+
+func fetchQuote(from store: String, for item: String) async -> Quote {
+    try? await Task.sleep(for: .milliseconds(100))
+    return Quote(store: store, cents: abs((store + item).hashValue) % 5_000)
+}
+
+func cheapestQuote(for item: String, in stores: [String]) async -> Quote? {
+    await withTaskGroup(of: Quote.self) { group in
+        for store in stores {
+            group.addTask {
+                await fetchQuote(from: store, for: item)
+            }
+        }
+        var best: Quote?
+        for await offer in group where offer.cents < (best?.cents ?? .max) {
+            best = offer
+        }
+        return best
+    }
+}
+
+@main
+struct PriceCheck {
+    static func main() async {
+        let stores = ["north", "south", "online"]
+        if let best = await cheapestQuote(for: "headphones", in: stores) {
+            print("Cheapest at \(best.store): \(best.cents) cents")
+        }
+    }
+}
+=== TodoListView.swift
+import SwiftUI
+
+struct Todo: Identifiable {
+    let id = UUID()
+    var title: String
+    var isDone = false
+}
+
+@Observable
+final class TodoList {
+    var todos: [Todo] = []
+
+    func add(_ title: String) {
+        todos.append(Todo(title: title))
+    }
+
+    func toggle(_ todo: Todo) {
+        guard let index = todos.firstIndex(where: { $0.id == todo.id }) else { return }
+        todos[index].isDone.toggle()
+    }
+}
+
+struct TodoListView: View {
+    @State private var list = TodoList()
+    @State private var draft = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(list.todos) { todo in
+                    Button {
+                        list.toggle(todo)
+                    } label: {
+                        Label(
+                            todo.title,
+                            systemImage: todo.isDone ? "checkmark" : "circle"
+                        )
+                    }
+                }
+                TextField("New todo", text: $draft)
+                    .onSubmit {
+                        list.add(draft)
+                        draft = ""
+                    }
+            }
+            .navigationTitle("Todos")
+        }
+    }
+}

@@ -20,6 +20,7 @@ Every snippet is real, idiomatic code of the kind people write, declares the nam
 | Java | Applications | Java 21 LTS: records, sealed interfaces, pattern matching in `switch` and `instanceof` (record patterns), `var`, text blocks, streams, `Optional`; Oracle's conventions, braces on the same line; standard library only. A file's snippet name is its public class (`OrderService.java`) | 4 | records, sealed types and pattern matching, streams and collectors, an LRU cache, file I/O, `CompletableFuture` |
 | Kotlin | Applications | Kotlin 2.x and its standard library, following Kotlin's coding conventions: braces on the same line, `val` over `var`, expression bodies, trailing commas where wrapped; data and sealed classes, null safety, extension and scope functions, `when`. kotlinx.coroutines (suspend, `async`, `Flow`) in three snippets | 4 | data and sealed classes, extension functions, collections, scope functions, coroutines and Flow |
 | Objective-C | Applications | Modern: ARC, `@property`, blocks and GCD, literals (`@[]`, `@{}`, `@42`), nullability, lightweight generics; Foundation and UIKit; Xcode's style, braces on the same line. A class's `@interface` and `@implementation` share one `.m` file. Long message sends wrap with one extra indent level, not Xcode's colon alignment (R4) | 4 | classes, categories, delegates, singletons, table views, `NSURLSession`, `NSSecureCoding`, Auto Layout, a concurrent cache |
+| Swift | Applications | Swift 6 with Foundation, following Swift's API Design Guidelines: braces on the same line, `let` over `var`, structs and enums first, `guard` for early exits, trailing closures, `switch` cases aligned with `switch` (Xcode's style). async/await, an actor and a task group in three snippets; SwiftUI (`@State`, `@Observable`, `NavigationStack`) in two | 4 | structs, enums, protocols and extensions, optionals, Codable, errors, async/await and actors, SwiftUI views |
 | Python | Scripting | Python 3, PEP 8, type hints where natural | 4 | comprehensions, dataclasses, async functions |
 | YAML | Data & config | Real configuration files | 2 | GitHub Actions, Docker Compose, Kubernetes, OpenAPI, tool configs |
 | PostgreSQL | Data & config | Upper-case keywords, one clause per line | 2 | joins, window functions, upserts, recursive queries, triggers |
@@ -52,6 +53,7 @@ Auto-close pairs come from the language's VS Code `language-configuration.json`,
 | Java | VS Code, `extensions/java/language-configuration.json` |
 | Kotlin | Extensions mathiasfrohlich.Kotlin and fwcd.kotlin (identical pairs; VS Code has no built-in Kotlin support) |
 | Objective-C | VS Code, `extensions/objective-c/language-configuration.json` |
+| Swift | VS Code, `extensions/swift/language-configuration.json` |
 | Python | VS Code, `extensions/python/language-configuration.json` |
 | YAML | VS Code, `extensions/yaml/language-configuration.json` |
 | PostgreSQL | VS Code, `extensions/sql/language-configuration.json` |
