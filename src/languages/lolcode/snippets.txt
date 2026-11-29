@@ -131,3 +131,104 @@ HAI 1.2
     OIC
   IM OUTTA YR game
 KTHXBYE
+=== primes.lol
+HAI 1.2
+  OBTW
+    find all teh prime numbrs under 60
+    by trying every divisor up to teh square root
+    and count teh twin primes along teh way
+  TLDR
+  HOW IZ I prime YR n
+    DIFFRINT BIGGR OF n AN 2 AN n, O RLY?
+      YA RLY
+        FOUND YR FAIL
+    OIC
+    IM IN YR trial UPPIN YR k TIL BOTH SAEM k AN n
+      I HAS A divisor ITZ SUM OF k AN 2
+      DIFFRINT n AN BIGGR OF n AN PRODUKT OF divisor AN divisor, O RLY?
+        YA RLY
+          GTFO
+      OIC
+      BOTH SAEM MOD OF n AN divisor AN 0, O RLY?
+        YA RLY
+          FOUND YR FAIL
+      OIC
+    IM OUTTA YR trial
+    FOUND YR WIN
+  IF U SAY SO
+
+  I HAS A found ITZ 0
+  I HAS A twins ITZ 0
+  I HAS A last ITZ -10
+  I HAS A list ITZ "PRIMES:"
+
+  IM IN YR search UPPIN YR i TIL BOTH SAEM i AN 60
+    I IZ prime YR i MKAY, O RLY?
+      YA RLY
+        list R SMOOSH list AN " " AN i MKAY
+        found R SUM OF found AN 1
+        BOTH SAEM DIFF OF i AN last AN 2, O RLY?
+          YA RLY
+            twins R SUM OF twins AN 1
+        OIC
+        last R i
+    OIC
+  IM OUTTA YR search
+
+  VISIBLE list
+  VISIBLE "FOUND " found " PRIMES UNDER 60"
+  VISIBLE "AN " twins " PAIRS OF TWINS"
+KTHXBYE
+=== collatz.lol
+HAI 1.2
+  BTW teh hailstone game: halve evens, triple odds an add one
+  HOW IZ I next YR n
+    BOTH SAEM MOD OF n AN 2 AN 0, O RLY?
+      YA RLY
+        FOUND YR QUOSHUNT OF n AN 2
+    OIC
+    FOUND YR SUM OF PRODUKT OF n AN 3 AN 1
+  IF U SAY SO
+
+  HOW IZ I steps YR n
+    I HAS A count ITZ 0
+    IM IN YR hailstone
+      BOTH SAEM n AN 1, O RLY?
+        YA RLY
+          GTFO
+      OIC
+      n R I IZ next YR n MKAY
+      count R SUM OF count AN 1
+    IM OUTTA YR hailstone
+    FOUND YR count
+  IF U SAY SO
+
+  HOW IZ I show YR n
+    VISIBLE n!
+    IM IN YR path
+      BOTH SAEM n AN 1, O RLY?
+        YA RLY
+          GTFO
+      OIC
+      n R I IZ next YR n MKAY
+      VISIBLE " > " n!
+    IM OUTTA YR path
+    VISIBLE ""
+  IF U SAY SO
+
+  I HAS A longest ITZ 0
+  I HAS A winner ITZ 1
+  IM IN YR numbrs UPPIN YR i TIL BOTH SAEM i AN 20
+    I HAS A start ITZ SUM OF i AN 1
+    I HAS A length ITZ I IZ steps YR start MKAY
+    VISIBLE start " TAKES " length " STEPS"
+    DIFFRINT length AN SMALLR OF length AN longest, O RLY?
+      YA RLY
+        longest R length
+        winner R start
+    OIC
+  IM OUTTA YR numbrs
+
+  VISIBLE "TEH LONGEST IZ " winner ":"
+  I IZ show YR winner MKAY
+KTHXBYE
