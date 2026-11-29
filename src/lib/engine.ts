@@ -22,6 +22,14 @@ export interface RunOptions {
   autoClose: boolean
   /** Needed for auto-close; see computePairs. */
   pairs?: Pairs
+  /**
+   * For replaying a log (runcore.ts's replayLog), where only the final state is read:
+   * each step edits the run's arrays in place instead of copying them. Copying is O(n)
+   * per key, so a replay was O(n²) in the snippet's length (23 ms for the longest,
+   * against the server's 10 ms). The game keeps copying: its memoised lines compare
+   * the old and new states.
+   */
+  inPlace?: boolean
 }
 
 export interface Run {
@@ -33,6 +41,12 @@ export interface Run {
   completed: boolean[]
   /** How many suggestions were accepted. */
   completions: number
+  /**
+   * Characters typed right by the user (not suggested): counts(run).correct, kept as the
+   * states change so the once-a-second sample doesn't walk the whole snippet (a 30-minute
+   * replay of the longest snippet took 28 ms that way).
+   */
+  correctChars: number
   pos: number
   autoIndent: boolean
   /** Null when auto-close is off. */
@@ -43,6 +57,8 @@ export interface Run {
   symbolCorrect: number
   /** Expected character -> how many times the user typed something else. */
   missed: Record<string, number>
+  /** See RunOptions. */
+  inPlace: boolean
 }
 
 const isSymbol = (ch: string) => /[^\w\s]/.test(ch)
@@ -58,6 +74,7 @@ export function createRun(code: string, options: RunOptions): Run {
     typed: new Array(chars.length).fill(undefined),
     completed: new Array(chars.length).fill(false),
     completions: 0,
+    correctChars: 0,
     pos: 0,
     autoIndent: options.autoIndent,
     pairs: options.autoClose && options.pairs ? options.pairs : null,
@@ -66,6 +83,7 @@ export function createRun(code: string, options: RunOptions): Run {
     symbolTotal: 0,
     symbolCorrect: 0,
     missed: {},
+    inPlace: !!options.inPlace,
   }
   skipIndent(run)
   return run
@@ -76,13 +94,20 @@ export const isFinished = (run: Run) => run.pos >= run.chars.length
 /** True when the caret sits on auto-inserted text it can move past. */
 export const atPending = (run: Run) => run.states[run.pos] === 'pending'
 
-const copy = (run: Run): Run => ({
-  ...run,
-  states: run.states.slice(),
-  typed: run.typed.slice(),
-  completed: run.completed.slice(),
-  missed: { ...run.missed },
-})
+/** A new Run for every change, so `next === prev` still means nothing changed; in place, it shares the arrays. */
+const copy = (run: Run): Run =>
+  run.inPlace
+    ? { ...run }
+    : {
+        ...run,
+        states: run.states.slice(),
+        typed: run.typed.slice(),
+        completed: run.completed.slice(),
+        missed: { ...run.missed },
+      }
+
+/** 1 when position i counts as typed right by the user (counts' `correct`). */
+const correctAt = (run: Run, i: number) => (run.states[i] === 'ok' && !run.completed[i] ? 1 : 0)
 
 const lineStart = (chars: string[], i: number) => {
   while (i > 0 && chars[i - 1] !== '\n') i--
@@ -150,8 +175,10 @@ export function typeChar(prev: Run, ch: string): Run {
     run.symbolTotal++
     if (good) run.symbolCorrect++
   }
+  run.correctChars -= correctAt(run, at)
   run.states[at] = good ? 'ok' : 'bad'
   run.typed[at] = ch
+  run.correctChars += correctAt(run, at)
   run.pos++
   if (good) autoClose(run, at)
   if (expected === '\n') {
@@ -163,6 +190,7 @@ export function typeChar(prev: Run, ch: string): Run {
 
 /** Clears position i; deleting an opener also removes what it auto-inserted (VS Code's autoClosingDelete). */
 function clearAt(run: Run, i: number) {
+  run.correctChars -= correctAt(run, i)
   run.states[i] = undefined
   run.typed[i] = undefined
   run.completed[i] = false
@@ -234,10 +262,12 @@ export function acceptCompletion(prev: Run, start: number, text: string): Run {
       allRight = false
       run.missed[expected] = (run.missed[expected] ?? 0) + 1
     }
+    run.correctChars -= correctAt(run, p)
     // Letters the user already typed stay theirs if the suggestion kept them.
     run.completed[p] = !(p < typedUpTo && run.typed[p] === ch)
     run.states[p] = good ? 'ok' : 'bad'
     run.typed[p] = ch
+    run.correctChars += correctAt(run, p)
     p++
   }
   // A suggestion shorter than what was typed leaves those positions untyped.

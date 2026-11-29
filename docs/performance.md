@@ -74,7 +74,7 @@ The extended length (over 800 characters) made the longest snippet three times l
 | `customer_report.cbl` | 853 | 4.6 ms | 12.8 | 6.2 / 13.4 ms |
 | `test_checkout.py` | 2,277 | 6.1 ms | 26.8 | 12 / 19.2 ms |
 
-`bench:renders` measures 2.5 ms of React work per key on the longest snippet (1.6 ms before), with the header and settings row still not rendering. Typing stays smooth, but the backlog has an item to find the O(n) work. The benchmark scripts play `test_checkout.py`, the longest, so this is what they measure from now on.
+`bench:renders` measures 2.5 ms of React work per key on the longest snippet (1.6 ms before), with the header and settings row still not rendering. Typing stays smooth, but the backlog has an item to find the O(n) work. Part of it was in the reducer, which copied the whole action log on every key and walked the whole snippet for each once-a-second sample; on the server that made replaying the longest snippet take 22.8 ms against a 10 ms limit. The replay now runs in place in 1.0 ms (`docs/leaderboard.md`, "CPU per submitted run"). The game still copies the log each key (a few microseconds) and its character states (which the memoised lines need). The benchmark scripts play `test_checkout.py`, the longest, so this is what they measure from now on.
 
 Not measured yet: the Google Fonts families, loaded from another site.
 

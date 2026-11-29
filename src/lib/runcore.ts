@@ -95,7 +95,8 @@ export function decodeLog(log: LogEntry[]): LoggedAction[] {
  * when auto-close is on.
  */
 export function replayLog(snippet: Snippet, aids: TypingAids, pairs: Pairs | undefined, log: LogEntry[]): TestState {
-  const options = { autoIndent: aids.autoIndent, autoClose: aids.autoClose, pairs: aids.autoClose ? pairs : undefined, suggest: null }
+  // Only the final state is read, so every step edits it in place (RunOptions.inPlace).
+  const options = { autoIndent: aids.autoIndent, autoClose: aids.autoClose, pairs: aids.autoClose ? pairs : undefined, suggest: null, inPlace: true }
   let s = init(snippet, options, 0)
   for (const a of decodeLog(log)) s = reducer(s, a)
   return s
