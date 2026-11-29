@@ -188,6 +188,18 @@ function afterTyping(s: TestState, ch: string): TestState {
 /** Accepts a suggestion: one keystroke, which replaces the word typed so far. */
 const accept = (s: TestState, item: Suggestion, start: number, now: number) => insert(s, start, item.insertText ?? item.label, now)
 
+/**
+ * Whether Enter accepts the selected suggestion: VS Code's
+ * `acceptSuggestionOnEnter: "smart"`, which accepts only when that changes the
+ * text. When the word typed so far is already the suggestion (`@end`, `return`
+ * at a line end), Enter makes a new line instead. Tab always accepts.
+ */
+export function enterAccepts(s: TestState): boolean {
+  const item = s.suggest?.items[s.suggest.selected]
+  if (!s.suggest || !item) return false
+  return s.run.typed.slice(s.suggest.start, s.run.pos).join('') !== (item.insertText ?? item.label)
+}
+
 function insert(s: TestState, start: number, text: string, now: number): TestState {
   const before = s.run.correctKeystrokes
   const run = acceptCompletion(s.run, start, text)

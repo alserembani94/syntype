@@ -3,7 +3,7 @@
  * A language with a completion service needs a synchronous stand-in for it
  * here (see TEST_COMPLETERS), since the real one runs in a browser worker.
  */
-import { init, reducer, type Action, type TestState } from '../lib/typing'
+import { enterAccepts, init, reducer, type Action, type TestState } from '../lib/typing'
 import { buildSuggestConfig } from '../lib/suggest'
 import { computePairs } from '../lib/pairs'
 import type { CompletionService } from '../lib/service'
@@ -132,8 +132,8 @@ export function play(
       // snippet exercises both. An open list would take either key, so close it first.
       if (s.suggest) s = step(lang, s, { type: 'dismiss' })
       s = step(lang, s, (pendingBreaks++ % 2 === 0 ? { type: 'key', ch: '\n', now } : { type: 'move', dir: 'down', now }) as Action)
-    } else if (ch === '\n' && s.suggest) {
-      // Enter would accept; someone who wants a new line presses Esc first.
+    } else if (ch === '\n' && s.suggest && enterAccepts(s)) {
+      // Enter would accept a different word; someone who wants a new line presses Esc first.
       s = step(lang, s, { type: 'dismiss' })
     } else s = step(lang, s, { type: 'key', ch, now })
   }

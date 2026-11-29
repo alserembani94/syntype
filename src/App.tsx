@@ -5,7 +5,7 @@ import { CATALOG, languageInfo, loadedLanguage, loadLanguage } from './languages
 import type { Language, Snippet, SnippetLength } from './languages/types'
 import { lengthInAddress, onSite, startLanguageId } from './lib/address'
 import { useToast } from '@/components/composites/use-toast'
-import { useTypingTest, type TestOptions } from './hooks/useTypingTest'
+import { enterAccepts, useTypingTest, type TestOptions } from './hooks/useTypingTest'
 import { isTouch, usePageFocus } from './hooks/usePageFocus'
 import { MIN_ACCURACY_FOR_BEST, summarize } from './lib/stats'
 import { atPending, caretPosition } from './lib/engine'
@@ -195,7 +195,8 @@ export default function App() {
 
   // Keyboard: the whole page listens, so typing works without clicking first.
   const suggestOpen = !!state.suggest
-  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), setChord, phase, autoIndent, indentSize: language.indentSize ?? 2, indentWithTabs: !!language.indentWithTabs, suggestOpen, next, retry, type, back, move, suggestNav, accept, dismiss }
+  const enterAcceptsNow = enterAccepts(state)
+  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), setChord, phase, autoIndent, indentSize: language.indentSize ?? 2, indentWithTabs: !!language.indentWithTabs, suggestOpen, enterAccepts: enterAcceptsNow, next, retry, type, back, move, suggestNav, accept, dismiss }
   const latest = useRef(keyState)
   useLayoutEffect(() => {
     latest.current = keyState
@@ -244,9 +245,11 @@ export default function App() {
           ArrowDown: () => s.suggestNav(1),
           ArrowUp: () => s.suggestNav(-1),
           Tab: () => s.accept(),
-          Enter: () => s.accept(),
           Escape: () => s.dismiss(),
         }
+        // VS Code's "smart" Enter: it accepts only when that changes the text; otherwise it
+        // falls through to a new line below, which closes the list (enterAccepts, typing.ts).
+        if (s.enterAccepts) handled.Enter = () => s.accept()
         if (handled[e.key]) {
           e.preventDefault()
           handled[e.key]()
@@ -654,7 +657,16 @@ export default function App() {
               </>
             ) : suggestOpen ? (
               <>
-                <Kbd>tab</Kbd> <Kbd>enter</Kbd> accept · <Kbd>↑</Kbd> <Kbd>↓</Kbd> choose · <Kbd>esc</Kbd> close
+                {enterAcceptsNow ? (
+                  <>
+                    <Kbd>tab</Kbd> <Kbd>enter</Kbd> accept
+                  </>
+                ) : (
+                  <>
+                    <Kbd>tab</Kbd> accept · <Kbd>enter</Kbd> new line
+                  </>
+                )}{' '}
+                · <Kbd>↑</Kbd> <Kbd>↓</Kbd> choose · <Kbd>esc</Kbd> close
               </>
             ) : !atPending(run) ? (
               phase === 'ready' ? (

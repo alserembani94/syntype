@@ -4,7 +4,7 @@ Work that's agreed or open but not done, so it outlives any one working session.
 
 ## Next
 
-- **Smart Enter.** While the suggestion list is open, Enter always accepts, as VS Code does by default. At a line end the list often shows the word just typed, so Enter "accepts" it and the new line is lost: 233 of the 268 line ends where the list is open, across every language. Agreed fix: VS Code's own `acceptSuggestionOnEnter: "smart"` (Enter accepts only when that changes the text; otherwise it makes a new line), one rule for everyone, no setting. In the other 35 the list offers a different word (`data` → `dataTaskWithRequest`) and Enter still accepts, as in VS Code. Plan: decide in a pure function in `src/lib/typing.ts`, use it for Enter in `src/App.tsx` (the run's log records what happened, so replays and the server check don't change), update the hint under the editor, make the test player press plain Enter where the rule allows, a browser test, and the README's autocomplete notes. Probably the Enter mistake reported earlier.
+Nothing agreed is waiting to be built.
 
 ## Waiting on something
 
@@ -17,6 +17,8 @@ Work that's agreed or open but not done, so it outlives any one working session.
 - **Undecided design questions** listed in `docs/design-system.md`: a warning colour, a sheet for pickers on phones.
 
 ## Known limits, accepted
+
+- Enter accepts a suggestion when the list offers a different word from the one typed (35 line ends across all snippets, such as `data` → `dataTaskWithRequest`), as VS Code does; press Esc first for a new line. Where the list only repeats the typed word, Enter makes the new line (`enterAccepts`).
 
 - `cn()` misreads `text-display`, `text-display-sm` and `text-shadow-glow` (`docs/performance.md`); don't override them through `className`.
 - In the single-file artifact, the share dialog's Download (and possibly Share and Copy) are blocked by the artifact's frame. The live site isn't affected.
