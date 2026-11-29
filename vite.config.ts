@@ -39,7 +39,8 @@ export function snippetIndex(): Plugin {
         .map((block) => {
           const nl = block.indexOf('\n')
           const n = block.slice(nl + 1).replace(/\s+$/, '').length
-          return { name: block.slice(0, nl).trim(), length: n < 120 ? 'short' : n <= 300 ? 'medium' : 'long' }
+          // As lengthOf in src/languages/types.ts (snippets.test.ts checks they agree).
+          return { name: block.slice(0, nl).trim(), length: n < 120 ? 'short' : n <= 300 ? 'medium' : n <= 800 ? 'long' : 'extended' }
         })
       return `export default ${JSON.stringify(list)}`
     },

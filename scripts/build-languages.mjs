@@ -28,14 +28,14 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>')
 const commit = execSync('git rev-parse --short HEAD').toString().trim()
 const today = new Date().toISOString().slice(0, 10)
 const sections = [...new Set(specs.map((s) => s.section))]
-const counts = (s) => ['short', 'medium', 'long'].map((len) => s.snippets.filter((x) => x.length === len).length)
+const counts = (s) => ['short', 'medium', 'long', 'extended'].map((len) => s.snippets.filter((x) => x.length === len).length)
 const totalSnippets = specs.reduce((t, s) => t + s.snippets.length, 0)
 const added = (s) => (s.added ? formatDate(s.added) : 'not committed yet')
 const suggestionsSummary = (s) => (s.suggestions.service ? `${s.suggestions.service} service` : s.suggestions.packs.length ? `${s.suggestions.packs.length} vocabulary ${s.suggestions.packs.length === 1 ? 'pack' : 'packs'}` : 'keywords and typed words')
 
 const overview = `
 <div class="scroll"><table class="overview">
-<thead><tr><th>Language</th><th>Section</th><th>Ext</th><th>Indent</th><th class="num">Line</th><th>Suggestions</th><th class="num">S · M · L</th><th>Added</th></tr></thead>
+<thead><tr><th>Language</th><th>Section</th><th>Ext</th><th>Indent</th><th class="num">Line</th><th>Suggestions</th><th class="num">S · M · L · E</th><th>Added</th></tr></thead>
 <tbody>${specs
   .map(
     (s) => `<tr data-section="${esc(s.section)}"><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${esc(s.section)}</td><td>${code('.' + s.extension)}</td><td>${esc(s.indent)}</td><td class="num">${s.maxLineLength}</td><td>${esc(suggestionsSummary(s))}</td><td class="num">${counts(s).join(' · ')}</td><td>${esc(added(s))}</td></tr>`,
@@ -46,7 +46,7 @@ const pairRow = (p) => `<li>${code(p.pair)}${p.notIn.length ? ` <span class="mut
 const rule = (r) => `<li class="rule ${r.applies}"><span class="mark" aria-hidden="true">${r.applies === 'yes' ? '✓' : r.applies === 'no' ? '–' : '~'}</span><span>${esc(r.rule)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ''}</span><span class="sr">${r.applies === 'yes' ? 'applies' : r.applies === 'no' ? 'does not apply' : 'applies with an exception'}</span></li>`
 
 const entry = (s) => {
-  const [short, medium, long] = counts(s)
+  const [short, medium, long, extended] = counts(s)
   const h = s.highlight
   const g = s.suggestions
   return `
@@ -81,7 +81,7 @@ const entry = (s) => {
     </section>
     <section class="rules"><h3>Rules</h3><ul>${s.rules.map(rule).join('')}</ul></section>
   </div>
-  <details><summary>${s.snippets.length} snippets <span class="muted">${short} short · ${medium} medium · ${long} long</span></summary>
+  <details><summary>${s.snippets.length} snippets <span class="muted">${short} short · ${medium} medium · ${long} long · ${extended} extended</span></summary>
     <ul class="snippets">${s.snippets.map((x) => `<li><span class="mono">${esc(x.name)}</span><span class="len ${x.length}">${x.length}</span><span class="num muted">${x.characters} chars</span></li>`).join('')}</ul>
   </details>
 </article>`
@@ -168,7 +168,7 @@ summary { cursor: pointer; font-weight: 600; }
 .snippets li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed var(--rule); }
 .snippets li > span:first-child { overflow-wrap: anywhere; }
 .len { font: 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
-.len.short { color: var(--yes); } .len.medium { color: var(--adj); } .len.long { color: var(--brand); }
+.len.short { color: var(--yes); } .len.medium { color: var(--adj); } .len.long { color: var(--brand); } .len.extended { color: var(--ink); font-weight: 600; }
 footer { font-size: 0.84rem; color: var(--muted); max-width: 75ch; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 </style>

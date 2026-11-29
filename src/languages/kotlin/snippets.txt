@@ -193,3 +193,49 @@ fun main() = runBlocking {
         .take(3)
         .collect { println(it) }
 }
+=== Vector.kt
+import kotlin.math.sqrt
+
+data class Vector(val x: Double, val y: Double) {
+    operator fun plus(other: Vector) = Vector(x + other.x, y + other.y)
+
+    operator fun minus(other: Vector) = Vector(x - other.x, y - other.y)
+
+    operator fun times(scale: Double) = Vector(x * scale, y * scale)
+
+    operator fun unaryMinus() = Vector(-x, -y)
+
+    val length: Double get() = sqrt(x * x + y * y)
+
+    fun normalized(): Vector = if (length == 0.0) this else this * (1 / length)
+
+    companion object {
+        val ZERO = Vector(0.0, 0.0)
+    }
+}
+
+fun main() {
+    val velocity = Vector(3.0, 4.0)
+    val position = Vector.ZERO + velocity * 2.0 - Vector(1.0, 1.0)
+    println("$position, speed ${velocity.length}, ${(-velocity).normalized()}")
+}
+=== Email.kt
+@JvmInline
+value class Email private constructor(val value: String) {
+    companion object {
+        fun parse(text: String): Result<Email> = runCatching {
+            val address = text.trim().lowercase()
+            require(address.count { it == '@' } == 1) { "Expected one '@' in $text" }
+            require('.' in address.substringAfter('@')) { "No domain in $text" }
+            Email(address)
+        }
+    }
+}
+
+fun main() {
+    listOf(" Ada@Example.com", "no-at-sign", "bob@localhost").forEach { input ->
+        Email.parse(input)
+            .onSuccess { println("ok: ${it.value}") }
+            .onFailure { println("rejected: ${it.message}") }
+    }
+}

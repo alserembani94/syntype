@@ -252,3 +252,82 @@ typedef void (^JSONCompletion)(NSDictionary *_Nullable json, NSError *_Nullable 
 }
 
 @end
+=== Debouncer.m
+#import <Foundation/Foundation.h>
+
+@interface Debouncer : NSObject
+@property (nonatomic) NSTimeInterval delay;
+- (void)call:(dispatch_block_t)action;
+- (void)cancel;
+@end
+
+@implementation Debouncer {
+    dispatch_block_t _pending;
+}
+
+- (void)call:(dispatch_block_t)action {
+    [self cancel];
+    _pending = dispatch_block_create(0, action);
+    dispatch_time_t when = dispatch_time(DISPATCH_TIME_NOW,
+        (int64_t)(self.delay * NSEC_PER_SEC));
+    dispatch_after(when, dispatch_get_main_queue(), _pending);
+}
+
+- (void)cancel {
+    if (_pending) {
+        dispatch_block_cancel(_pending);
+        _pending = nil;
+    }
+}
+
+@end
+=== SignupError.m
+#import <Foundation/Foundation.h>
+
+NSErrorDomain const SignupErrorDomain = @"SignupErrorDomain";
+
+typedef NS_ERROR_ENUM(SignupErrorDomain, SignupError) {
+    SignupErrorNoName = 1,
+    SignupErrorBadEmail,
+};
+
+BOOL ValidateSignup(NSString *name, NSString *email, NSError **error) {
+    SignupError code;
+    NSString *message;
+    if (name.length == 0) {
+        code = SignupErrorNoName;
+        message = @"Enter your name.";
+    } else if (![email containsString:@"@"]) {
+        code = SignupErrorBadEmail;
+        message = @"Enter a valid email.";
+    } else {
+        return YES;
+    }
+    if (error) {
+        *error = [NSError errorWithDomain:SignupErrorDomain
+            code:code userInfo:@{NSLocalizedDescriptionKey: message}];
+    }
+    return NO;
+}
+=== FriendSearch.m
+#import <Foundation/Foundation.h>
+
+@interface Friend : NSObject
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic) BOOL favorite;
+@end
+
+@implementation Friend
+@end
+
+NSArray<Friend *> *SearchFriends(NSArray<Friend *> *friends, NSString *query) {
+    NSPredicate *matches = [NSPredicate predicateWithFormat:@"name CONTAINS[cd] %@",
+        query];
+    NSArray<NSSortDescriptor *> *order = @[
+        [NSSortDescriptor sortDescriptorWithKey:@"favorite" ascending:NO],
+        [NSSortDescriptor sortDescriptorWithKey:@"name" ascending:YES
+            selector:@selector(localizedCaseInsensitiveCompare:)],
+    ];
+    NSArray<Friend *> *found = [friends filteredArrayUsingPredicate:matches];
+    return [found sortedArrayUsingDescriptors:order];
+}

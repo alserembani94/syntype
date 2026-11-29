@@ -5,10 +5,10 @@
  * taking those arrows; letters typed here still go to the editor.
  */
 import { Choice, Toggles } from '@/components/composites/choices'
-import type { SnippetLength } from '../languages/types'
+import { LENGTHS as SNIPPET_LENGTHS, type SnippetLength } from '../languages/types'
 
 // No "any": every run belongs to one length, so speeds are only compared like for like.
-const LENGTHS = (['short', 'medium', 'long'] as const).map((l) => ({ id: l, label: l }))
+const LENGTHS = SNIPPET_LENGTHS.map((l) => ({ id: l, label: l }))
 
 const AIDS = [
   { id: 'indent', label: 'auto-indent', tip: 'Skip leading spaces after Enter, like an editor would' },

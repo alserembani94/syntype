@@ -6,7 +6,7 @@
  * in state only.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { SnippetLength } from '../languages/types'
+import { isSnippetLength, type SnippetLength } from '../languages/types'
 
 /** How a view's own part of the place reads from and writes to the query string. */
 export interface AddressSpec<Own> {
@@ -19,7 +19,7 @@ export interface AddressSpec<Own> {
 
 type Place<Own> = Own & { language: string; length: SnippetLength }
 
-const isLength = (s: string | null): s is SnippetLength => s === 'short' || s === 'medium' || s === 'long'
+const isLength = (s: string | null): s is SnippetLength => isSnippetLength(s)
 
 interface Shared {
   language: string

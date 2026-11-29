@@ -139,3 +139,99 @@ test('exports a report', async ({ page }) => {
   await page.getByRole('button', { name: 'Export' }).click();
   await expect(page.getByText('Report ready')).toBeVisible();
 });
+=== search.spec.ts
+import { test, expect } from '@playwright/test';
+
+const products = [
+  { id: 1, name: 'Mechanical keyboard', price: 89 },
+  { id: 2, name: 'Keyboard wrist rest', price: 19 },
+  { id: 3, name: 'USB-C cable', price: 9 },
+];
+
+test.describe('product search', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/products*', async (route) => {
+      const url = new URL(route.request().url());
+      const query = (url.searchParams.get('q') ?? '').toLowerCase();
+      const json = products.filter((p) => p.name.toLowerCase().includes(query));
+      await route.fulfill({ json });
+    });
+    await page.goto('/products');
+  });
+
+  test('filters results as you type', async ({ page }) => {
+    const results = page.getByRole('listitem');
+    await page.getByRole('textbox', { name: 'Search products' }).fill('keyboard');
+
+    await expect(results).toHaveCount(2);
+    await expect(results.first()).toContainText('Mechanical keyboard');
+    await expect(page).toHaveURL(/q=keyboard/);
+  });
+
+  test('shows a message when nothing matches', async ({ page }) => {
+    await page.getByRole('textbox', { name: 'Search products' }).fill('monitor');
+    await expect(page.getByText('No products match "monitor"')).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(0);
+  });
+
+  test('clears the search with Escape', async ({ page }) => {
+    const search = page.getByRole('textbox', { name: 'Search products' });
+    await search.fill('cable');
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(page.getByRole('listitem')).toHaveCount(3);
+  });
+});
+=== account_profile.spec.ts
+import { test as base, expect, type APIRequestContext } from '@playwright/test';
+
+interface Account {
+  id: string;
+  name: string;
+  email: string;
+}
+
+async function createAccount(
+  request: APIRequestContext,
+  name: string
+): Promise<Account> {
+  const email = `${name.toLowerCase()}-${Date.now()}@example.com`;
+  const res = await request.post('/api/accounts', { data: { name, email } });
+  expect(res.ok()).toBeTruthy();
+  return res.json();
+}
+
+const test = base.extend<{ account: Account }>({
+  account: async ({ request }, use) => {
+    const account = await createAccount(request, 'Grace');
+    await use(account);
+    await request.delete(`/api/accounts/${account.id}`);
+  },
+});
+
+test('renames an account from its profile', async ({ page, request, account }) => {
+  await page.goto(`/accounts/${account.id}`);
+  await expect(page.getByRole('heading', { name: account.name })).toBeVisible();
+
+  await test.step('edit the display name', async () => {
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Display name').fill('Grace Hopper');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  await expect(page.getByRole('heading', { name: 'Grace Hopper' })).toBeVisible();
+
+  await test.step('check the API saved it', async () => {
+    const res = await request.get(`/api/accounts/${account.id}`);
+    expect(await res.json()).toEqual({ ...account, name: 'Grace Hopper' });
+  });
+});
+
+test('will not save an empty name', async ({ page, account }) => {
+  await page.goto(`/accounts/${account.id}`);
+  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await page.getByLabel('Display name').fill('');
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+});

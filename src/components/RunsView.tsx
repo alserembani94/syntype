@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { AidTags } from './AidTags'
 import { LanguagePicker } from './LanguagePicker'
 import { LanguageButton, Mark, Muted, Note, Stat, TableSkeleton, ViewHead, ViewTitle } from './ViewParts'
-import type { Language, LanguageInfo, SnippetLength } from '../languages/types'
+import { LENGTHS as SNIPPET_LENGTHS, type Language, type LanguageInfo, type SnippetLength } from '../languages/types'
 import { useLanguage } from '../hooks/useLanguage'
 import { AIDS } from '../lib/aids'
 import { keepSafe, snippetKey, storageInfo, type History, type StoredRun } from '../lib/history'
@@ -23,7 +23,7 @@ import type { TypingAids } from '../lib/runcore'
 import { ReplayView } from './ReplayView'
 import { useAddressPlace, type AddressSpec } from '../hooks/useAddressPlace'
 
-const LENGTHS = (['short', 'medium', 'long'] as const).map((l) => ({ id: l, label: l }))
+const LENGTHS = SNIPPET_LENGTHS.map((l) => ({ id: l, label: l }))
 
 interface Props {
   /** The catalog: names and snippet lists. The language shown loads in full, for its snippets' fingerprints. */
@@ -233,7 +233,7 @@ interface OverviewProps {
 function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguage, onLength, onOpen, onType, onChanged }: OverviewProps) {
   const [aids, setAids] = useState<AidsFilter>('any')
   const [picking, setPicking] = useState(false)
-  const o = overview(runs, length)
+  const o = overview(runs, length, languages)
   const counts = useMemo(() => {
     const c = new Map<string, number>()
     for (const r of runs) c.set(r.language, (c.get(r.language) ?? 0) + 1)

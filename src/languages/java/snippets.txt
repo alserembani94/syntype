@@ -258,3 +258,72 @@ public class Calculator {
         System.out.println(show(expr) + " = " + eval(expr));
     }
 }
+=== TokenBucket.java
+public class TokenBucket {
+    private final double capacity;
+    private final double perNano;
+    private double tokens;
+    private long last = System.nanoTime();
+
+    public TokenBucket(double capacity, double perSecond) {
+        this.capacity = capacity;
+        this.perNano = perSecond / 1e9;
+        this.tokens = capacity;
+    }
+
+    public synchronized boolean tryAcquire() {
+        long now = System.nanoTime();
+        tokens = Math.min(capacity, tokens + (now - last) * perNano);
+        last = now;
+        if (tokens < 1) {
+            return false;
+        }
+        tokens--;
+        return true;
+    }
+}
+=== Money.java
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Currency;
+
+public record Money(BigDecimal amount, Currency currency) {
+    public Money {
+        int digits = currency.getDefaultFractionDigits();
+        amount = amount.setScale(digits, RoundingMode.HALF_EVEN);
+    }
+
+    public static Money of(String amount, String code) {
+        return new Money(new BigDecimal(amount), Currency.getInstance(code));
+    }
+
+    public Money plus(Money other) {
+        if (!currency.equals(other.currency)) {
+            throw new IllegalArgumentException(currency + " vs " + other.currency);
+        }
+        return new Money(amount.add(other.amount), currency);
+    }
+}
+=== GraphDistances.java
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+
+public class GraphDistances {
+    static Map<String, Integer> bfs(Map<String, List<String>> graph, String start) {
+        Map<String, Integer> hops = new HashMap<>(Map.of(start, 0));
+        Queue<String> queue = new ArrayDeque<>(List.of(start));
+        while (!queue.isEmpty()) {
+            String node = queue.poll();
+            for (String next : graph.getOrDefault(node, List.of())) {
+                if (!hops.containsKey(next)) {
+                    hops.put(next, hops.get(node) + 1);
+                    queue.add(next);
+                }
+            }
+        }
+        return hops;
+    }
+}

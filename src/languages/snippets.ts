@@ -1,4 +1,4 @@
-import type { Snippet, SnippetLength } from './types'
+import { lengthOf, type Snippet, type SnippetLength } from './types'
 
 /**
  * Parses a snippets file: each snippet starts with a `=== file-name` line,
@@ -11,12 +11,7 @@ export function parseSnippets(text: string): Snippet[] {
     .map((block) => {
       const nl = block.indexOf('\n')
       const code = block.slice(nl + 1).replace(/\s+$/, '')
-      const n = code.length
-      return {
-        name: block.slice(0, nl).trim(),
-        code,
-        length: n < 120 ? 'short' : n <= 300 ? 'medium' : 'long',
-      }
+      return { name: block.slice(0, nl).trim(), code, length: lengthOf(code.length) }
     })
 }
 

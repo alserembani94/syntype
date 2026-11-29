@@ -1,4 +1,17 @@
-export type SnippetLength = 'short' | 'medium' | 'long'
+/** Snippet lengths, shortest first: what the length chips, My runs and the boards list. */
+export const LENGTHS = ['short', 'medium', 'long', 'extended'] as const
+export type SnippetLength = (typeof LENGTHS)[number]
+
+/**
+ * A snippet's length from its character count: short under 120, medium to 300, long to
+ * 800, extended beyond. vite.config.ts's snippet index repeats it (it can't import app
+ * code); snippets.test.ts checks the two agree.
+ */
+export function lengthOf(characters: number): SnippetLength {
+  return characters < 120 ? 'short' : characters <= 300 ? 'medium' : characters <= 800 ? 'long' : 'extended'
+}
+
+export const isSnippetLength = (s: unknown): s is SnippetLength => (LENGTHS as readonly unknown[]).includes(s)
 
 export interface Snippet {
   /** Shown as the editor tab, e.g. "debounce.js". */

@@ -193,3 +193,117 @@ public class StepRange(int start, int end, int step = 1) : IEnumerable<int>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
+=== JobQueue.cs
+using System.Threading.Channels;
+
+namespace Jobs;
+
+public record Job(int Id, string Payload);
+
+public sealed class JobQueue : IAsyncDisposable
+{
+    private readonly Channel<Job> _channel;
+    private readonly Func<Job, CancellationToken, Task> _handler;
+    private readonly CancellationTokenSource _shutdown = new();
+    private readonly Task[] _workers;
+
+    public JobQueue(int workers, Func<Job, CancellationToken, Task> handler)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(workers, 1);
+        _handler = handler;
+        _channel = Channel.CreateBounded<Job>(new BoundedChannelOptions(100)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+        });
+        _workers = Enumerable.Range(0, workers)
+            .Select(_ => Task.Run(WorkAsync))
+            .ToArray();
+    }
+
+    public ValueTask EnqueueAsync(Job job, CancellationToken token = default) =>
+        _channel.Writer.WriteAsync(job, token);
+
+    private async Task WorkAsync()
+    {
+        await foreach (var job in _channel.Reader.ReadAllAsync())
+        {
+            try
+            {
+                await _handler(job, _shutdown.Token);
+            }
+            catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Job {job.Id} failed: {ex.Message}");
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _channel.Writer.Complete();
+        _shutdown.CancelAfter(TimeSpan.FromSeconds(10));
+        await Task.WhenAll(_workers);
+        _shutdown.Dispose();
+    }
+}
+=== SalesReport.cs
+using System.Globalization;
+using System.Text;
+
+namespace Shop.Reports;
+
+public enum Region { North, South, East, West }
+
+public record Sale(
+    DateOnly Date,
+    Region Region,
+    string Product,
+    int Units,
+    decimal Price)
+{
+    public decimal Revenue => Units * Price;
+}
+
+public record RegionSummary(Region Region, int Units, decimal Revenue, string Top);
+
+public static class SalesReport
+{
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-US");
+
+    public static List<RegionSummary> Summarize(IEnumerable<Sale> sales, int year) =>
+        sales.Where(s => s.Date.Year == year)
+            .GroupBy(s => s.Region)
+            .Select(region => new RegionSummary(
+                region.Key,
+                region.Sum(s => s.Units),
+                region.Sum(s => s.Revenue),
+                region.GroupBy(s => s.Product)
+                    .MaxBy(product => product.Sum(s => s.Revenue))!.Key))
+            .OrderByDescending(summary => summary.Revenue)
+            .ToList();
+
+    public static string Format(List<RegionSummary> rows)
+    {
+        var total = rows.Sum(r => r.Revenue);
+        var report = new StringBuilder();
+        report.AppendLine("Region     Units       Revenue  Top product");
+        foreach (var row in rows)
+        {
+            var share = total == 0 ? 0 : row.Revenue / total;
+            var flag = share switch
+            {
+                >= 0.4m => " (lead)",
+                < 0.1m => " (low)",
+                _ => "",
+            };
+            report.AppendLine(Culture,
+                $"{row.Region,-8}{row.Units,8}{row.Revenue,14:C}  {row.Top}{flag}");
+        }
+        report.AppendLine(Culture, $"{"Total",-16}{total,14:C}");
+        return report.ToString();
+    }
+}

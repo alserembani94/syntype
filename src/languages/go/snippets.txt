@@ -197,3 +197,137 @@ func (a *Account) Withdraw(amount int) error {
 func (a *Account) Deposit(amount int) {
 	a.Balance += amount
 }
+=== todo_server.go
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"strconv"
+	"sync"
+)
+
+type Todo struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
+}
+
+type TodoStore struct {
+	mu     sync.RWMutex
+	nextID int
+	todos  map[int]Todo
+}
+
+func NewTodoStore() *TodoStore {
+	return &TodoStore{nextID: 1, todos: make(map[int]Todo)}
+}
+
+func (s *TodoStore) create(w http.ResponseWriter, r *http.Request) {
+	var todo Todo
+	if err := json.NewDecoder(r.Body).Decode(&todo); err != nil || todo.Title == "" {
+		http.Error(w, "a title is required", http.StatusBadRequest)
+		return
+	}
+	s.mu.Lock()
+	todo.ID = s.nextID
+	s.nextID++
+	s.todos[todo.ID] = todo
+	s.mu.Unlock()
+	writeJSON(w, http.StatusCreated, todo)
+}
+
+func (s *TodoStore) get(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	s.mu.RLock()
+	todo, ok := s.todos[id]
+	s.mu.RUnlock()
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	writeJSON(w, http.StatusOK, todo)
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("write response: %v", err)
+	}
+}
+
+func main() {
+	store := NewTodoStore()
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /todos", store.create)
+	mux.HandleFunc("GET /todos/{id}", store.get)
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+=== path_stats.go
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"time"
+)
+
+type PathStats struct {
+	Path     string
+	Requests int
+	Errors   int
+	Slowest  time.Duration
+}
+
+// parseLine reads access log lines such as "GET /api/users 200 35ms".
+func parseLine(line string) (path, status string, took time.Duration, err error) {
+	fields := strings.Fields(line)
+	if len(fields) != 4 {
+		return "", "", 0, fmt.Errorf("want 4 fields, got %d", len(fields))
+	}
+	took, err = time.ParseDuration(fields[3])
+	return fields[1], fields[2], took, err
+}
+
+func main() {
+	stats := make(map[string]*PathStats)
+	scanner := bufio.NewScanner(os.Stdin)
+	for lineNo := 1; scanner.Scan(); lineNo++ {
+		path, status, took, err := parseLine(scanner.Text())
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "line %d: %v\n", lineNo, err)
+			continue
+		}
+		s, ok := stats[path]
+		if !ok {
+			s = &PathStats{Path: path}
+			stats[path] = s
+		}
+		s.Requests++
+		if strings.HasPrefix(status, "5") {
+			s.Errors++
+		}
+		s.Slowest = max(s.Slowest, took)
+	}
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	report := make([]*PathStats, 0, len(stats))
+	for _, s := range stats {
+		report = append(report, s)
+	}
+	sort.Slice(report, func(i, j int) bool {
+		return report[i].Requests > report[j].Requests
+	})
+	for _, s := range report {
+		fmt.Printf("%-16s %4d requests %3d errors, slowest %v\n",
+			s.Path, s.Requests, s.Errors, s.Slowest)
+	}
+}

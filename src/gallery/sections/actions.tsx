@@ -80,6 +80,7 @@ export function Actions() {
               <ToggleGroupItem id="short">short</ToggleGroupItem>
               <ToggleGroupItem id="medium">medium</ToggleGroupItem>
               <ToggleGroupItem id="long">long</ToggleGroupItem>
+              <ToggleGroupItem id="extended">extended</ToggleGroupItem>
             </ToggleGroup>
           </State>
           <State label="Several, outline">
@@ -100,6 +101,7 @@ export function Actions() {
               <ToggleGroupItem id="short">short</ToggleGroupItem>
               <ToggleGroupItem id="medium">medium</ToggleGroupItem>
               <ToggleGroupItem id="long">long</ToggleGroupItem>
+              <ToggleGroupItem id="extended">extended</ToggleGroupItem>
             </ToggleGroup>
           </State>
         </States>

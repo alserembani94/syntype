@@ -6,7 +6,7 @@
 import type { StoredRun } from './history'
 import type { TypingAids } from './runcore'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
-import type { SnippetLength } from '../languages/types'
+import type { LanguageInfo, SnippetLength } from '../languages/types'
 
 /** Which runs to show by typing aids: any, all on, all off, or an exact combination. */
 export type AidsFilter = 'any' | 'on' | 'off' | TypingAids
@@ -64,10 +64,20 @@ export interface Overview {
   previous10: number | null
 }
 
-export function overview(all: StoredRun[], length: SnippetLength): Overview {
+/**
+ * A run counts under its snippet's current length: a run recorded as long on a snippet
+ * that later became extended (when extended was added, at 800 characters) is extended now.
+ * Runs on snippets the catalog no longer has keep the length they were recorded with.
+ */
+export function currentLength(run: StoredRun, catalog: readonly LanguageInfo[]): SnippetLength {
+  const lang = catalog.find((l) => l.id === run.language)
+  return lang?.snippets.find((s) => s.name === run.snippet)?.length ?? run.length
+}
+
+export function overview(all: StoredRun[], length: SnippetLength, catalog: readonly LanguageInfo[] = []): Overview {
   const newestFirst = [...all].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
   const avg = (rs: StoredRun[]) => (rs.length ? rs.reduce((a, r) => a + r.wpm, 0) / rs.length : null)
-  const ofLength = all.filter((r) => r.length === length && counts(r))
+  const ofLength = all.filter((r) => currentLength(r, catalog) === length && counts(r))
   return {
     runs: all.length,
     languages: new Set(all.map((r) => r.language)).size,

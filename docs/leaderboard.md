@@ -16,7 +16,7 @@ Not goals for now: weekly or monthly boards, boards that rank across snippets, l
 | Topic | Decision |
 |---|---|
 | Boards | **One per snippet.** The leaderboard page is browsed by language, then snippet. |
-| Lengths | No "any length" anywhere: removed from the game too. Every run belongs to its snippet's length. |
+| Lengths | Short, medium, long and **extended** (over 800 characters, added 29 Nov 2026). No "any length" anywhere: removed from the game too. Every run belongs to its snippet's current length, which follows its text (`lengthOf`): when extended arrived, the 27 snippets over 800 characters moved from long, and migration `0006_extended.sql` relabelled their stored versions; on the device, personal bests read each snippet's current length. |
 | Entries | **One per player per snippet.** A better run replaces the old one; the board doesn't grow. |
 | Better | Higher WPM, with at least **75% accuracy** (the game's existing `MIN_ACCURACY_FOR_BEST`). Ties: higher accuracy, then whoever got there first. |
 | Typing aids | Every run records auto-indent, auto-close and autocomplete. Boards show everyone together by default and can be filtered by aids. |

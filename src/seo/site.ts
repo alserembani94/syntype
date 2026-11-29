@@ -78,7 +78,7 @@ export function languagePage(lang: LanguageInfo): Page {
     title: `${lang.name} Typing Test for Programmers | Syntype`,
     description: `Practice typing real ${lang.name}${on} code: ${blurb}. Free typing test with WPM and accuracy.`,
     heading: `${lang.name} typing test`,
-    intro: `Type real ${lang.name}${on} code: ${blurb}. ${lang.snippets.length} snippets in short, medium and long lengths, with auto-close and autocomplete as in VS Code. Your WPM, accuracy and the keys you missed appear when you finish.`,
+    intro: `Type real ${lang.name}${on} code: ${blurb}. ${lang.snippets.length} snippets in short, medium, long and extended lengths, with auto-close and autocomplete as in VS Code. Your WPM, accuracy and the keys you missed appear when you finish.`,
     languageId: lang.id,
   }
 }

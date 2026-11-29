@@ -8,6 +8,7 @@ import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader
 import { Picker } from '@/components/composites/picker'
 import { ReportDialog } from '@/components/composites/report-dialog'
 import { Toaster } from '@/components/composites/toast'
+import { LENGTHS, type SnippetLength } from '@/languages/types'
 import { Tip } from '@/components/composites/tip'
 import { useToast } from '@/components/composites/use-toast'
 import { LANGUAGE_SECTIONS, SAMPLE_LANGUAGES } from '../sample'
@@ -28,11 +29,11 @@ function ToastButtons() {
 }
 
 function ChoiceRows() {
-  const [length, setLength] = useState<'short' | 'medium' | 'long'>('medium')
+  const [length, setLength] = useState<SnippetLength>('medium')
   const [aids, setAids] = useState({ autoIndent: true, autoClose: false, autocomplete: true })
   return (
     <>
-      <Choice label="Length" options={(['short', 'medium', 'long'] as const).map((id) => ({ id, label: id }))} value={length} onChange={setLength} />
+      <Choice label="Length" options={LENGTHS.map((id) => ({ id, label: id }))} value={length} onChange={setLength} />
       <Toggles
         label="Typing aids"
         options={[

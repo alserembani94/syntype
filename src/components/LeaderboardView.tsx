@@ -6,7 +6,7 @@
  */
 import { useAddressPlace, type AddressSpec } from '../hooks/useAddressPlace'
 import { useEffect, useMemo, useState } from 'react'
-import type { Language, LanguageInfo, Snippet, SnippetLength } from '../languages/types'
+import { LENGTHS as SNIPPET_LENGTHS, type Language, type LanguageInfo, type Snippet, type SnippetLength } from '../languages/types'
 import { useLanguage } from '../hooks/useLanguage'
 import { languageInfo } from '../languages/catalog'
 import type { Player } from '../lib/account'
@@ -29,7 +29,7 @@ import { ReportDialog } from '@/components/composites/report-dialog'
 import { useToast } from '@/components/composites/use-toast'
 import { Button } from '@/components/ui/button'
 
-const LENGTHS = (['short', 'medium', 'long'] as const).map((l) => ({ id: l, label: l }))
+const LENGTHS = SNIPPET_LENGTHS.map((l) => ({ id: l, label: l }))
 const AID_OPTIONS = AIDS.map((a) => ({ id: a.id, label: a.name }))
 /** The figures in a table: the best in the brand colour, the rest plain. */
 const BEST = 'font-display text-base font-bold text-primary'

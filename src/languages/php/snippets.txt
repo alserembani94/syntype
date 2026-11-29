@@ -186,3 +186,105 @@ foreach ($orders as $order) {
 
 arsort($byCustomer);
 echo json_encode($byCustomer, JSON_PRETTY_PRINT);
+=== Router.php
+final class Route
+{
+    public function __construct(
+        public readonly string $method,
+        public readonly string $pattern,
+        public readonly Closure $handler,
+    ) {
+    }
+}
+
+final class Router
+{
+    /** @var Route[] */
+    private array $routes = [];
+
+    public function get(string $path, Closure $handler): void
+    {
+        $this->add('GET', $path, $handler);
+    }
+
+    public function post(string $path, Closure $handler): void
+    {
+        $this->add('POST', $path, $handler);
+    }
+
+    private function add(string $method, string $path, Closure $handler): void
+    {
+        $pattern = preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $path);
+        $this->routes[] = new Route($method, "#^{$pattern}$#", $handler);
+    }
+
+    public function dispatch(string $method, string $uri): string
+    {
+        $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        foreach ($this->routes as $route) {
+            if ($route->method !== $method) {
+                continue;
+            }
+            if (preg_match($route->pattern, $path, $matches)) {
+                $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
+                return ($route->handler)(...$params);
+            }
+        }
+        http_response_code(404);
+        return 'Not found';
+    }
+}
+
+$router = new Router();
+$router->get('/users/{id}', fn (string $id): string => "User {$id}");
+$router->post('/users', fn (): string => 'Created');
+echo $router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);
+=== monthly_sales.php
+final class Sale
+{
+    public function __construct(
+        public readonly DateTimeImmutable $date,
+        public readonly string $product,
+        public readonly int $cents,
+    ) {
+    }
+}
+
+/** @return Generator<Sale> */
+function readSales(string $path): Generator
+{
+    $handle = fopen($path, 'r');
+    $header = fgetcsv($handle);
+    while (($row = fgetcsv($handle)) !== false) {
+        if ($row === [null]) {
+            continue;
+        }
+        $fields = array_combine($header, $row);
+        yield new Sale(
+            new DateTimeImmutable($fields['date']),
+            $fields['product'],
+            (int) round((float) $fields['amount'] * 100),
+        );
+    }
+    fclose($handle);
+}
+
+function monthlyTotals(iterable $sales): array
+{
+    $totals = [];
+    foreach ($sales as $sale) {
+        $month = $sale->date->format('Y-m');
+        $totals[$month][$sale->product] ??= 0;
+        $totals[$month][$sale->product] += $sale->cents;
+    }
+    ksort($totals);
+    return $totals;
+}
+
+foreach (monthlyTotals(readSales('sales.csv')) as $month => $products) {
+    arsort($products);
+    echo $month . PHP_EOL;
+    foreach ($products as $product => $cents) {
+        printf("  %-12s %10s\n", $product, number_format($cents / 100, 2));
+    }
+}

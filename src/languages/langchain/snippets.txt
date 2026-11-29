@@ -238,3 +238,25 @@ extract = prompt | model.with_structured_output(Invoice)
 def extract_all(texts: list[str]) -> list[Invoice]:
     invoices = extract.batch([{"invoice_text": text} for text in texts])
     return sorted(invoices, key=lambda invoice: invoice.issued_on)
+=== tool_loop.py
+import os
+
+from langchain.chat_models import init_chat_model
+from langchain.tools import tool
+from langchain_core.messages import HumanMessage
+
+
+@tool
+def convert(amount: float, rate: float) -> float:
+    """Convert an amount of money at the given exchange rate."""
+    return round(amount * rate, 2)
+
+
+model = init_chat_model(os.environ["CHAT_MODEL"]).bind_tools([convert])
+messages = [HumanMessage("What is 120 euros in dollars at a rate of 1.08?")]
+
+reply = model.invoke(messages)
+messages.append(reply)
+for call in reply.tool_calls:
+    messages.append(convert.invoke(call))
+print(model.invoke(messages).content)
