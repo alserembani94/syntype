@@ -1,0 +1,240 @@
+=== model.py
+import os
+
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+=== prompt.py
+prompt = ChatPromptTemplate.from_template("Explain {topic} in one paragraph.")
+=== chain.py
+from langchain_core.output_parsers import StrOutputParser
+
+chain = prompt | model | StrOutputParser()
+=== word_count_tool.py
+from langchain.tools import tool
+
+
+@tool
+def word_count(text: str) -> int:
+    """Count the words in a piece of text."""
+    return len(text.split())
+=== split_text.py
+splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+chunks = splitter.split_text(report)
+=== ask.py
+reply = model.invoke("Name three uses of a vector database.")
+print(reply.content)
+=== movie_review.py
+from pydantic import BaseModel, Field
+
+
+class MovieReview(BaseModel):
+    title: str
+    rating: int = Field(ge=1, le=5, description="Stars out of five")
+    summary: str
+
+
+reviewer = model.with_structured_output(MovieReview)
+review = reviewer.invoke("Review the film Arrival in two sentences.")
+=== chat_prompt.py
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", "You are a concise support agent for {product}."),
+        MessagesPlaceholder("history"),
+        ("human", "{question}"),
+    ]
+)
+chain = prompt | model
+=== parallel.py
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableParallel
+
+pros = ChatPromptTemplate.from_template("List three pros of {idea}.")
+cons = ChatPromptTemplate.from_template("List three cons of {idea}.")
+parser = StrOutputParser()
+
+both = RunnableParallel(pros=pros | model | parser, cons=cons | model | parser)
+result = both.invoke({"idea": "a four-day work week"})
+=== stream.py
+prompt = ChatPromptTemplate.from_template("Write a haiku about {season}.")
+chain = prompt | model | StrOutputParser()
+
+for chunk in chain.stream({"season": "autumn"}):
+    print(chunk, end="", flush=True)
+=== bind_tools.py
+from langchain.tools import tool
+
+
+@tool
+def get_weather(city: str) -> str:
+    """Get the current weather for a city."""
+    return f"It is sunny in {city}."
+
+
+model_with_tools = model.bind_tools([get_weather])
+reply = model_with_tools.invoke("What's the weather in Lisbon?")
+=== support_agent.py
+import os
+
+from langchain.agents import create_agent
+from langchain.tools import tool
+
+ORDERS = {"A100": "shipped", "A101": "processing"}
+
+
+@tool
+def order_status(order_id: str) -> str:
+    """Look up the status of an order by its id."""
+    return ORDERS.get(order_id, "unknown order")
+
+
+@tool
+def refund_policy() -> str:
+    """Return the store's refund policy."""
+    return "Refunds are accepted within 30 days of delivery."
+
+
+agent = create_agent(
+    model=os.environ["CHAT_MODEL"],
+    tools=[order_status, refund_policy],
+    system_prompt="You help customers with orders. Be brief and polite.",
+)
+
+result = agent.invoke(
+    {"messages": [{"role": "user", "content": "Where is order A100?"}]}
+)
+print(result["messages"][-1].content)
+=== rag.py
+import os
+
+from langchain.chat_models import init_chat_model
+from langchain.embeddings import init_embeddings
+from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.vectorstores import InMemoryVectorStore
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+embeddings = init_embeddings(os.environ["EMBEDDING_MODEL"])
+
+store = InMemoryVectorStore(embeddings)
+store.add_documents(
+    [
+        Document(page_content="Our office is open Monday to Friday."),
+        Document(page_content="Parking is free for visitors after 6 pm."),
+    ]
+)
+retriever = store.as_retriever(search_kwargs={"k": 2})
+
+
+def format_docs(docs: list[Document]) -> str:
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
+prompt = ChatPromptTemplate.from_template(
+    "Answer from the context only.\n\nContext:\n{context}\n\nQuestion: {question}"
+)
+inputs = {"context": retriever | format_docs, "question": RunnablePassthrough()}
+chain = inputs | prompt | model | StrOutputParser()
+print(chain.invoke("When can visitors park for free?"))
+=== trip_planner.py
+import os
+
+from langchain.agents import create_agent
+from langchain.tools import tool
+from pydantic import BaseModel
+
+
+class TripPlan(BaseModel):
+    city: str
+    days: int
+    activities: list[str]
+
+
+@tool
+def attractions(city: str) -> list[str]:
+    """List popular attractions in a city."""
+    return ["old town walk", "food market", "river cruise"]
+
+
+agent = create_agent(
+    model=os.environ["CHAT_MODEL"],
+    tools=[attractions],
+    system_prompt="Plan short trips using the attractions tool.",
+    response_format=TripPlan,
+)
+
+result = agent.invoke(
+    {"messages": [{"role": "user", "content": "Plan two days in Porto."}]}
+)
+plan: TripPlan = result["structured_response"]
+print(plan.city, plan.days, plan.activities)
+=== summarize_batch.py
+import os
+
+from langchain.chat_models import init_chat_model
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+
+primary = init_chat_model(os.environ["CHAT_MODEL"])
+backup = init_chat_model(os.environ["BACKUP_CHAT_MODEL"])
+model = primary.with_fallbacks([backup])
+
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", "Summarize the ticket in one sentence for a status board."),
+        ("human", "{ticket}"),
+    ]
+)
+summarize = prompt | model.with_retry(stop_after_attempt=3) | StrOutputParser()
+
+tickets = [
+    "Login page shows a blank screen on Safari after the last deploy.",
+    "Exported CSV files are missing the header row since Tuesday.",
+    "Customers in Brazil see prices without the local currency symbol.",
+]
+summaries = summarize.batch(
+    [{"ticket": ticket} for ticket in tickets],
+    config={"max_concurrency": 2},
+)
+for ticket, summary in zip(tickets, summaries):
+    print(f"{ticket[:40]}... -> {summary}")
+=== extract_invoices.py
+import os
+from datetime import date
+
+from langchain.chat_models import init_chat_model
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field
+
+
+class LineItem(BaseModel):
+    description: str
+    quantity: int
+    unit_price: float
+
+
+class Invoice(BaseModel):
+    vendor: str
+    issued_on: date
+    items: list[LineItem]
+    total: float = Field(description="The total amount due, with tax")
+
+
+model = init_chat_model(os.environ["CHAT_MODEL"], temperature=0)
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", "Extract the invoice. Use null for anything missing."),
+        ("human", "{invoice_text}"),
+    ]
+)
+extract = prompt | model.with_structured_output(Invoice)
+
+
+def extract_all(texts: list[str]) -> list[Invoice]:
+    invoices = extract.batch([{"invoice_text": text} for text in texts])
+    return sorted(invoices, key=lambda invoice: invoice.issued_on)

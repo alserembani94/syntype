@@ -35,6 +35,7 @@ export const BLURBS: Record<string, string> = {
   playwright: 'locators, web-first assertions, fixtures and page objects',
   selenium: 'WebDriver waits, dropdowns, headless runs and page objects',
   pytest: 'fixtures, parametrize, pytest.raises, monkeypatch and tmp_path',
+  langchain: 'prompts, LCEL chains, structured output, tools, agents and retrieval',
 }
 
 export interface Page {

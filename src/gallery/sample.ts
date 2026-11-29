@@ -3,7 +3,7 @@
  * sections without importing the languages themselves (their snippets would
  * bloat the gallery for nothing).
  */
-export const LANGUAGE_SECTIONS = ['Web', 'Systems', 'Applications', 'Scripting', 'Data & config', 'Testing & QA', 'Mainframe', 'Esoteric'] as const
+export const LANGUAGE_SECTIONS = ['Web', 'Systems', 'Applications', 'Scripting', 'Data & config', 'Testing & QA', 'AI & LLM', 'Mainframe', 'Esoteric'] as const
 
 export const SAMPLE_LANGUAGES: { id: string; name: string; section: string; aliases?: string }[] = [
   { id: 'javascript', name: 'JavaScript', section: 'Web', aliases: 'js' },
@@ -17,6 +17,7 @@ export const SAMPLE_LANGUAGES: { id: string; name: string; section: string; alia
   { id: 'postgresql', name: 'PostgreSQL', section: 'Data & config', aliases: 'sql' },
   { id: 'playwright', name: 'Playwright', section: 'Testing & QA' },
   { id: 'pytest', name: 'pytest', section: 'Testing & QA' },
+  { id: 'langchain', name: 'LangChain', section: 'AI & LLM' },
   { id: 'cobol', name: 'COBOL', section: 'Mainframe' },
   { id: 'brainfuck', name: 'Brainfuck', section: 'Esoteric' },
 ]

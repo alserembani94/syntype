@@ -13,6 +13,7 @@ import { lolcode } from './lolcode'
 import { playwright } from './playwright'
 import { selenium } from './selenium'
 import { pytest } from './pytest'
+import { langchain } from './langchain'
 import { c } from './c'
 import { cpp } from './cpp'
 import { csharp } from './csharp'
@@ -23,7 +24,7 @@ import type { Language } from './types'
  * Every language the game offers. To add one, create a folder next to
  * `javascript/` with a snippets.txt and an index.ts, then list it here.
  */
-export const LANGUAGES: Language[] = [javascript, typescript, python, c, cpp, csharp, objectivec, rust, go, assembly, php, yaml, postgresql, cobol, brainfuck, lolcode, playwright, selenium, pytest]
+export const LANGUAGES: Language[] = [javascript, typescript, python, c, cpp, csharp, objectivec, rust, go, assembly, php, yaml, postgresql, cobol, brainfuck, lolcode, playwright, selenium, pytest, langchain]
 
 export function getLanguage(id: string): Language {
   return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0]
