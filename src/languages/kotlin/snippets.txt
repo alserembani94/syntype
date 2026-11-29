@@ -1,0 +1,195 @@
+=== User.kt
+data class User(val name: String, val email: String?)
+=== Palindrome.kt
+fun String.isPalindrome(): Boolean = this == reversed()
+=== DisplayName.kt
+val displayName = user?.nickname ?: user?.name ?: "Guest"
+=== Grade.kt
+fun grade(score: Int) = when (score) {
+    in 90..100 -> "A"
+    in 75..89 -> "B"
+    else -> "C"
+}
+=== TopPlayers.kt
+val top = players.filter { it.active }.sortedByDescending { it.score }.take(3)
+=== LoadState.kt
+sealed interface Load {
+    data class Done(val text: String) : Load
+    data class Failed(val error: Throwable) : Load
+}
+
+fun describe(load: Load) = when (load) {
+    is Load.Done -> "Loaded ${load.text.length} chars"
+    is Load.Failed -> "Failed: ${load.error.message}"
+}
+=== Request.kt
+val request = Request().apply {
+    url = "https://api.example.com/users"
+    method = "POST"
+    headers["Accept"] = "application/json"
+}.also { println("Sending ${it.method} ${it.url}") }
+=== Status.kt
+enum class Status(val label: String, val final: Boolean) {
+    PENDING("Pending", false),
+    SHIPPED("Shipped", false),
+    DELIVERED("Delivered", true),
+    CANCELLED("Cancelled", true);
+
+    fun canCancel() = !final && ordinal < SHIPPED.ordinal
+}
+=== SalesByRegion.kt
+data class Sale(val region: String, val amount: Double)
+
+fun totalsByRegion(sales: List<Sale>): Map<String, Double> =
+    sales.groupBy { it.region }
+        .mapValues { (_, regionSales) -> regionSales.sumOf { it.amount } }
+=== Retry.kt
+import kotlinx.coroutines.delay
+
+suspend fun <T> retry(times: Int, block: suspend () -> T): T {
+    repeat(times - 1) {
+        runCatching { return block() }
+        delay(500)
+    }
+    return block()
+}
+=== Inventory.kt
+data class Item(val sku: String, val name: String, val quantity: Int)
+
+interface Inventory {
+    fun find(sku: String): Item?
+    fun restock(sku: String, amount: Int): Item
+    fun lowStock(threshold: Int = 5): List<Item>
+}
+
+class InMemoryInventory(items: List<Item>) : Inventory {
+    private val items = items.associateBy { it.sku }.toMutableMap()
+
+    override fun find(sku: String): Item? = items[sku]
+
+    override fun restock(sku: String, amount: Int): Item {
+        require(amount > 0) { "Amount must be positive" }
+        val item = items[sku] ?: throw NoSuchElementException("Unknown SKU $sku")
+        return item.copy(quantity = item.quantity + amount).also { items[sku] = it }
+    }
+
+    override fun lowStock(threshold: Int): List<Item> =
+        items.values.filter { it.quantity < threshold }.sortedBy { it.quantity }
+}
+
+fun main() {
+    val inventory = InMemoryInventory(
+        listOf(Item("A1", "Mug", 3), Item("B2", "Lamp", 12), Item("C3", "Pen", 2)),
+    )
+    inventory.restock("A1", 10)
+    println(inventory.lowStock())
+}
+=== ConfigParser.kt
+sealed interface Line {
+    data class Entry(val key: String, val value: String) : Line
+    data class Error(val number: Int, val reason: String) : Line
+    data object Skipped : Line
+}
+
+fun parseLine(number: Int, text: String): Line {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty() || trimmed.startsWith("#")) return Line.Skipped
+    val parts = trimmed.split("=", limit = 2)
+    if (parts.size != 2) return Line.Error(number, "missing '='")
+    val (key, value) = parts.map { it.trim() }
+    if (key.isEmpty()) return Line.Error(number, "empty key")
+    return Line.Entry(key, value)
+}
+
+fun parseConfig(text: String): Map<String, String> {
+    val lines = text.lines().mapIndexed { index, line -> parseLine(index + 1, line) }
+    val errors = lines.filterIsInstance<Line.Error>()
+    require(errors.isEmpty()) {
+        errors.joinToString("\n") { "line ${it.number}: ${it.reason}" }
+    }
+    return lines.filterIsInstance<Line.Entry>().associate { it.key to it.value }
+}
+=== LruCache.kt
+class LruCache<K, V>(private val capacity: Int) {
+    private val entries = object : LinkedHashMap<K, V>(16, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<K, V>?,
+        ): Boolean = size > capacity
+    }
+
+    operator fun get(key: K): V? = entries[key]
+
+    operator fun set(key: K, value: V) {
+        entries[key] = value
+    }
+
+    fun getOrPut(key: K, compute: () -> V): V =
+        entries[key] ?: compute().also { entries[key] = it }
+
+    val size: Int get() = entries.size
+}
+
+fun main() {
+    val cache = LruCache<String, Int>(capacity = 2)
+    cache["a"] = 1
+    cache["b"] = 2
+    cache["a"]
+    cache["c"] = 3
+    println(cache["b"])
+}
+=== Dashboard.kt
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+
+data class Profile(val name: String)
+data class Stats(val posts: Int, val followers: Int)
+data class Dashboard(val profile: Profile, val stats: Stats)
+
+suspend fun fetchProfile(id: Int): Profile {
+    delay(300)
+    return Profile("user$id")
+}
+
+suspend fun fetchStats(id: Int): Stats {
+    delay(300)
+    return Stats(posts = 42, followers = 1_024)
+}
+
+suspend fun loadDashboard(id: Int): Dashboard = coroutineScope {
+    val profile = async { fetchProfile(id) }
+    val stats = async { fetchStats(id) }
+    Dashboard(profile.await(), stats.await())
+}
+
+fun main() = runBlocking {
+    val dashboard = loadDashboard(7)
+    println("${dashboard.profile.name}: ${dashboard.stats.followers} followers")
+}
+=== PriceAlerts.kt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.runBlocking
+
+data class Tick(val symbol: String, val price: Double)
+
+fun ticks(symbol: String) = flow {
+    var price = 100.0
+    while (true) {
+        price += listOf(-2.5, -1.0, 1.5, 3.0).random()
+        emit(Tick(symbol, price))
+        delay(100)
+    }
+}
+
+fun main() = runBlocking {
+    ticks("ACME")
+        .filter { it.price > 102.0 }
+        .map { "${it.symbol} above target at %.2f".format(it.price) }
+        .take(3)
+        .collect { println(it) }
+}

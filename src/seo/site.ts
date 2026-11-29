@@ -23,6 +23,7 @@ export const BLURBS: Record<string, string> = {
   cpp: 'classes and RAII, templates, smart pointers, ranges and an LRU cache',
   csharp: 'records, LINQ, async/await, pattern matching and generic repositories',
   java: 'records, sealed types, pattern matching, streams, collectors and CompletableFuture',
+  kotlin: 'data and sealed classes, null safety, collections, scope functions and coroutines',
   objectivec: 'classes, categories, blocks and GCD, table views, NSURLSession and Auto Layout',
   rust: 'structs, impl blocks, Result and iterators',
   go: 'structs, slices, interfaces and error handling',
