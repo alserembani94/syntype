@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createServer } from 'vite'
+import { addedDate, formatDate } from './language-dates.mjs'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
 let specs
@@ -15,7 +16,7 @@ try {
   const { describeLanguage, readLanguageDoc } = await server.ssrLoadModule('/src/languages/spec.ts')
   const doc = readLanguageDoc(fs.readFileSync('docs/languages.md', 'utf8'))
   const order = (l) => CATEGORIES.indexOf(l.category)
-  specs = [...LANGUAGES].sort((a, b) => order(a) - order(b)).map((l) => describeLanguage(l, doc))
+  specs = [...LANGUAGES].sort((a, b) => order(a) - order(b)).map((l) => describeLanguage(l, doc, addedDate(l.id)))
 } finally {
   await server.close()
 }
@@ -29,14 +30,15 @@ const today = new Date().toISOString().slice(0, 10)
 const sections = [...new Set(specs.map((s) => s.section))]
 const counts = (s) => ['short', 'medium', 'long'].map((len) => s.snippets.filter((x) => x.length === len).length)
 const totalSnippets = specs.reduce((t, s) => t + s.snippets.length, 0)
+const added = (s) => (s.added ? formatDate(s.added) : 'not committed yet')
 const suggestionsSummary = (s) => (s.suggestions.service ? `${s.suggestions.service} service` : s.suggestions.packs.length ? `${s.suggestions.packs.length} vocabulary ${s.suggestions.packs.length === 1 ? 'pack' : 'packs'}` : 'keywords and typed words')
 
 const overview = `
 <div class="scroll"><table class="overview">
-<thead><tr><th>Language</th><th>Section</th><th>Ext</th><th>Indent</th><th class="num">Line</th><th>Suggestions</th><th class="num">S · M · L</th></tr></thead>
+<thead><tr><th>Language</th><th>Section</th><th>Ext</th><th>Indent</th><th class="num">Line</th><th>Suggestions</th><th class="num">S · M · L</th><th>Added</th></tr></thead>
 <tbody>${specs
   .map(
-    (s) => `<tr data-section="${esc(s.section)}"><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${esc(s.section)}</td><td>${code('.' + s.extension)}</td><td>${esc(s.indent)}</td><td class="num">${s.maxLineLength}</td><td>${esc(suggestionsSummary(s))}</td><td class="num">${counts(s).join(' · ')}</td></tr>`,
+    (s) => `<tr data-section="${esc(s.section)}"><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${esc(s.section)}</td><td>${code('.' + s.extension)}</td><td>${esc(s.indent)}</td><td class="num">${s.maxLineLength}</td><td>${esc(suggestionsSummary(s))}</td><td class="num">${counts(s).join(' · ')}</td><td>${esc(added(s))}</td></tr>`,
   )
   .join('')}</tbody></table></div>`
 
@@ -52,6 +54,7 @@ const entry = (s) => {
   <header class="entry-head">
     <h2>${esc(s.name)}</h2>
     <p class="chips"><span class="chip">${esc(s.section)}</span><span class="chip mono">.${esc(s.extension)}</span>${s.basedOn ? `<span class="chip">built on ${esc(s.basedOn)}</span>` : ''}${s.symbolic ? '<span class="chip">symbolic</span>' : ''}<a class="chip link" href="https://syntype.vercel.my/${s.id}">/${s.id}</a></p>
+    <p class="added">${s.added ? `Added ${esc(added(s))}` : 'Not committed yet'}</p>
   </header>
   <p class="style">${md(s.style?.style ?? '')}</p>
   <p class="covers"><span class="label">Covers</span> ${md(s.style?.covers ?? '')}</p>
@@ -140,6 +143,7 @@ article > * { min-width: 0; }
 .chip.link { color: var(--brand); text-decoration: none; }
 .chip.link:hover { border-color: var(--brand); }
 .style { max-width: 75ch; }
+.added { font: 0.8rem var(--mono); color: var(--muted); flex-basis: 100%; }
 .label { font: 600 0.7rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 6px; }
 .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin-top: 4px; }
 .specs section { background: var(--soft); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }

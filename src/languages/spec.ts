@@ -33,6 +33,8 @@ interface RuleUse {
 
 export interface LanguageSpec {
   id: string
+  /** When it was added (YYYY-MM-DD), from git by the build script; null if not committed yet. */
+  added: string | null
   name: string
   section: string
   extension: string
@@ -117,11 +119,12 @@ function rulesFor(lang: Language): RuleUse[] {
   ]
 }
 
-export function describeLanguage(lang: Language, doc: ReturnType<typeof readLanguageDoc>): LanguageSpec {
+export function describeLanguage(lang: Language, doc: ReturnType<typeof readLanguageDoc>, added: string | null = null): LanguageSpec {
   const c = lang.completion
   const h = lang.highlight
   return {
     id: lang.id,
+    added,
     name: lang.name,
     section: lang.category,
     extension: lang.extension,
