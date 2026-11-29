@@ -16,7 +16,7 @@ import { build, startServer } from './server'
 const args = process.argv.slice(2)
 const label = args.includes('--label') ? args[args.indexOf('--label') + 1] : 'local'
 const KEYS = 100
-const SNIPPET = '/leaderboard?lang=cobol&length=long&snippet=customer_report.cbl'
+const SNIPPET = '/leaderboard?lang=selenium&length=extended&snippet=test_checkout.py'
 const root = process.cwd()
 if (!args.includes('--no-build')) build(root)
 const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))

@@ -3,7 +3,7 @@
  *
  * The cost of one keystroke in the real app: dispatch the key, let React
  * render and commit, force style and layout, and time it. 250 keys of the
- * longest snippet (COBOL, customer_report.cbl), at 1×, 4× and 6× CPU
+ * longest snippet (Selenium, test_checkout.py: 2,277 characters, 72 lines), at 1×, 4× and 6× CPU
  * slowdown. With no URL it builds and runs the local server; with one (the
  * live site) it measures that. Writes .visual/bench-<label>.json.
  */
@@ -18,7 +18,7 @@ const url = args.find((a) => a.startsWith('http'))
 const label = args.includes('--label') ? args[args.indexOf('--label') + 1] : url ? new URL(url).host : 'local'
 const KEYS = 250
 const RATES = [1, 4, 6]
-const SNIPPET = '/leaderboard?lang=cobol&length=long&snippet=customer_report.cbl'
+const SNIPPET = '/leaderboard?lang=selenium&length=extended&snippet=test_checkout.py'
 const root = process.cwd()
 
 let server: { stop: () => Promise<void> } | undefined

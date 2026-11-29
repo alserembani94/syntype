@@ -5,6 +5,8 @@ import { runBrainfuck } from '../../test/brainfuck'
 /** What each snippet prints, given its input. Every snippet must be listed. */
 const expected: Record<string, { input?: string; output: string }> = {
   'cat.bf': { input: 'meow', output: 'meow' },
+  'fibonacci.bf': { output: '0\n1\n1\n2\n3\n5\n8\n13\n21\n34\n55\n89\n' },
+  'rot13.bf': { input: 'hello world\n', output: 'uryyb jbeyq\n' },
   'move.bf': { output: '' },
   'copy.bf': { output: '' },
   'reverse.bf': { input: 'stressed', output: 'desserts' },

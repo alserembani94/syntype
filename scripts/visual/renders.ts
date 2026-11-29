@@ -34,7 +34,7 @@ try {
     await ctx.addInitScript(() => localStorage.setItem('syntype:autocomplete', 'false'))
     const page = await ctx.newPage()
     const cdp = await ctx.newCDPSession(page)
-    await page.goto(`${BASE}/leaderboard?lang=cobol&length=long&snippet=customer_report.cbl`)
+    await page.goto(`${BASE}/leaderboard?lang=selenium&length=extended&snippet=test_checkout.py`)
     await page.getByRole('button', { name: 'Type this snippet' }).click()
     await page.locator('.editor').waitFor()
     await page.waitForTimeout(500)
