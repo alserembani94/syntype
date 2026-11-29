@@ -214,6 +214,16 @@ describe('ranking', () => {
   it("ranks a fully typed word above longer words it starts, like VS Code's boostFullMatch", () => {
     expect(fuzzyMatch('fetch', 'fetch')!.score).toBeGreaterThan(fuzzyMatch('fetch', 'fetchUser')!.score)
   })
+
+  it('ranks the exact typed word first, even against a longer word with a capital (@main, @MainActor)', () => {
+    expect(fuzzyMatch('@main', '@main')!.score).toBeGreaterThan(fuzzyMatch('@main', '@MainActor')!.score)
+    expect(fuzzyMatch('Int', 'Int')!.score).toBeGreaterThan(fuzzyMatch('Int', 'IntArray')!.score)
+  })
+
+  it('promotes only the same case: typing data does not put the type Data first', () => {
+    expect(fuzzyMatch('data', 'Data')!.score).toBeLessThan(fuzzyMatch('data', 'dataTask')!.score + 1000)
+    expect(fuzzyMatch('data', 'Data')!.score).toBeLessThan(1000)
+  })
 })
 
 describe('Python vocabulary packs', () => {

@@ -14,8 +14,7 @@ export const swift: Language = {
       ...'break case catch continue default defer do else fallthrough for guard if in repeat return switch throw throws try where while'.split(' '),
       ...'as is nil self Self super true false some any await async actor nonisolated mutating override final lazy weak unowned convenience required get set willSet didSet'.split(' '),
       // Attributes and property wrappers: the identifier pattern below lets a name start with @.
-      // @MainActor is left out: it outranks an exact @main in the list (docs/backlog.md).
-      ...'@main @State @Binding @Observable @Published @escaping @Sendable @ObservedObject @StateObject @Environment'.split(' '),
+      ...'@main @State @Binding @Observable @Published @MainActor @escaping @Sendable @ObservedObject @StateObject @Environment'.split(' '),
     ],
     types: 'Int Double Float Bool String Character Void Never Any AnyObject Optional Array Dictionary Set Data URL Error'.split(' '),
     identifier: '@?[A-Za-z_]\\w*',

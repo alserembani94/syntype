@@ -18,9 +18,8 @@ Nothing agreed is waiting to be built.
 
 ## Known limits, accepted
 
-- An exact keyword can rank below a longer one in the suggestion list: after `@main`, `@MainActor` scores 61 and `@main` 59, because `fuzzyMatch` (`src/lib/suggest.ts`) gives the capital M a strong-position bonus. Smart Enter then accepts the longer word. Swift leaves `@MainActor` out of its keywords for now; worth checking the ranking against VS Code's `fuzzyScore`, where an exact match should come first.
 
-- Enter accepts a suggestion when the list offers a different word from the one typed (35 line ends across all snippets, such as `data` → `dataTaskWithRequest`), as VS Code does; press Esc first for a new line. Where the list only repeats the typed word, Enter makes the new line (`enterAccepts`).
+- Enter accepts a suggestion when the list offers a different word from the one typed (44 line ends across all snippets on 29 Nov 2026, such as `data` → `dataTaskWithRequest`), as VS Code does; press Esc first for a new line. Where the list only repeats the typed word, Enter makes the new line (`enterAccepts`).
 
 - `cn()` misreads `text-display`, `text-display-sm` and `text-shadow-glow` (`docs/performance.md`); don't override them through `className`.
 - In the single-file artifact, the share dialog's Download (and possibly Share and Copy) are blocked by the artifact's frame. The live site isn't affected.

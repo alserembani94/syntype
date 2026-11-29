@@ -237,6 +237,9 @@ export function getSuggestions(run: Run, ctx: SuggestContext, cfg: SuggestConfig
 
 const isUpper = (c: string) => c !== c.toLowerCase() && c === c.toUpperCase()
 
+/** Larger than any fuzzy score, so an exact match outranks every other. */
+const EXACT_MATCH = 1000
+
 /** Word start, camelCase hump, or right after _ / $. */
 function isStrong(word: string, i: number) {
   if (i === 0) return true
@@ -304,5 +307,10 @@ export function fuzzyMatch(pattern: string, word: string): { score: number; matc
   // VS Code's boostFullMatch: the whole word typed beats longer words it's a prefix of,
   // so a commit character after "fetch" commits fetch, not fetchUser.
   if (P === W) score += 3
+  // Exactly the typed word, same case: always first. A deliberate difference from VS Code,
+  // which can tie it with a longer word whose capital earns a bonus (@main and @MainActor)
+  // and then keep the provider's order. First, smart Enter sees it and makes a new line
+  // (enterAccepts). Only the same case: "data" typed doesn't promote the type Data.
+  if (pattern === word) score += EXACT_MATCH
   return { score, matches }
 }
