@@ -138,18 +138,18 @@ HAI 1.2
     by trying every divisor up to teh square root
     and count teh twin primes along teh way
   TLDR
-  HOW IZ I prime YR n
-    DIFFRINT BIGGR OF n AN 2 AN n, O RLY?
+  HOW IZ I prime YR number
+    DIFFRINT BIGGR OF number AN 2 AN number, O RLY?
       YA RLY
         FOUND YR FAIL
     OIC
-    IM IN YR trial UPPIN YR k TIL BOTH SAEM k AN n
+    IM IN YR trial UPPIN YR k TIL BOTH SAEM k AN number
       I HAS A divisor ITZ SUM OF k AN 2
-      DIFFRINT n AN BIGGR OF n AN PRODUKT OF divisor AN divisor, O RLY?
+      DIFFRINT number AN BIGGR OF number AN PRODUKT OF divisor AN divisor, O RLY?
         YA RLY
           GTFO
       OIC
-      BOTH SAEM MOD OF n AN divisor AN 0, O RLY?
+      BOTH SAEM MOD OF number AN divisor AN 0, O RLY?
         YA RLY
           FOUND YR FAIL
       OIC
@@ -162,16 +162,16 @@ HAI 1.2
   I HAS A last ITZ -10
   I HAS A list ITZ "PRIMES:"
 
-  IM IN YR search UPPIN YR i TIL BOTH SAEM i AN 60
-    I IZ prime YR i MKAY, O RLY?
+  IM IN YR search UPPIN YR candidate TIL BOTH SAEM candidate AN 60
+    I IZ prime YR candidate MKAY, O RLY?
       YA RLY
-        list R SMOOSH list AN " " AN i MKAY
+        list R SMOOSH list AN " " AN candidate MKAY
         found R SUM OF found AN 1
-        BOTH SAEM DIFF OF i AN last AN 2, O RLY?
+        BOTH SAEM DIFF OF candidate AN last AN 2, O RLY?
           YA RLY
             twins R SUM OF twins AN 1
         OIC
-        last R i
+        last R candidate
     OIC
   IM OUTTA YR search
 
@@ -182,43 +182,43 @@ KTHXBYE
 === collatz.lol
 HAI 1.2
   BTW teh hailstone game: halve evens, triple odds an add one
-  HOW IZ I next YR n
-    BOTH SAEM MOD OF n AN 2 AN 0, O RLY?
+  HOW IZ I next YR value
+    BOTH SAEM MOD OF value AN 2 AN 0, O RLY?
       YA RLY
-        FOUND YR QUOSHUNT OF n AN 2
+        FOUND YR QUOSHUNT OF value AN 2
     OIC
-    FOUND YR SUM OF PRODUKT OF n AN 3 AN 1
+    FOUND YR SUM OF PRODUKT OF value AN 3 AN 1
   IF U SAY SO
 
-  HOW IZ I steps YR n
+  HOW IZ I steps YR value
     I HAS A count ITZ 0
     IM IN YR hailstone
-      BOTH SAEM n AN 1, O RLY?
+      BOTH SAEM value AN 1, O RLY?
         YA RLY
           GTFO
       OIC
-      n R I IZ next YR n MKAY
+      value R I IZ next YR value MKAY
       count R SUM OF count AN 1
     IM OUTTA YR hailstone
     FOUND YR count
   IF U SAY SO
 
-  HOW IZ I show YR n
-    VISIBLE n!
+  HOW IZ I show YR value
+    VISIBLE value!
     IM IN YR path
-      BOTH SAEM n AN 1, O RLY?
+      BOTH SAEM value AN 1, O RLY?
         YA RLY
           GTFO
       OIC
-      n R I IZ next YR n MKAY
-      VISIBLE " > " n!
+      value R I IZ next YR value MKAY
+      VISIBLE " > " value!
     IM OUTTA YR path
     VISIBLE ""
   IF U SAY SO
 
   I HAS A longest ITZ 0
   I HAS A winner ITZ 1
-  IM IN YR numbrs UPPIN YR i TIL BOTH SAEM i AN 20
+  IM IN YR race UPPIN YR i TIL BOTH SAEM i AN 20
     I HAS A start ITZ SUM OF i AN 1
     I HAS A length ITZ I IZ steps YR start MKAY
     VISIBLE start " TAKES " length " STEPS"
@@ -227,7 +227,7 @@ HAI 1.2
         longest R length
         winner R start
     OIC
-  IM OUTTA YR numbrs
+  IM OUTTA YR race
 
   VISIBLE "TEH LONGEST IZ " winner ":"
   I IZ show YR winner MKAY
