@@ -239,7 +239,7 @@ global:
   scrape_interval: 15s
   evaluation_interval: 30s
   external_labels:
-    cluster: production
+    region: eu-west-1
 
 rule_files:
   - rules/*.yaml
@@ -269,6 +269,10 @@ scrape_configs:
     kubernetes_sd_configs:
       - role: pod
     relabel_configs:
+      - target_label: namespace
+        source_labels: [__meta_kubernetes_namespace]
+      - target_label: pod
+        source_labels: [__meta_kubernetes_pod_name]
       - action: keep
         source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
         regex: "true"
@@ -276,10 +280,6 @@ scrape_configs:
         source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
         target_label: __metrics_path__
         regex: (.+)
-      - target_label: namespace
-        source_labels: [__meta_kubernetes_namespace]
-      - target_label: pod
-        source_labels: [__meta_kubernetes_pod_name]
 === statefulset.yaml
 apiVersion: v1
 kind: Service

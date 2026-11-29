@@ -331,10 +331,10 @@ impl FromStr for Task {
     type Err = String;
 
     // Reads lines such as "high: Renew the certificate".
-    fn from_str(line: &str) -> Result<Self, Self::Err> {
-        let (priority, title) = line
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (priority, title) = text
             .split_once(':')
-            .ok_or_else(|| format!("missing priority in {line:?}"))?;
+            .ok_or_else(|| format!("missing priority in {text:?}"))?;
         Ok(Task {
             title: title.trim().to_string(),
             priority: priority.parse()?,

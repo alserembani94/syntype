@@ -303,17 +303,17 @@ print(releases.sorted().map(\.description))
 === Clamped.swift
 @propertyWrapper
 struct Clamped<Value: Comparable> {
-    private var value: Value
+    private var stored: Value
     let range: ClosedRange<Value>
 
-    init(wrappedValue: Value, _ range: ClosedRange<Value>) {
-        self.range = range
-        value = min(max(wrappedValue, range.lowerBound), range.upperBound)
+    init(wrappedValue: Value, _ bounds: ClosedRange<Value>) {
+        range = bounds
+        stored = min(max(wrappedValue, range.lowerBound), range.upperBound)
     }
 
     var wrappedValue: Value {
-        get { value }
-        set { value = min(max(newValue, range.lowerBound), range.upperBound) }
+        get { stored }
+        set { stored = min(max(newValue, range.lowerBound), range.upperBound) }
     }
 }
 

@@ -212,44 +212,44 @@ type Todo struct {
 	Done  bool   `json:"done"`
 }
 
-type TodoStore struct {
+type Store struct {
 	mu     sync.RWMutex
 	nextID int
-	todos  map[int]Todo
+	byID   map[int]Todo
 }
 
-func NewTodoStore() *TodoStore {
-	return &TodoStore{nextID: 1, todos: make(map[int]Todo)}
+func NewStore() *Store {
+	return &Store{nextID: 1, byID: make(map[int]Todo)}
 }
 
-func (s *TodoStore) create(w http.ResponseWriter, r *http.Request) {
-	var todo Todo
-	if err := json.NewDecoder(r.Body).Decode(&todo); err != nil || todo.Title == "" {
+func (s *Store) create(w http.ResponseWriter, r *http.Request) {
+	var item Todo
+	if err := json.NewDecoder(r.Body).Decode(&item); err != nil || item.Title == "" {
 		http.Error(w, "a title is required", http.StatusBadRequest)
 		return
 	}
 	s.mu.Lock()
-	todo.ID = s.nextID
+	item.ID = s.nextID
 	s.nextID++
-	s.todos[todo.ID] = todo
+	s.byID[item.ID] = item
 	s.mu.Unlock()
-	writeJSON(w, http.StatusCreated, todo)
+	writeJSON(w, http.StatusCreated, item)
 }
 
-func (s *TodoStore) get(w http.ResponseWriter, r *http.Request) {
+func (s *Store) get(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
 	s.mu.RLock()
-	todo, ok := s.todos[id]
+	item, ok := s.byID[id]
 	s.mu.RUnlock()
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	writeJSON(w, http.StatusOK, todo)
+	writeJSON(w, http.StatusOK, item)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -261,7 +261,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func main() {
-	store := NewTodoStore()
+	store := NewStore()
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /todos", store.create)
 	mux.HandleFunc("GET /todos/{id}", store.get)
@@ -285,13 +285,16 @@ type PathStats struct {
 }
 
 // parseLine reads access log lines such as "GET /api/users 200 35ms".
-func parseLine(line string) (path, status string, took time.Duration, err error) {
+func parseLine(line string) (string, string, time.Duration, error) {
 	fields := strings.Fields(line)
 	if len(fields) != 4 {
 		return "", "", 0, fmt.Errorf("want 4 fields, got %d", len(fields))
 	}
-	took, err = time.ParseDuration(fields[3])
-	return fields[1], fields[2], took, err
+	took, err := time.ParseDuration(fields[3])
+	if err != nil {
+		return "", "", 0, fmt.Errorf("duration: %w", err)
+	}
+	return fields[1], fields[2], took, nil
 }
 
 func main() {
@@ -303,16 +306,16 @@ func main() {
 			fmt.Fprintf(os.Stderr, "line %d: %v\n", lineNo, err)
 			continue
 		}
-		s, ok := stats[path]
+		entry, ok := stats[path]
 		if !ok {
-			s = &PathStats{Path: path}
-			stats[path] = s
+			entry = &PathStats{Path: path}
+			stats[path] = entry
 		}
-		s.Requests++
+		entry.Requests++
 		if strings.HasPrefix(status, "5") {
-			s.Errors++
+			entry.Errors++
 		}
-		s.Slowest = max(s.Slowest, took)
+		entry.Slowest = max(entry.Slowest, took)
 	}
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -320,14 +323,14 @@ func main() {
 	}
 
 	report := make([]*PathStats, 0, len(stats))
-	for _, s := range stats {
-		report = append(report, s)
+	for _, entry := range stats {
+		report = append(report, entry)
 	}
 	sort.Slice(report, func(i, j int) bool {
 		return report[i].Requests > report[j].Requests
 	})
-	for _, s := range report {
+	for _, entry := range report {
 		fmt.Printf("%-16s %4d requests %3d errors, slowest %v\n",
-			s.Path, s.Requests, s.Errors, s.Slowest)
+			entry.Path, entry.Requests, entry.Errors, entry.Slowest)
 	}
 }
