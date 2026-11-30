@@ -12,4 +12,5 @@ export const CONTENTS: [string, [string, string][]][] = [
   ['Navigation', [['tabs', 'Tabs'], ['breadcrumb', 'Breadcrumb']]],
   ['Display', [['card', 'Card'], ['badge', 'Badge'], ['alert', 'Alert'], ['empty', 'Empty'], ['kbd', 'Kbd'], ['separator', 'Separator'], ['skeleton', 'Skeleton and spinner'], ['table', 'Table'], ['collapsible', 'Collapsible']]],
   ['Composites', [['toast', 'Toast'], ['tip', 'Tip'], ['report-dialog', 'Report dialog'], ['account-menu', 'Account menu'], ['picker', 'Picker'], ['choices', 'Choices and toggles'], ['crumbs', 'Crumbs'], ['data-table', 'Data table']]],
+  ['Editor', [['cat', 'Status-bar cat']]],
 ]

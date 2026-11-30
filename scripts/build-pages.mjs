@@ -77,6 +77,7 @@ const faq = [
   ['How is WPM counted?', 'Correct characters you typed yourself, divided by five, per minute. Text you accept from a suggestion or that the editor inserts for you counts toward a separate code speed, not your WPM.'],
   ['Can I turn the editor help off?', 'Yes. Auto-indent, auto-close and autocomplete each have a switch, and personal bests are kept apart depending on whether auto-close and autocomplete were on.'],
   ['Can I share my score?', 'Yes. On the results screen, the share button (or S) makes a square image of your run in your theme: speed, accuracy, language, snippet, the typing aids that were on and the date. Share it from your device, copy it to paste into a post, or download it. The image is made in your browser and never uploaded.'],
+  ['What is the cat in the status bar?', 'A small pixel cat that keeps you company. It naps while you type and never reacts to your keys or mistakes; between runs it wanders and grooms, and on your results it celebrates, dashing across the bar when you beat your usual speed (worked out from the run history on your device). You can pet it, and turn it off in the theme dialog.'],
   ['Is it free? Do I need an account?', 'It is free, and you can play without an account: everything runs in your browser, and your settings, personal bests and run history stay on your device. Signing in with GitHub or Google is optional, and only gives you a name for the leaderboards.'],
 ]
 
@@ -297,9 +298,12 @@ console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${policyLis
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.
 const size = firstLoad(dist)
-const over = overBudget(size)
-if (over.length) {
+// A profiling build (PROFILE=1, npm run bench:renders) swaps in React's profiling build, about 5 KB
+// more; it's never deployed, so the budget, which is about what visitors load, doesn't apply to it.
+const profiling = !!process.env.PROFILE
+const over = profiling ? [] : overBudget(size)
+if (profiling) console.log(`first load (profiling build, not checked against the budget): ${size.js} KB JS, ${size.css} KB CSS (gzip)`)
+else if (over.length) {
   console.error(`\n${over.join('\n')}\n${OVER_BUDGET_HELP}\n`)
   process.exit(1)
-}
-console.log(`first load: ${size.js} of ${BUDGET.js} KB JS, ${size.css} of ${BUDGET.css} KB CSS (gzip)`)
+} else console.log(`first load: ${size.js} of ${BUDGET.js} KB JS, ${size.css} of ${BUDGET.css} KB CSS (gzip)`)

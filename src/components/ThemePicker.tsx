@@ -13,6 +13,8 @@ interface Props {
   onClose: () => void
   smoothCaret: boolean
   onSmoothCaret: (on: boolean) => void
+  cat: boolean
+  onCat: (on: boolean) => void
 }
 
 /** Searches that list the themes meeting WCAG AA. */
@@ -54,9 +56,10 @@ function Swatch({ themeId }: { themeId: string }) {
 }
 
 /** The theme list, opened from the theme button in the footer. */
-export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCaret, onSmoothCaret }: Props) {
+export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCaret, onSmoothCaret, cat, onCat }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const hint = useId()
+  const catHint = useId()
   // A preview still waiting when the picker closes must not land afterwards.
   useEffect(() => () => clearTimeout(timer.current), [])
   const preview = (id: string) => {
@@ -84,6 +87,10 @@ export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCar
           <LabelledSwitch label="Smooth caret" className="font-medium" isSelected={smoothCaret} onChange={onSmoothCaret} aria-describedby={hint} />
           <p id={hint} className="text-xs text-muted-foreground">
             Glides between letters, with a trail when a suggestion fills in a word.
+          </p>
+          <LabelledSwitch label="Cat" className="mt-2 font-medium" isSelected={cat} onChange={onCat} aria-describedby={catHint} />
+          <p id={catHint} className="text-xs text-muted-foreground">
+            A small cat on the status bar. It naps while you type.
           </p>
         </div>
       }

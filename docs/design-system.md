@@ -111,6 +111,15 @@ States: open, with its focus inside; closing returns focus.
 
 Shared by My runs and the leaderboards: `ViewTitle` and `ViewHead` (title or crumbs, with the view's main action on the right), `LanguageButton` (opens the picker, as in the settings row), `Stat` (a summary number in a card), `Mark` (a badge beside a value), `Muted`, `Note` (empty or failed, as `Empty`) and `TableSkeleton`.
 
+## The status-bar cat (`Cat.tsx`)
+
+A small pixel cat in the status bar's free stretch (its "lane"), so it never covers code and is there on the results too. Its frames are text grids in `components/cat/sprite.ts` (16 × 12 cells at 2 px, original art), drawn as SVG paths in three roles: outline `--muted-foreground`, fill `--card`, eyes `--primary` (its pairs are in `src/themes/pairs.ts`). Styles live in `editor.css` with the status bar.
+- Calm by design: it takes only the run's phase and whether it's paused, so it never renders per key; it sleeps, still, while you type, and never reacts to keys, mistakes or speed. If you leave mid-run (Paused) it wakes and waits, watching the code; if you leave before a run or on the results (window or tab, not editor focus) it dozes after 1.5 s, and stretches awake when you're back. When the results appear it celebrates once (`cheer`, set by App): two hops every run, pixel sparkles for a personal best, and a dash across the bar with speed lines when the run beats the player's usual speed (`src/lib/usual.ts`: the median of their last 10 earlier runs with the same language, length and aids, from local history; at least 3 needed).
+- Motion: keyframes step its frames and the Web Animations API walks it, never CSS transitions; every bout stops within 5 s, and the theme dialog's Cat switch turns it off (WCAG 2.2.2). Reduced motion: poses only.
+- Before and after a run, and while paused, it's a button ("Pet the cat"; hover, focus ring, press). Petting picks a calm reaction at random, never the same twice running (a heart, a purr, a slow blink, kneading); its mood picks instead when it's dozing (a sleepy peek), waiting while paused (a head bump) or on a personal best's results (a happy hop, once). A pet during a reaction restarts it, so motion never stacks. A pointer press doesn't move focus, so petting never takes keys from the editor; while typing it's decoration only.
+The status bar's counters keep the width of their largest value for the snippet (monospaced `ch`), so nothing beside them shifts while you type; when the results' text takes room, the cat hops to its new spot.
+✓ The typing screen. ✗ Replays, My runs and the leaderboards.
+
 ## Pages without the app
 
 The privacy and fair-play pages and each page's About section are written by `scripts/build-pages.mjs` with utility classes in the HTML; `app.css` scans that script. About is hidden once the app runs (`in-[.app-ready]:not-[.open]:hidden`) and opens as a dialog (`AboutDialog` moves the same element into a modal and adds `.open`).

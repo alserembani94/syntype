@@ -33,6 +33,11 @@ const LanguagePicker = lazy(() => loadLanguagePicker().then((m) => ({ default: m
 const ThemePicker = lazy(() => loadThemePicker().then((m) => ({ default: m.ThemePicker })))
 const AboutDialog = lazy(() => import('./components/AboutDialog').then((m) => ({ default: m.AboutDialog })))
 const RunsView = lazy(() => import('./components/RunsView').then((m) => ({ default: m.RunsView })))
+// The status-bar cat: fetched once the page is idle when it's switched on.
+const loadCat = () => import('./components/Cat')
+const Cat = lazy(() => loadCat().then((m) => ({ default: m.Cat })))
+import type { Cheer } from './components/Cat'
+import { usualWpm } from './lib/usual'
 const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })))
 import { applyTheme, getTheme, loadTheme, saveTheme } from './themes'
 import { isLeaderboardPath, isRunsPath, languageFromPath, languagePage, leaderboardPage, RUNS_PAGE } from './seo/site'
@@ -98,6 +103,12 @@ export default function App() {
     setSmoothCaret(on)
     save('smoothCaret', on)
   }
+  // The status-bar cat (on by default; switched in the theme dialog).
+  const [cat, setCat] = useState(() => load('cat', true))
+  const changeCat = (on: boolean) => {
+    setCat(on)
+    save('cat', on)
+  }
   const [autoIndent, setAutoIndent] = useState(() => load('autoIndent', true))
   const [autoClose, setAutoClose] = useState(() => load('autoClose', true))
   // Saved as "intellisense" before the feature was renamed; carried over once.
@@ -146,6 +157,26 @@ export default function App() {
   const onPlayer = useCallback((p: Player | null, siteKey: string | null) => setPlayer({ player: p, siteKey }), [])
   const submission = useSubmission(player.player, player.siteKey, state, runHistory)
   const submitRun = submission.submit
+  // How the status-bar cat greets the results: a dash when this run beats the player's usual
+  // speed (from local history, read before this run is added), sparkles for a personal best.
+  const [cheer, setCheer] = useState<{ run: number; kind: Cheer } | null>(null)
+  const cheeredRun = useRef(-1)
+  useEffect(() => {
+    if (phase !== 'done' || !result || !cat || cheeredRun.current === state.runId) return
+    cheeredRun.current = state.runId
+    const run = state.runId
+    const like = { language: languageId, length, aids: { autoIndent, autoClose, autocomplete }, before: Date.now() }
+    const best = isBest
+    const wpm = result.wpm
+    runHistory
+      .then((h) => h?.runs({ language: languageId }) ?? [])
+      .catch(() => [])
+      .then((runs) => {
+        const usual = usualWpm(runs, like)
+        const fast = usual !== null && wpm > usual
+        setCheer({ run, kind: fast ? (best ? 'fastBest' : 'fast') : best ? 'best' : 'done' })
+      })
+  }, [phase, result, cat, state.runId, languageId, length, autoIndent, autoClose, autocomplete, isBest, runHistory])
   const recordedRun = useRef(-1)
   useEffect(() => {
     if (phase !== 'done' || recordedRun.current === state.runId) return
@@ -336,6 +367,8 @@ export default function App() {
     idle(() => {
       void loadLanguagePicker()
       void loadThemePicker()
+      // The cat only when it's switched on; switching it on later fetches it then.
+      if (load('cat', true)) void loadCat()
     })
   }, [])
   const closeAbout = () => {
@@ -501,6 +534,14 @@ export default function App() {
 
   const keys = keyLabels()
   const { line, col } = caretPosition(run)
+  // The status bar's counters keep the width of their largest value for this snippet, so they
+  // (and the cat beside them) never shift as digits are added. The bar's font is monospaced.
+  const counterWidths = useMemo(() => {
+    const lines = snippet.code.split('\n')
+    const widest = Math.max(...lines.map((l) => l.length)) + 1
+    const n = [...snippet.code].length
+    return { caret: `Ln ${lines.length}, Col ${widest}`.length, chars: `${n} / ${n} chars`.length }
+  }, [snippet.code])
   const best = currentBests[currentKey]
 
   return (
@@ -528,6 +569,8 @@ export default function App() {
             onClose={closeTheme}
             smoothCaret={smoothCaret}
             onSmoothCaret={changeSmoothCaret}
+            cat={cat}
+            onCat={changeCat}
           />
         </Suspense>
       )}
@@ -617,12 +660,17 @@ export default function App() {
               )}
 
               <div className="statusbar">
-                <span>
+                <span style={{ minWidth: `${counterWidths.caret}ch` }}>
                   Ln {line}, Col {col}
                 </span>
-                <span>
+                <span style={{ minWidth: `${counterWidths.chars}ch` }}>
                   {run.pos} / {run.chars.length} chars
                 </span>
+                {cat && (
+                  <Suspense fallback={<span className="cat-lane" />}>
+                    <Cat phase={phase} paused={overlay === 'paused'} cheer={phase === 'done' && cheer?.run === state.runId ? cheer.kind : null} />
+                  </Suspense>
+                )}
                 {/* Personal best is a score too, so it waits for the results screen. */}
                 <span className="push">
                   {phase === 'done' &&

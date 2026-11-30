@@ -94,6 +94,14 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Accent text', name: 'Error text on the page', fg: 'destructive', bg: 'background', kind: 'text', where: 'errors, “Delete account” heading' },
   { group: 'Accent text', name: 'Error text in dialogs', fg: 'destructive', bg: 'popover', kind: 'text', where: 'dialog errors' },
 
+  // ——— The status-bar cat (src/components/Cat.tsx; a button before and after a run) ———
+  { group: 'Cat', name: 'Cat outline on the status bar', fg: 'muted-foreground', bg: 'muted', kind: 'ui', where: 'the status-bar cat' },
+  { group: 'Cat', name: 'Cat outline on its fill', fg: 'muted-foreground', bg: 'card', kind: 'ui', where: 'the status-bar cat' },
+  { group: 'Cat', name: 'Cat outline on its hovered fill', fg: 'muted-foreground', bg: 'accent', kind: 'ui', where: 'the status-bar cat, hovered' },
+  { group: 'Cat', name: 'Cat eyes on its fill', fg: 'primary', bg: 'card', kind: 'ui', where: 'the status-bar cat' },
+  { group: 'Cat', name: 'Cat eyes on its hovered fill', fg: 'primary', bg: 'accent', kind: 'ui', where: 'the status-bar cat, hovered' },
+  { group: 'Cat', name: 'Heart on the status bar', fg: 'primary', bg: 'muted', kind: 'ui', where: 'the heart when the cat is petted' },
+
   // ——— The editor's code ———
   { group: 'Code', name: 'Keyword', fg: 'code-keyword', bg: 'card', kind: 'text', where: 'typed code' },
   { group: 'Code', name: 'String', fg: 'code-string', bg: 'card', kind: 'text', where: 'typed code' },
