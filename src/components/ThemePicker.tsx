@@ -88,7 +88,7 @@ export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCar
           <p id={hint} className="text-xs text-muted-foreground">
             Glides between letters, with a trail when a suggestion fills in a word.
           </p>
-          <LabelledSwitch label="Cat" className="mt-2 font-medium" isSelected={cat} onChange={onCat} aria-describedby={catHint} />
+          <LabelledSwitch label="Syncat" className="mt-2 font-medium" isSelected={cat} onChange={onCat} aria-describedby={catHint} />
           <p id={catHint} className="text-xs text-muted-foreground">
             A small cat on the status bar. It naps while you type.
           </p>

@@ -1,5 +1,5 @@
 /**
- * The status-bar cat: a small pixel cat living in the free
+ * Syncat, the status-bar cat: a small pixel cat living in the free
  * stretch of the editor's status bar. Before a run and on the results it sits,
  * blinks, and now and then walks a few steps, grooms or stretches; while you
  * type it sleeps, perfectly still. If you leave mid-run (Paused) it wakes and
@@ -12,7 +12,7 @@
  *   so it renders when those change, never per key; no timers run while typing.
  * - Motion: CSS keyframes (frames, editor.css) and the Web Animations API (the
  *   walk, hops, dash), never CSS transitions. Each bout stops by itself within
- *   5 s, and the Cat switch in the theme dialog turns it off (WCAG 2.2.2). With
+ *   5 s, and the Syncat switch in the theme dialog turns it off (WCAG 2.2.2). With
  *   reduced motion it only changes pose.
  * - Petting: before and after a run, and while paused, it's a button ("Pet the
  *   cat"); while typing it's decoration, so a stray click can't take focus from
@@ -382,7 +382,7 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
         ) : (
           // A press doesn't move focus, so petting never takes the keys (or a phone's keyboard) from the editor;
           // Tab still reaches it.
-          <button type="button" className="cat-pet" aria-label="Pet the cat" onMouseDown={(e) => e.preventDefault()} onClick={pet}>
+          <button type="button" className="cat-pet" aria-label="Pet Syncat" onMouseDown={(e) => e.preventDefault()} onClick={pet}>
             {sprite}
           </button>
         )}

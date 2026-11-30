@@ -9,7 +9,7 @@ import { mount } from '@/test/mount'
 import { Cat } from './Cat'
 
 const pose = () => document.querySelector('.cat')?.getAttribute('data-pose')
-const pet = () => page.getByRole('button', { name: 'Pet the cat' })
+const pet = () => page.getByRole('button', { name: 'Pet Syncat' })
 
 afterEach(() => vi.restoreAllMocks())
 
