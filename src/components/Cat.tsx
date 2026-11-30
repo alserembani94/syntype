@@ -4,14 +4,16 @@
  * blinks, and now and then walks a few steps, grooms or stretches; while you
  * type it sleeps, perfectly still. If you leave mid-run (Paused) it wakes and
  * waits, watching the code; if you leave otherwise it dozes until you're back.
- * It never reacts to keys, mistakes or speed.
+ * When the results appear it celebrates (`cheer`): a hop every run, sparkles
+ * for a personal best, and a dash across the bar when you beat your usual speed
+ * (src/lib/usual.ts). It never reacts while you type.
  *
- * - Typing cost: it takes only the run's phase, so it renders when the phase
- *   changes, never per key; no timers run while typing.
+ * - Typing cost: it takes the run's phase, whether it's paused and the cheer,
+ *   so it renders when those change, never per key; no timers run while typing.
  * - Motion: CSS keyframes (frames, editor.css) and the Web Animations API (the
- *   walk), never CSS transitions. Each bout stops by itself within 5 s, and the
- *   Cat switch in the theme dialog turns it off (WCAG 2.2.2). With reduced
- *   motion it only changes pose.
+ *   walk, hops, dash), never CSS transitions. Each bout stops by itself within
+ *   5 s, and the Cat switch in the theme dialog turns it off (WCAG 2.2.2). With
+ *   reduced motion it only changes pose.
  * - Petting: before and after a run, and while paused, it's a button ("Pet the
  *   cat"); while typing it's decoration, so a stray click can't take focus from
  *   the editor.
@@ -21,6 +23,8 @@ import type { TestState } from '../lib/typing'
 import { CELLS, framePaths, POSES, type Pose } from './cat/sprite'
 
 type Phase = TestState['phase']
+/** How the cat greets the results: every run, a personal best, faster than the player's usual, or both. */
+export type Cheer = 'done' | 'best' | 'fast' | 'fastBest'
 
 /** CSS px per cell. */
 const SCALE = 2
@@ -33,9 +37,29 @@ const MAX_BOUT_MS = 4500
 const BLINK_MS = 180
 const GROOM_MS = 2500
 const STRETCH_MS = (POSES.stretch.frames.length / POSES.stretch.fps) * 1000
+const SWISH_MS = (POSES.swish.frames.length / POSES.swish.fps) * 1000
 const PET_MS = 900
+const HOPS_MS = 700
+const SPARKLE_MS = 1100
+const DASH_MS = 1300
+/** A quick look at another window doesn't wake or settle the cat. */
+const DOZE_AFTER_MS = 1500
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** A small pixel grid as one SVG path. */
+const gridPath = (rows: string[]) => rows.flatMap((row, y) => [...row].map((c, x) => (c === 'o' ? `M${x} ${y}h1v1h-1z` : ''))).join('')
+const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
+const SPARKLE = ['.o.', 'ooo', '.o.']
+const SPEED_LINES = ['oooo....', '..oooooo', '........', '.ooooo..']
+/** Where the sparkles burst, around the cat (px from its top left). */
+const SPARKLES = [
+  [-8, -6],
+  [30, -10],
+  [12, -16],
+  [-4, 10],
+  [34, 6],
+]
 
 /** A pose's frames side by side; editor.css steps through them (`cat-frames`). */
 export function CatSprite({ pose, facing = 1 }: { pose: Pose; facing?: 1 | -1 }) {
@@ -66,8 +90,14 @@ export function CatSprite({ pose, facing = 1 }: { pose: Pose; facing?: 1 | -1 })
   )
 }
 
-const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
-const heartPath = HEART.flatMap((row, y) => [...row].map((c, x) => (c === 'o' ? `M${x} ${y}h1v1h-1z` : ''))).join('')
+/** A small decoration drawn from a grid, in the brand colour. */
+function Pixels({ rows, className, style }: { rows: string[]; className: string; style?: React.CSSProperties }) {
+  return (
+    <svg className={className} style={style} width={rows[0].length * SCALE} height={rows.length * SCALE} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      <path d={gridPath(rows)} />
+    </svg>
+  )
+}
 
 /** Whether the player is away from the page: another window or tab. */
 function subscribeAway(onChange: () => void) {
@@ -90,11 +120,8 @@ const isAway = () => document.visibilityState !== 'visible' || !document.hasFocu
  *   idle     sits, with a bout of something now and then
  */
 type Mode = 'typing' | 'waiting' | 'dozing' | 'idle'
-/** A quick look at another window doesn't wake or settle the cat. */
-const DOZE_AFTER_MS = 1500
-const SWISH_MS = (POSES.swish.frames.length / POSES.swish.fps) * 1000
 
-export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: boolean }) {
+export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: Phase; paused: boolean; cheer?: Cheer | null }) {
   // Mid-run, the app's Paused overlay says the player left; otherwise the page's own focus does
   // (on phones the results have no editor to focus, so editor focus would always read as away).
   const away = useSyncExternalStore(subscribeAway, isAway, () => false)
@@ -103,22 +130,34 @@ export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: 
   const pose: Pose = mode === 'typing' ? 'sleep' : idlePose
   const [facing, setFacing] = useState<1 | -1>(1)
   const [hearts, setHearts] = useState(0)
+  const [sparkles, setSparkles] = useState(0)
   const walker = useRef<HTMLSpanElement>(null)
   const body = useRef<HTMLSpanElement>(null)
   /** Where the cat stands, px from the lane's left edge. */
   const x = useRef(0)
   const previous = useRef<Mode>(mode)
+  const modeNow = useRef(mode)
+  /** The results this cat has already celebrated. */
+  const cheered = useRef(false)
+  useEffect(() => {
+    modeNow.current = mode
+  })
 
-  // Keep the cat inside its lane when the status bar's text takes more room (the results' best).
+  // Stay inside the lane when the status bar's text takes more room (the results' best):
+  // a hop to the new spot, or a quiet move while typing (when it's asleep and nothing moves).
   useEffect(() => {
     const el = walker.current
     const lane = el?.parentElement
     if (!el || !lane || typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(() => {
       const room = Math.max(0, lane.clientWidth - WIDTH)
-      if (x.current > room) {
-        x.current = room
-        el.style.transform = `translateX(${room}px)`
+      if (x.current <= room) return
+      const from = x.current
+      x.current = room
+      el.style.transform = `translateX(${room}px)`
+      if (modeNow.current !== 'typing' && !reducedMotion() && el.animate) {
+        el.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${room}px)` }], { duration: 320, easing: 'ease-out' })
+        body.current?.animate?.([{ translate: '0 0' }, { translate: '0 -8px', offset: 0.45 }, { translate: '0 0' }], { duration: 320 })
       }
     })
     observer.observe(lane)
@@ -130,10 +169,10 @@ export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: 
     previous.current = mode
     const el = walker.current
     const still = reducedMotion()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let walk: Animation | undefined
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const moves: Animation[] = []
     const after = (ms: number, then: () => void) => {
-      timer = setTimeout(then, ms)
+      timers.push(setTimeout(then, ms))
     }
     /** Wakes with a stretch (from sleep), then does `then`. */
     const wake = (then: () => void) => {
@@ -168,14 +207,14 @@ export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: 
       if (!el || !el.animate || Math.abs(to - from) < 12) return settle()
       setFacing(to < from ? -1 : 1)
       setPose('walk')
-      walk = el.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
+      const walk = el.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
         duration: (Math.abs(to - from) / SPEED) * 1000,
         easing: 'linear',
       })
+      moves.push(walk)
       walk.onfinish = () => {
         x.current = to
         el.style.transform = `translateX(${to}px)`
-        walk = undefined
         settle()
       }
     }
@@ -188,24 +227,80 @@ export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: 
           after(SWISH_MS, watch)
         })
     }
+    /** Two happy hops, eyes up; with reduced motion just the pose. */
+    const hops = (then: () => void) => {
+      setFacing(1)
+      setPose('wait')
+      if (!still && body.current?.animate) {
+        const keys = [0, -6, 0, -4, 0].map((y) => ({ translate: `0 ${y}px` }))
+        moves.push(body.current.animate(keys, { duration: HOPS_MS, easing: 'ease-out' }))
+      }
+      after(HOPS_MS, then)
+    }
+    const burst = () => {
+      setSparkles((n) => n + 1)
+      after(SPARKLE_MS, () => setSparkles(0))
+    }
+    /** A sprint to the far end of the status bar and back, with speed lines. */
+    const dash = (then: () => void) => {
+      const bar = el?.closest('.statusbar')
+      const lane = el?.parentElement
+      if (still || !el?.animate || !bar || !lane) return then()
+      const from = x.current
+      const far = Math.max(from, bar.getBoundingClientRect().right - lane.getBoundingClientRect().left - WIDTH - 10)
+      setFacing(1)
+      setPose('dash')
+      const run = el.animate(
+        [
+          { transform: `translateX(${from}px)` },
+          { transform: `translateX(${far}px)`, offset: 0.46, easing: 'ease-in-out' },
+          { transform: `translateX(${far}px)`, offset: 0.54 },
+          { transform: `translateX(${from}px)` },
+        ],
+        { duration: DASH_MS, easing: 'ease-in' },
+      )
+      moves.push(run)
+      after(DASH_MS / 2, () => setFacing(-1))
+      run.onfinish = () => {
+        el.style.transform = `translateX(${from}px)`
+        setFacing(1)
+        then()
+      }
+    }
+    const celebrate = (kind: Cheer) => {
+      const end = () => {
+        if (kind === 'best' || kind === 'fastBest') burst()
+        settle()
+      }
+      if (kind === 'fast' || kind === 'fastBest') dash(() => hops(end))
+      else hops(end)
+    }
     const asleep = was === 'typing' || was === 'dozing'
+    if (phase !== 'done') cheered.current = false
 
     // Typing: asleep (drawn from the mode, above) with nothing scheduled.
     if (mode === 'waiting') after(0, () => (asleep ? wake(watch) : watch()))
     // A hidden tab dozes at once; a quick look elsewhere doesn't.
     else if (mode === 'dozing') after(document.visibilityState === 'visible' ? DOZE_AFTER_MS : 0, () => setPose('sleep'))
-    else if (mode === 'idle') after(0, () => (asleep ? wake(settle) : settle()))
+    else if (mode === 'idle') {
+      if (phase === 'done' && cheer && !cheered.current) {
+        cheered.current = true
+        after(0, () => celebrate(cheer))
+      } else if (phase === 'done' && !cheer && was === 'typing') after(0, () => setPose('sit')) // the cheer is on its way
+      else after(0, () => (asleep ? wake(settle) : settle()))
+    }
 
     return () => {
-      clearTimeout(timer)
-      if (walk && el) {
+      timers.forEach(clearTimeout)
+      const moving = moves.find((m) => m.playState === 'running' && (m.effect as KeyframeEffect | null)?.target === el)
+      if (moving && el) {
         // Stop where it is.
         x.current = new DOMMatrixReadOnly(getComputedStyle(el).transform).m41
-        walk.cancel()
         el.style.transform = `translateX(${x.current}px)`
       }
+      moves.forEach((m) => m.cancel())
     }
-  }, [mode])
+  }, [mode, phase, cheer])
 
   const pet = () => {
     setHearts((h) => h + 1)
@@ -220,17 +315,16 @@ export const Cat = memo(function Cat({ phase, paused }: { phase: Phase; paused: 
 
   const sprite = (
     <span ref={body} className="cat-body">
+      {pose === 'dash' && <Pixels rows={SPEED_LINES} className={facing > 0 ? 'cat-speed' : 'cat-speed back'} />}
       <CatSprite pose={pose} facing={facing} />
-      {hearts > 0 && (
-        <svg key={hearts} className="cat-heart" width={10} height={8} viewBox="0 0 5 4" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-          <path d={heartPath} />
-        </svg>
-      )}
+      {hearts > 0 && <Pixels key={hearts} rows={HEART} className="cat-heart" />}
+      {sparkles > 0 &&
+        SPARKLES.map(([left, top], i) => <Pixels key={`${sparkles}-${i}`} rows={SPARKLE} className="cat-sparkle" style={{ left, top, animationDelay: `${i * 60}ms` }} />)}
     </span>
   )
   return (
     <span className="cat-lane">
-      <span ref={walker} className="cat" data-pose={pose}>
+      <span ref={walker} className="cat" data-pose={pose} data-sparkles={sparkles > 0 || undefined}>
         {mode === 'typing' ? (
           <span aria-hidden="true">{sprite}</span>
         ) : (

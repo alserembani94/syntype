@@ -1,15 +1,15 @@
-import { Cat, CatSprite } from '@/components/Cat'
+import { Cat, CatSprite, type Cheer } from '@/components/Cat'
 import { POSES, type Pose } from '@/components/cat/sprite'
 import { Section, State, States } from '../Section'
 
 /** A status bar like the editor's, for the cat to live in. */
-function Bar({ phase, paused = false }: { phase: 'ready' | 'running'; paused?: boolean }) {
+function Bar({ phase, paused = false, cheer }: { phase: 'ready' | 'running' | 'done'; paused?: boolean; cheer?: Cheer }) {
   return (
     <section className="pane w-full">
       <div className="statusbar">
         <span>Ln 1, Col 1</span>
         <span>0 / 127 chars</span>
-        <Cat phase={phase} paused={paused} />
+        <Cat phase={phase} paused={paused} cheer={cheer} />
         <span>Spaces: 2</span>
         <span>UTF-8</span>
       </div>
@@ -44,6 +44,12 @@ export function Editor() {
         </State>
         <State label="Run paused (the player left): awake, waiting, a button">
           <Bar phase="running" paused />
+        </State>
+        <State label="Results, a personal best: hops and sparkles (once, when shown)">
+          <Bar phase="done" cheer="best" />
+        </State>
+        <State label="Results, faster than your usual: a dash across the bar (once, when shown)">
+          <Bar phase="done" cheer="fast" />
         </State>
       </States>
     </Section>

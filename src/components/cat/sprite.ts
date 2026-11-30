@@ -218,6 +218,8 @@ export const POSES = {
   sit: { frames: ['sit'], fps: 1 },
   blink: { frames: ['blink'], fps: 1 },
   walk: { frames: ['walk1', 'walk2', 'walk3', 'walk4'], fps: 8 },
+  /** The walk at full tilt: the "you're fast" sprint. */
+  dash: { frames: ['walk1', 'walk2', 'walk3', 'walk4'], fps: 16 },
   groom: { frames: ['groom1', 'groom2'], fps: 4 },
   stretch: { frames: ['stretch1', 'stretch2', 'stretch2', 'stretch2', 'stretch1'], fps: 4 },
   sleep: { frames: ['sleep'], fps: 1 },

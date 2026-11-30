@@ -297,9 +297,12 @@ console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${policyLis
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.
 const size = firstLoad(dist)
-const over = overBudget(size)
-if (over.length) {
+// A profiling build (PROFILE=1, npm run bench:renders) swaps in React's profiling build, about 5 KB
+// more; it's never deployed, so the budget, which is about what visitors load, doesn't apply to it.
+const profiling = !!process.env.PROFILE
+const over = profiling ? [] : overBudget(size)
+if (profiling) console.log(`first load (profiling build, not checked against the budget): ${size.js} KB JS, ${size.css} KB CSS (gzip)`)
+else if (over.length) {
   console.error(`\n${over.join('\n')}\n${OVER_BUDGET_HELP}\n`)
   process.exit(1)
-}
-console.log(`first load: ${size.js} of ${BUDGET.js} KB JS, ${size.css} of ${BUDGET.css} KB CSS (gzip)`)
+} else console.log(`first load: ${size.js} of ${BUDGET.js} KB JS, ${size.css} of ${BUDGET.css} KB CSS (gzip)`)

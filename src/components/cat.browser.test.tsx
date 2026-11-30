@@ -49,3 +49,34 @@ test('petting shows a heart and keeps focus where it was', async () => {
   expect(document.querySelector('.cat-heart')).not.toBeNull()
   expect(document.activeElement).toBe(before)
 })
+
+test('celebrates the results with hops, then sits', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="running" paused={false} />)
+  await mount(<Cat phase="done" paused={false} cheer="done" />)
+  await vi.waitFor(() => expect(pose()).toBe('wait'))
+  expect(document.querySelector('.cat-sparkle')).toBeNull()
+  await vi.waitFor(() => expect(pose()).toBe('sit'), { timeout: 3000 })
+})
+
+test('a personal best adds sparkles', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="done" paused={false} cheer="best" />)
+  await vi.waitFor(() => expect(document.querySelectorAll('.cat-sparkle').length).toBeGreaterThan(0), { timeout: 3000 })
+})
+
+test('beating your usual speed sends it dashing across the bar, then sparkles if it is also a best', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(
+    <section className="pane w-150">
+      <div className="statusbar">
+        <span>Ln 1, Col 1</span>
+        <Cat phase="done" paused={false} cheer="fastBest" />
+        <span>UTF-8</span>
+      </div>
+    </section>,
+  )
+  await vi.waitFor(() => expect(pose()).toBe('dash'))
+  expect(document.querySelector('.cat-speed')).not.toBeNull()
+  await vi.waitFor(() => expect(document.querySelectorAll('.cat-sparkle').length).toBeGreaterThan(0), { timeout: 4000 })
+})
