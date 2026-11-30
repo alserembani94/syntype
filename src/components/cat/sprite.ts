@@ -167,6 +167,48 @@ export const FRAMES = {
     '.ooffffffffffffo',
     '..oooooooooooooo',
   ],
+  wait: [
+    '........o.....o.',
+    '........oo...oo.',
+    '........ofooofo.',
+    '........ofefefo.',
+    '........offfffo.',
+    '.....oooofffffo.',
+    '....offffffffo..',
+    '....offffffffo..',
+    '.o..offffffffo..',
+    '.o..offffffffo..',
+    '..oooffoffoffo..',
+    '....oooooooooo..',
+  ],
+  swish1: [
+    '........o.....o.',
+    '........oo...oo.',
+    '........ofooofo.',
+    '........ofefefo.',
+    '........offfffo.',
+    '.....oooofffffo.',
+    'o...offffffffo..',
+    'o...offffffffo..',
+    '.o..offffffffo..',
+    '.o..offffffffo..',
+    '..oooffoffoffo..',
+    '....oooooooooo..',
+  ],
+  swish2: [
+    '........o.....o.',
+    '........oo...oo.',
+    '........ofooofo.',
+    '........ofefefo.',
+    '........offfffo.',
+    '.....oooofffffo.',
+    '...ooffffffffo..',
+    '..o.offffffffo..',
+    '..o.offffffffo..',
+    '.o..offffffffo..',
+    '..oooffoffoffo..',
+    '....oooooooooo..',
+  ],
 } satisfies Record<string, string[]>
 
 export type FrameName = keyof typeof FRAMES
@@ -179,6 +221,9 @@ export const POSES = {
   groom: { frames: ['groom1', 'groom2'], fps: 4 },
   stretch: { frames: ['stretch1', 'stretch2', 'stretch2', 'stretch2', 'stretch1'], fps: 4 },
   sleep: { frames: ['sleep'], fps: 1 },
+  /** Sitting up, looking toward the code: waiting for the player to come back. */
+  wait: { frames: ['wait'], fps: 1 },
+  swish: { frames: ['swish1', 'wait', 'swish2', 'wait', 'swish1', 'wait', 'swish2', 'wait'], fps: 6 },
 } satisfies Record<string, { frames: FrameName[]; fps: number }>
 
 export type Pose = keyof typeof POSES

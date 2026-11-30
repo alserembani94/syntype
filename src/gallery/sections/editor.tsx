@@ -3,13 +3,13 @@ import { POSES, type Pose } from '@/components/cat/sprite'
 import { Section, State, States } from '../Section'
 
 /** A status bar like the editor's, for the cat to live in. */
-function Bar({ phase }: { phase: 'ready' | 'running' }) {
+function Bar({ phase, paused = false }: { phase: 'ready' | 'running'; paused?: boolean }) {
   return (
     <section className="pane w-full">
       <div className="statusbar">
         <span>Ln 1, Col 1</span>
         <span>0 / 127 chars</span>
-        <Cat phase={phase} />
+        <Cat phase={phase} paused={paused} />
         <span>Spaces: 2</span>
         <span>UTF-8</span>
       </div>
@@ -22,7 +22,7 @@ export function Editor() {
     <Section
       id="cat"
       title="Status-bar cat"
-      note="An experiment: a small pixel cat in the status bar's free space (src/components/Cat.tsx). It sits, blinks, walks, grooms and stretches before and after a run, sleeps while you type, and before and after a run it's a button: petting shows a heart. Hover, focus (Tab) and press the cats below."
+      note="An experiment: a small pixel cat in the status bar's free space (src/components/Cat.tsx). It sits, blinks, walks, grooms and stretches before and after a run, sleeps while you type, wakes and waits if you leave mid-run, dozes if you leave otherwise, and before and after a run it's a button: petting shows a heart. Hover, focus (Tab) and press the cats below."
     >
       <States>
         <State label="Poses (each pose's first frame)">
@@ -41,6 +41,9 @@ export function Editor() {
         </State>
         <State label="While typing: asleep, not a button">
           <Bar phase="running" />
+        </State>
+        <State label="Run paused (the player left): awake, waiting, a button">
+          <Bar phase="running" paused />
         </State>
       </States>
     </Section>

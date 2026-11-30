@@ -1,0 +1,51 @@
+/**
+ * The status-bar cat follows the run and the player: asleep while typing,
+ * awake and waiting while a run is paused, dozing while the player is away
+ * before a run or on the results, and a button only when it isn't in the way.
+ */
+import { afterEach, expect, test, vi } from 'vitest'
+import { page } from 'vitest/browser'
+import { mount } from '@/test/mount'
+import { Cat } from './Cat'
+
+const pose = () => document.querySelector('.cat')?.getAttribute('data-pose')
+const pet = () => page.getByRole('button', { name: 'Pet the cat' })
+
+afterEach(() => vi.restoreAllMocks())
+
+test('sleeps while typing, not a button', async () => {
+  await mount(<Cat phase="running" paused={false} />)
+  expect(pose()).toBe('sleep')
+  expect(document.querySelector('button.cat-pet')).toBeNull()
+})
+
+test('wakes and waits while the run is paused, and sleeps again at once on return', async () => {
+  await mount(<Cat phase="running" paused={false} />)
+  await mount(<Cat phase="running" paused />)
+  await vi.waitFor(() => expect(pose()).toBe('wait'), { timeout: 3000 })
+  await expect.element(pet()).toBeVisible()
+  await mount(<Cat phase="running" paused={false} />)
+  expect(pose()).toBe('sleep')
+})
+
+test('dozes while the player is away before a run, and wakes when they return', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="ready" paused={false} />)
+  await vi.waitFor(() => expect(pose()).toBe('sit'))
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+  window.dispatchEvent(new Event('blur'))
+  await vi.waitFor(() => expect(pose()).toBe('sleep'), { timeout: 3000 })
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  window.dispatchEvent(new Event('focus'))
+  await vi.waitFor(() => expect(pose()).not.toBe('sleep'), { timeout: 1000 })
+  await vi.waitFor(() => expect(pose()).toBe('sit'), { timeout: 3000 })
+})
+
+test('petting shows a heart and keeps focus where it was', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="done" paused={false} />)
+  const before = document.activeElement
+  await pet().click()
+  expect(document.querySelector('.cat-heart')).not.toBeNull()
+  expect(document.activeElement).toBe(before)
+})

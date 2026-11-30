@@ -114,9 +114,9 @@ Shared by My runs and the leaderboards: `ViewTitle` and `ViewHead` (title or cru
 ## The status-bar cat (experiment, `Cat.tsx`)
 
 A small pixel cat in the status bar's free stretch (its "lane"), so it never covers code and is there on the results too. Its frames are text grids in `components/cat/sprite.ts` (16 × 12 cells at 2 px, original art), drawn as SVG paths in three roles: outline `--muted-foreground`, fill `--card`, eyes `--primary` (its pairs are in `src/themes/pairs.ts`). Styles live in `editor.css` with the status bar.
-- Calm by design: it takes only the run's phase, so it never renders per key; it sleeps, still, while you type, and never reacts to keys, mistakes or speed.
+- Calm by design: it takes only the run's phase and whether it's paused, so it never renders per key; it sleeps, still, while you type, and never reacts to keys, mistakes or speed. If you leave mid-run (Paused) it wakes and waits, watching the code; if you leave before a run or on the results (window or tab, not editor focus) it dozes after 1.5 s, and stretches awake when you're back.
 - Motion: keyframes step its frames and the Web Animations API walks it, never CSS transitions; every bout stops within 5 s, and the theme dialog's Cat switch turns it off (WCAG 2.2.2). Reduced motion: poses only.
-- Before and after a run it's a button ("Pet the cat"; hover, focus ring, press, a heart). A pointer press doesn't move focus, so petting never takes keys from the editor; during a run it's decoration only.
+- Before and after a run, and while paused, it's a button ("Pet the cat"; hover, focus ring, press, a heart). A pointer press doesn't move focus, so petting never takes keys from the editor; while typing it's decoration only.
 ✓ The typing screen. ✗ Replays, My runs and the leaderboards.
 
 ## Pages without the app

@@ -637,7 +637,7 @@ export default function App() {
                 </span>
                 {cat && (
                   <Suspense fallback={<span className="cat-lane" />}>
-                    <Cat phase={phase} />
+                    <Cat phase={phase} paused={overlay === 'paused'} />
                   </Suspense>
                 )}
                 {/* Personal best is a score too, so it waits for the results screen. */}
