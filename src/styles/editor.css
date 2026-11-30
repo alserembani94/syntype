@@ -69,6 +69,28 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
 .statusbar .service.starting { color: var(--primary); }
 .statusbar .service.failed { color: var(--destructive); }
 
+/*
+ * The status-bar cat (src/components/Cat.tsx): it lives in the bar's free stretch (its lane)
+ * and never covers code. Frames step with keyframes, never transitions (see Performance in
+ * CLAUDE.md); the walk is a Web Animation on .cat. Colours are roles, so it follows every theme.
+ */
+.cat-lane { position: relative; flex: 1 1 0; min-width: 32px; height: 1lh; }
+.cat { position: absolute; left: 0; bottom: -4px; }
+.cat-pet { display: block; border-radius: 4px; cursor: pointer; }
+.cat-pet:hover .cat-f { fill: var(--accent); }
+.cat-pet:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.cat-pet:active .cat-body { translate: 0 1px; }
+.cat-body { position: relative; display: block; }
+.cat-frame { display: block; overflow: hidden; }
+.cat-sheet { display: block; }
+.cat-o { fill: var(--muted-foreground); }
+.cat-f { fill: var(--card); }
+.cat-e { fill: var(--primary); }
+.cat-heart { position: absolute; left: 22px; top: -8px; fill: var(--primary); animation: cat-heart .9s ease-out forwards; }
+@keyframes cat-frames { to { transform: translateX(-100%); } }
+@keyframes cat-heart { from { translate: 0 2px; opacity: 1; } to { translate: 0 -8px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cat-sheet, .cat-heart { animation: none !important; } }
+
 /* Shown over the code when keys can't reach the game (CodeView's overlay button). */
 .editor.unfocused .scroller { filter: blur(5px); opacity: .55; }
 

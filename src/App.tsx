@@ -33,6 +33,9 @@ const LanguagePicker = lazy(() => loadLanguagePicker().then((m) => ({ default: m
 const ThemePicker = lazy(() => loadThemePicker().then((m) => ({ default: m.ThemePicker })))
 const AboutDialog = lazy(() => import('./components/AboutDialog').then((m) => ({ default: m.AboutDialog })))
 const RunsView = lazy(() => import('./components/RunsView').then((m) => ({ default: m.RunsView })))
+// The status-bar cat (an experiment): fetched once the page is idle, like the pickers.
+const loadCat = () => import('./components/Cat')
+const Cat = lazy(() => loadCat().then((m) => ({ default: m.Cat })))
 const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })))
 import { applyTheme, getTheme, loadTheme, saveTheme } from './themes'
 import { isLeaderboardPath, isRunsPath, languageFromPath, languagePage, leaderboardPage, RUNS_PAGE } from './seo/site'
@@ -97,6 +100,12 @@ export default function App() {
   const changeSmoothCaret = (on: boolean) => {
     setSmoothCaret(on)
     save('smoothCaret', on)
+  }
+  // The status-bar cat (on by default; switched in the theme dialog).
+  const [cat, setCat] = useState(() => load('cat', true))
+  const changeCat = (on: boolean) => {
+    setCat(on)
+    save('cat', on)
   }
   const [autoIndent, setAutoIndent] = useState(() => load('autoIndent', true))
   const [autoClose, setAutoClose] = useState(() => load('autoClose', true))
@@ -336,6 +345,7 @@ export default function App() {
     idle(() => {
       void loadLanguagePicker()
       void loadThemePicker()
+      void loadCat()
     })
   }, [])
   const closeAbout = () => {
@@ -528,6 +538,8 @@ export default function App() {
             onClose={closeTheme}
             smoothCaret={smoothCaret}
             onSmoothCaret={changeSmoothCaret}
+            cat={cat}
+            onCat={changeCat}
           />
         </Suspense>
       )}
@@ -623,6 +635,11 @@ export default function App() {
                 <span>
                   {run.pos} / {run.chars.length} chars
                 </span>
+                {cat && (
+                  <Suspense fallback={<span className="cat-lane" />}>
+                    <Cat phase={phase} />
+                  </Suspense>
+                )}
                 {/* Personal best is a score too, so it waits for the results screen. */}
                 <span className="push">
                   {phase === 'done' &&

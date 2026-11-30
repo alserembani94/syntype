@@ -12,10 +12,11 @@ import { CONTENTS } from './contents'
 import { Actions } from './sections/actions'
 import { Composites } from './sections/composites'
 import { Display, Navigation } from './sections/display'
+import { Editor } from './sections/editor'
 import { Forms } from './sections/forms'
 import { Overlays } from './sections/overlays'
 
-const GROUPS: Record<string, () => React.ReactNode> = { Actions, Forms, Overlays, Navigation, Display, Composites }
+const GROUPS: Record<string, () => React.ReactNode> = { Actions, Forms, Overlays, Navigation, Display, Composites, Editor }
 
 function ThemeSwitcher() {
   const [current, setCurrent] = useState(loadTheme)

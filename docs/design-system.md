@@ -111,6 +111,14 @@ States: open, with its focus inside; closing returns focus.
 
 Shared by My runs and the leaderboards: `ViewTitle` and `ViewHead` (title or crumbs, with the view's main action on the right), `LanguageButton` (opens the picker, as in the settings row), `Stat` (a summary number in a card), `Mark` (a badge beside a value), `Muted`, `Note` (empty or failed, as `Empty`) and `TableSkeleton`.
 
+## The status-bar cat (experiment, `Cat.tsx`)
+
+A small pixel cat in the status bar's free stretch (its "lane"), so it never covers code and is there on the results too. Its frames are text grids in `components/cat/sprite.ts` (16 × 12 cells at 2 px, original art), drawn as SVG paths in three roles: outline `--muted-foreground`, fill `--card`, eyes `--primary` (its pairs are in `src/themes/pairs.ts`). Styles live in `editor.css` with the status bar.
+- Calm by design: it takes only the run's phase, so it never renders per key; it sleeps, still, while you type, and never reacts to keys, mistakes or speed.
+- Motion: keyframes step its frames and the Web Animations API walks it, never CSS transitions; every bout stops within 5 s, and the theme dialog's Cat switch turns it off (WCAG 2.2.2). Reduced motion: poses only.
+- Before and after a run it's a button ("Pet the cat"; hover, focus ring, press, a heart). A pointer press doesn't move focus, so petting never takes keys from the editor; during a run it's decoration only.
+✓ The typing screen. ✗ Replays, My runs and the leaderboards.
+
 ## Pages without the app
 
 The privacy and fair-play pages and each page's About section are written by `scripts/build-pages.mjs` with utility classes in the HTML; `app.css` scans that script. About is hidden once the app runs (`in-[.app-ready]:not-[.open]:hidden`) and opens as a dialog (`AboutDialog` moves the same element into a modal and adds `.open`).
