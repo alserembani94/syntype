@@ -41,13 +41,59 @@ test('dozes while the player is away before a run, and wakes when they return', 
   await vi.waitFor(() => expect(pose()).toBe('sit'), { timeout: 3000 })
 })
 
-test('petting shows a heart and keeps focus where it was', async () => {
+const reaction = () => document.querySelector('.cat')?.getAttribute('data-pet')
+const CALM = ['heart', 'purr', 'slowBlink', 'knead']
+
+test('petting keeps focus where it was, and each pet picks a calm reaction, never the same twice running', async () => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
-  await mount(<Cat phase="done" paused={false} />)
+  await mount(<Cat phase="ready" paused={false} />)
   const before = document.activeElement
+  const seen: string[] = []
+  for (let i = 0; i < 4; i++) {
+    await pet().click()
+    expect(document.activeElement).toBe(before)
+    const kind = reaction()!
+    expect(CALM).toContain(kind)
+    seen.push(kind)
+    await vi.waitFor(() => expect(reaction()).toBeNull(), { timeout: 2500 })
+  }
+  for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1])
+})
+
+test('a heart floats up when the reaction is a heart', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  await mount(<Cat phase="ready" paused={false} />)
   await pet().click()
+  expect(reaction()).toBe('heart')
   expect(document.querySelector('.cat-heart')).not.toBeNull()
-  expect(document.activeElement).toBe(before)
+})
+
+test('pets in quick succession restart the reaction rather than stacking', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="ready" paused={false} />)
+  await pet().click()
+  const first = reaction()
+  await pet().click()
+  await pet().click()
+  expect(reaction()).toBe(first)
+  expect(document.querySelectorAll('.cat-heart').length).toBeLessThanOrEqual(1)
+  expect(document.querySelectorAll('.cat-purr').length).toBeLessThanOrEqual(2)
+})
+
+test('its mood picks the reaction: a head bump while waiting, a happy hop after a best, a sleepy peek while dozing', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  await mount(<Cat phase="running" paused />)
+  await pet().click()
+  expect(reaction()).toBe('bump')
+  await mount(<Cat phase="done" paused={false} cheer="best" />)
+  await pet().click()
+  expect(reaction()).toBe('happy')
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+  window.dispatchEvent(new Event('blur'))
+  await vi.waitFor(() => expect(pose()).toBe('sleep'), { timeout: 4000 })
+  await pet().click()
+  expect(reaction()).toBe('sleepy')
 })
 
 test('celebrates the results with hops, then sits', async () => {

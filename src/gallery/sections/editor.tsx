@@ -22,7 +22,7 @@ export function Editor() {
     <Section
       id="cat"
       title="Status-bar cat"
-      note="An experiment: a small pixel cat in the status bar's free space (src/components/Cat.tsx). It sits, blinks, walks, grooms and stretches before and after a run, sleeps while you type, wakes and waits if you leave mid-run, dozes if you leave otherwise, and before and after a run it's a button: petting shows a heart. Hover, focus (Tab) and press the cats below."
+      note="An experiment: a small pixel cat in the status bar's free space (src/components/Cat.tsx). It sits, blinks, walks, grooms and stretches before and after a run, sleeps while you type, wakes and waits if you leave mid-run, dozes if you leave otherwise, and before and after a run it's a button: petting picks a calm reaction (heart, purr, slow blink, kneading), or one from its mood. Hover, focus (Tab) and press the cats below."
     >
       <States>
         <State label="Poses (each pose's first frame)">

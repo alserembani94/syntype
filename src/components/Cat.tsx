@@ -38,7 +38,6 @@ const BLINK_MS = 180
 const GROOM_MS = 2500
 const STRETCH_MS = (POSES.stretch.frames.length / POSES.stretch.fps) * 1000
 const SWISH_MS = (POSES.swish.frames.length / POSES.swish.fps) * 1000
-const PET_MS = 900
 const HOPS_MS = 700
 const SPARKLE_MS = 1100
 const DASH_MS = 1300
@@ -50,6 +49,7 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 /** A small pixel grid as one SVG path. */
 const gridPath = (rows: string[]) => rows.flatMap((row, y) => [...row].map((c, x) => (c === 'o' ? `M${x} ${y}h1v1h-1z` : ''))).join('')
 const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
+const PURR = ['.oo..', 'o..oo']
 const SPARKLE = ['.o.', 'ooo', '.o.']
 const SPEED_LINES = ['oooo....', '..oooooo', '........', '.ooooo..']
 /** Where the sparkles burst, around the cat (px from its top left). */
@@ -99,6 +99,26 @@ function Pixels({ rows, className, style }: { rows: string[]; className: string;
   )
 }
 
+/**
+ * What petting does: a pose for a moment, a small motion of the body, and what floats up.
+ * Before and after a run it's one of the calm four at random (never the same twice running);
+ * the cat's mood picks instead when it's dozing (a sleepy peek), waiting while the run is
+ * paused (a head bump) or on the results of a personal best (a happy hop, once).
+ */
+type Pet = 'heart' | 'purr' | 'slowBlink' | 'knead' | 'sleepy' | 'bump' | 'happy'
+const hop = (px: number): Keyframe[] => [{ translate: '0 0' }, { translate: `0 -${px}px` }, { translate: '0 0' }]
+const PETS: Record<Pet, { pose: Pose; ms: number; float?: 'heart' | 'purr'; move?: Keyframe[]; moveMs?: number }> = {
+  heart: { pose: 'sit', ms: 900, float: 'heart', move: hop(5), moveMs: 360 },
+  happy: { pose: 'wait', ms: 900, float: 'heart', move: hop(10), moveMs: 480 },
+  purr: { pose: 'purr', ms: 1200, float: 'purr', move: [0, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0].map((px) => ({ translate: `${px}px 0` })), moveMs: 1000 },
+  slowBlink: { pose: 'slowBlink', ms: 1250 },
+  knead: { pose: 'knead', ms: 1500 },
+  sleepy: { pose: 'sleepy', ms: 1350 },
+  bump: { pose: 'bump', ms: 900, move: [{ translate: '0 0' }, { translate: '2px 0' }, { translate: '0 0' }], moveMs: 600 },
+}
+const CALM: Pet[] = ['heart', 'purr', 'slowBlink', 'knead']
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
+
 /** Whether the player is away from the page: another window or tab. */
 function subscribeAway(onChange: () => void) {
   window.addEventListener('focus', onChange)
@@ -127,9 +147,9 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
   const away = useSyncExternalStore(subscribeAway, isAway, () => false)
   const mode: Mode = phase === 'running' ? (paused ? 'waiting' : 'typing') : away ? 'dozing' : 'idle'
   const [idlePose, setPose] = useState<Pose>('sit')
-  const pose: Pose = mode === 'typing' ? 'sleep' : idlePose
+  const [petting, setPetting] = useState<{ kind: Pet; n: number } | null>(null)
+  const pose: Pose = mode === 'typing' ? 'sleep' : petting ? PETS[petting.kind].pose : idlePose
   const [facing, setFacing] = useState<1 | -1>(1)
-  const [hearts, setHearts] = useState(0)
   const [sparkles, setSparkles] = useState(0)
   const walker = useRef<HTMLSpanElement>(null)
   const body = useRef<HTMLSpanElement>(null)
@@ -139,6 +159,12 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
   const modeNow = useRef(mode)
   /** The results this cat has already celebrated. */
   const cheered = useRef(false)
+  /** Petting: the last reaction, whether one is showing, its timer, and whether this result's happy hop is used. */
+  const lastPet = useRef<Pet | null>(null)
+  const pettingNow = useRef(false)
+  const petTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const happyUsed = useRef(false)
+  useEffect(() => () => clearTimeout(petTimer.current), [])
   useEffect(() => {
     modeNow.current = mode
   })
@@ -200,6 +226,7 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
       }
     }
     const stroll = () => {
+      if (pettingNow.current) return settle()
       const room = (el?.parentElement?.clientWidth ?? 0) - WIDTH
       const from = Math.min(x.current, Math.max(0, room))
       const reach = (SPEED * MAX_BOUT_MS) / 1000
@@ -277,6 +304,7 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
     }
     const asleep = was === 'typing' || was === 'dozing'
     if (phase !== 'done') cheered.current = false
+    if (phase !== 'done') happyUsed.current = false
 
     // Typing: asleep (drawn from the mode, above) with nothing scheduled.
     if (mode === 'waiting') after(0, () => (asleep ? wake(watch) : watch()))
@@ -303,28 +331,52 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
   }, [mode, phase, cheer])
 
   const pet = () => {
-    setHearts((h) => h + 1)
-    if (!reducedMotion()) body.current?.animate?.([{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 0' }], { duration: 360, easing: 'ease-out' })
+    const best = phase === 'done' && (cheer === 'best' || cheer === 'fastBest')
+    // A pet during a reaction restarts it rather than stacking another.
+    const kind: Pet = petting
+      ? petting.kind
+      : mode === 'dozing' || idlePose === 'sleep'
+        ? 'sleepy'
+        : mode === 'waiting'
+          ? 'bump'
+          : best && !happyUsed.current
+            ? 'happy'
+            : pick(CALM.filter((k) => k !== lastPet.current))
+    if (kind === 'happy') happyUsed.current = true
+    if (CALM.includes(kind)) lastPet.current = kind
+    const { ms, move, moveMs } = PETS[kind]
+    // The cat's own walk waits while it's petted.
+    walker.current?.getAnimations?.().forEach((a) => a.pause())
+    body.current?.getAnimations?.().forEach((a) => a.cancel())
+    if (move && !reducedMotion()) body.current?.animate?.(move, { duration: moveMs, easing: 'ease-out' })
+    pettingNow.current = true
+    setPetting((p) => ({ kind, n: (p?.n ?? 0) + 1 }))
+    clearTimeout(petTimer.current)
+    petTimer.current = setTimeout(() => {
+      pettingNow.current = false
+      setPetting(null)
+      walker.current?.getAnimations?.().forEach((a) => a.play())
+    }, ms)
   }
-  // The heart fades by itself (editor.css); with reduced motion it simply goes after a moment.
-  useEffect(() => {
-    if (!hearts) return
-    const t = setTimeout(() => setHearts(0), PET_MS)
-    return () => clearTimeout(t)
-  }, [hearts])
 
   const sprite = (
     <span ref={body} className="cat-body">
       {pose === 'dash' && <Pixels rows={SPEED_LINES} className={facing > 0 ? 'cat-speed' : 'cat-speed back'} />}
       <CatSprite pose={pose} facing={facing} />
-      {hearts > 0 && <Pixels key={hearts} rows={HEART} className="cat-heart" />}
+      {petting && PETS[petting.kind].float === 'heart' && <Pixels key={petting.n} rows={HEART} className="cat-heart" />}
+      {petting && PETS[petting.kind].float === 'purr' && (
+        <span key={petting.n}>
+          <Pixels rows={PURR} className="cat-purr" />
+          <Pixels rows={PURR} className="cat-purr later" />
+        </span>
+      )}
       {sparkles > 0 &&
         SPARKLES.map(([left, top], i) => <Pixels key={`${sparkles}-${i}`} rows={SPARKLE} className="cat-sparkle" style={{ left, top, animationDelay: `${i * 60}ms` }} />)}
     </span>
   )
   return (
     <span className="cat-lane">
-      <span ref={walker} className="cat" data-pose={pose} data-sparkles={sparkles > 0 || undefined}>
+      <span ref={walker} className="cat" data-pose={pose} data-pet={petting?.kind} data-sparkles={sparkles > 0 || undefined}>
         {mode === 'typing' ? (
           <span aria-hidden="true">{sprite}</span>
         ) : (
