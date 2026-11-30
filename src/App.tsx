@@ -367,7 +367,8 @@ export default function App() {
     idle(() => {
       void loadLanguagePicker()
       void loadThemePicker()
-      void loadCat()
+      // The cat only when it's switched on; switching it on later fetches it then.
+      if (load('cat', true)) void loadCat()
     })
   }, [])
   const closeAbout = () => {
