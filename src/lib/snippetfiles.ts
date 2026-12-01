@@ -42,7 +42,7 @@ export interface SnippetIndexEntry {
   length: SnippetLength
 }
 
-function compactPairs(p: Pairs): CompactPairs {
+export function compactPairs(p: Pairs): CompactPairs {
   const close: [number, number][] = []
   const allowed: number[] = []
   p.closeOf.forEach((c, i) => c >= 0 && close.push([i, c]))
