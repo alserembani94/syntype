@@ -28,6 +28,8 @@ const ALLOWED = [
   'src/lib/snippetfiles.ts',
   'src/lib/stats.ts',
   'src/lib/suggest.ts',
+  // Settings defaults (settingsOf, word characters) the server replays with; types and defaults only, no language's data.
+  'src/languages/types.ts',
   'src/lib/tokenize.ts',
   'src/lib/typing.ts',
 ]
@@ -84,7 +86,8 @@ describe('the Worker’s imports', () => {
   it('bundle only the allowed modules from src/', () => {
     const fromSrc = files.filter((f) => f.startsWith('src/'))
     expect(fromSrc.filter((f) => !ALLOWED.includes(f)), 'modules from src/ the Worker should not bundle').toEqual([])
-    expect(fromSrc.some((f) => f.startsWith('src/languages/'))).toBe(false)
+    // No language's own folder: its rules and snippets reach the server only through the data files.
+    expect(fromSrc.filter((f) => /^src\/languages\/[^/]+\//.test(f))).toEqual([])
   })
 
   it('bundle only the allowed packages', () => {
