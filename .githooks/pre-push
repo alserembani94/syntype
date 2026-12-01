@@ -36,5 +36,26 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-echo "pre-push: this push updates main, so npm run verify runs first." >&2
-exec npm run verify
+# verify's output goes to the terminal and to a log, so a failure (a flaky test above all) can
+# be read afterwards: .visual/pre-push/<UTC time>-<pid>.log. .visual is git-ignored, so a log
+# never dirties the tree for the next push. Only the newest 10 logs are kept.
+log_dir="$(git rev-parse --show-toplevel)/.visual/pre-push"
+mkdir -p "$log_dir"
+log="$log_dir/$(date -u +%Y-%m-%dT%H-%M-%SZ)-$$.log"
+echo "pre-push: this push updates main, so npm run verify runs first (its output is kept in $log)." >&2
+
+# sh has no pipefail, and the pipe's status is tee's: verify's own status goes through a file.
+{
+  npm run verify 2>&1
+  echo $? >"$log.status"
+} | tee "$log"
+status=$(cat "$log.status" 2>/dev/null)
+rm -f "$log.status"
+
+# The names sort by time, so the newest 10 are the first 10 in reverse order.
+ls -1 "$log_dir" | grep '\.log$' | sort -r | tail -n +11 | while IFS= read -r old; do rm -f "$log_dir/$old"; done
+
+if [ "$status" != 0 ]; then
+  echo "pre-push: npm run verify failed, so nothing was pushed. Its output is in $log" >&2
+  exit 1
+fi
