@@ -84,6 +84,10 @@ describe('boards', () => {
       // With the engine version it was typed with, and the rules kept with the snippet version.
       expect(replay.body.engine).toBe(ENGINE_VERSION)
       expect(replay.body.snippet.rules).toMatchObject({ wordChar: '\\w', pairs: { close: expect.any(Array) } })
+      // A log kept before logs had rules of their own replays with the first rules kept with its snippet version.
+      await env.db.prepare("UPDATE snippet_versions SET word_char = 'kept-first' WHERE fingerprint = ?").bind(fp).run()
+      await env.db.prepare('UPDATE logs SET rules = NULL WHERE run_id = ?').bind(fastRun.body.runId).run()
+      expect((await get<Replay>(`/api/replays/${fastRun.body.runId}`)).body.snippet.rules).toMatchObject({ wordChar: 'kept-first' })
       expect(replay.body.log.length).toBeGreaterThan(10)
       expect((await get(`/api/replays/${shyRun.body.runId}`)).status).toBe(404)
       clearAccessKeys()

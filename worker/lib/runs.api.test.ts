@@ -69,11 +69,19 @@ describe('submitting runs', () => {
     const p = await named('versioned')
     const run = await submit(p.session, honestRun(1.4, 71))
     expect(run.body).toMatchObject({ accepted: true, best: true })
-    expect(await db.prepare('SELECT engine FROM logs WHERE run_id = ?').bind(run.body.runId).first()).toEqual({ engine: ENGINE_VERSION })
-    const version = await db.prepare('SELECT pairs, word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first<{ pairs: string; word_char: string }>()
+    const kept = await db.prepare('SELECT engine, rules FROM logs WHERE run_id = ?').bind(run.body.runId).first<{ engine: number; rules: string }>()
     const file = env.snippetData.get(fp)!
+    expect(kept!.engine).toBe(ENGINE_VERSION)
+    expect(JSON.parse(kept!.rules)).toEqual({ pairs: file.pairs, wordChar: file.wordChar })
+    const version = await db.prepare('SELECT pairs, word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first<{ pairs: string; word_char: string }>()
     expect(JSON.parse(version!.pairs)).toEqual(file.pairs)
     expect(version!.word_char).toBe(file.wordChar)
+    // The version's rules are the first ones seen, never overwritten by a later submission.
+    await db.prepare("UPDATE snippet_versions SET word_char = 'first' WHERE fingerprint = ?").bind(fp).run()
+    const later = await submit((await named('versioned-later')).session, honestRun(1.35, 74))
+    expect(later.body.accepted).toBe(true)
+    expect(await db.prepare('SELECT word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first()).toEqual({ word_char: 'first' })
+    await db.prepare('UPDATE snippet_versions SET word_char = ? WHERE fingerprint = ?').bind(file.wordChar, fp).run()
 
     // A page from before engine versions sends none: its run is version 1 (honest runs never word-delete, so both replay alike).
     const q = await named('unversioned')

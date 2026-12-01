@@ -135,7 +135,7 @@ export async function myPlace(db: Db, playerId: string, fingerprint: string, aid
 export async function runForReplay(db: Db, runId: string, opts: { admin: boolean }): Promise<(Omit<BoardReplay, 'log'> & { log: ArrayBuffer }) | null> {
   const row = await db
     .prepare(
-      `SELECT l.log, l.engine, b.player_id, p.name, b.wpm, b.accuracy, b.run_aids, b.finished_at, b.fingerprint, v.language, v.name AS snippet, v.length, v.code, v.pairs, v.word_char
+      `SELECT l.log, l.engine, l.rules, b.player_id, p.name, b.wpm, b.accuracy, b.run_aids, b.finished_at, b.fingerprint, v.language, v.name AS snippet, v.length, v.code, v.pairs, v.word_char
        FROM logs l
        -- By the primary key: a kept log always belongs to its player's overall ('any') best on that snippet.
        JOIN bests b ON b.player_id = l.player_id AND b.fingerprint = l.fingerprint AND b.aids = 'any' AND b.run_id = l.run_id
@@ -148,6 +148,7 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
     .first<{
       log: ArrayBuffer
       engine: number
+      rules: string | null
       player_id: string
       name: string
       wpm: number
@@ -176,7 +177,12 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
       name: row.snippet,
       length: row.length,
       code: row.code,
-      rules: row.pairs !== null && row.word_char !== null ? { pairs: JSON.parse(row.pairs) as CompactPairs, wordChar: row.word_char } : null,
+      // The log's own rules; for a log kept before it had them, the first ones kept with its snippet version.
+      rules: row.rules !== null
+        ? (JSON.parse(row.rules) as { pairs: CompactPairs; wordChar: string })
+        : row.pairs !== null && row.word_char !== null
+          ? { pairs: JSON.parse(row.pairs) as CompactPairs, wordChar: row.word_char }
+          : null,
     },
     engine: row.engine,
     log: row.log,

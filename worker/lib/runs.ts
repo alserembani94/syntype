@@ -22,7 +22,7 @@ import { flagIfUnusual } from './flags'
 import { myPlace } from './boards'
 import { ORDER, VISIBLE } from './sql'
 import { SNIPPET_DATA_PATH, type SnippetFile } from '../../src/lib/snippetfiles'
-import { isEngineVersion, LEGACY_ENGINE, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { ENGINE_VERSION, isEngineVersion, LEGACY_ENGINE, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import type { SubmitBody, SubmittedRun } from '../../src/lib/apiTypes'
 import { aidsKey } from '../../src/lib/aids'
 
@@ -159,7 +159,10 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
   if (!claim || typeof claim !== 'object') return bad('Send the result.')
   // The engine version the run was typed with; pages from before versions were sent typed with version 1.
   const engine = b.engine === undefined ? LEGACY_ENGINE : b.engine
-  if (!isEngineVersion(engine)) return bad('This version of the game is newer than the server. Reload the page.')
+  if (!isEngineVersion(engine)) {
+    const newer = typeof engine === 'number' && Number.isInteger(engine) && engine > ENGINE_VERSION
+    return bad(newer ? 'This version of the game is newer than the server. Reload the page.' : 'Send a valid engine version.')
+  }
 
   // The token: genuine, this player's, unused, and recent.
   const t = now.getTime()
@@ -199,14 +202,13 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
     results = (await db.batch([
       // Marks the token used; a second submission of it fails here, in the same transaction.
       db.prepare('INSERT INTO used_run_tokens (id, used_at) VALUES (?, ?)').bind(token.id, at),
-      // The version, with the rules its runs replay with (migration 0007). The rules follow the snippet
-      // files while the version is current, so an archived board keeps the last ones it was played
-      // with; a row from before 0007 gets them here. Unchanged rules write nothing.
+      // The version, with the first rules seen for it (migration 0007): the fallback for logs kept
+      // before logs had rules of their own. A row from before 0007 gets them here, once; never overwritten.
       db
         .prepare(
           `INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at, pairs, word_char) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (fingerprint) DO UPDATE SET pairs = excluded.pairs, word_char = excluded.word_char
-           WHERE snippet_versions.pairs IS NOT excluded.pairs OR snippet_versions.word_char IS NOT excluded.word_char`,
+           WHERE snippet_versions.pairs IS NULL`,
         )
         .bind(snippet.fingerprint, snippet.language, snippet.name, snippet.length, snippet.code, at, JSON.stringify(snippet.pairs), snippet.wordChar),
       upsert(key),
@@ -229,8 +231,9 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
     if (rank <= LOGS_KEPT && visible) {
       writes.push(
         db
-          .prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, engine, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(runId, player.id, snippet.fingerprint, await packLog(b.log as LogEntry[]), engine, at),
+          // With the engine version and the rules it was checked against, so its replay uses exactly those.
+          .prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, engine, rules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(runId, player.id, snippet.fingerprint, await packLog(b.log as LogEntry[]), engine, JSON.stringify({ pairs: snippet.pairs, wordChar: snippet.wordChar }), at),
         // The run pushed out of the top 20 loses its log.
         db
           .prepare(

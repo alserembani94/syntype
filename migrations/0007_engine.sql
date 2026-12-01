@@ -6,9 +6,14 @@
 -- Every log kept before this was typed with version 1.
 ALTER TABLE logs ADD COLUMN engine INTEGER NOT NULL DEFAULT 1 CHECK (engine >= 1);
 
--- The rules a version's runs replay with, kept with it so an archived board's replays
--- don't use today's language rules: its auto-close pairs (the snippet file's compact
--- pairs, as JSON) and its language's word characters (a RegExp source). Null for versions
--- not submitted to since this migration; their replays use the language's rules as they are.
+-- The rules each kept log replays with, the ones its run was checked against, as JSON:
+-- the snippet's auto-close pairs (the snippet file's compact pairs) and its language's word
+-- characters (a RegExp source). Kept with the log, since a language's rules can change while
+-- a snippet's text, and so its board, stays the same. Null for logs kept before this.
+ALTER TABLE logs ADD COLUMN rules TEXT;
+
+-- The first rules seen for each snippet version after this migration, never overwritten: what
+-- a log without its own rules (kept before this migration) replays with. Null for versions not
+-- submitted to since; their old logs replay with the language's rules as they are.
 ALTER TABLE snippet_versions ADD COLUMN pairs TEXT;
 ALTER TABLE snippet_versions ADD COLUMN word_char TEXT;
