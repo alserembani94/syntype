@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Other scripts: `npm test` (unit and playthrough tests, Vitest), `npm run build`, `npm run lint`.
+Other scripts: `npm test` (unit and playthrough tests, Vitest), `npm run build`, `npm run lint`, `npm run format`.
 
 `npm run build:page` builds `dist-page/index.html`: the whole app as one self-contained page, for hosts that serve a single HTML file (such as a claude.ai artifact). It runs its own build with every on-demand view inlined into one script. The TypeScript worker is embedded in the page gzipped (about 1.4 MB instead of 4 MB), decompressed and started from a `blob:` URL as a classic worker when the player first types, so it runs even where the page has no address of its own or sits in a sandboxed frame. The regular `npm run build` keeps the worker as a separate file.
 

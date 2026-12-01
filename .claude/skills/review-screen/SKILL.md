@@ -47,9 +47,9 @@ Run each, on the screens from step 1 (`--states a,b`; add `--themes light,dark,o
 
 1. `npm test` (includes the design tests: no one-off font sizes, no stray stylesheets, the palette, gallery coverage, the gallery's axe).
 2. `npm run check:controls` (every screen by real keyboard and pointer).
-3. `npm run check:a11y -- --states <ids>` (axe; WCAG A/AA fail, contrast failures already listed as known don't).
+3. `npm run check:a11y -- --states <ids>` (the accessibility part of `check:pages`, run alone for a few states) (axe; WCAG A/AA fail, contrast failures already listed as known don't).
 4. `npm run check:visual -- --compare <base> --states <ids>`, then look at every changed image: is the content the same, and is each visual change one the diff meant?
-5. **Typing screen touched:** the render test in `verify` keeps the header and settings row from rendering while typing; run `npm run bench:restyle -- --label after`, compared with the same on `<base>` (elements restyled per key must not rise).
+5. **Typing screen touched:** the render test in `verify` keeps the header and settings row from rendering while typing; run `npm run measure:restyle -- --label after`, compared with the same on `<base>` (elements restyled per key must not rise).
 
 Checks are done when each has run on every mapped screen and its output is read.
 

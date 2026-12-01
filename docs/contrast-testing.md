@@ -39,7 +39,7 @@ Pro's own colours, and three of them fall short:
 | Error text in dialogs | 4.38:1 | `#e06c75` on `#282c34` |
 | A mistake on its tint (and red buttons) | 3.97:1 | `#e06c75` on `#3f2e36` |
 
-`check:a11y` exempts colour contrast in One Dark Pro with that reason
+`check:pages`' accessibility pass exempts colour contrast in One Dark Pro with that reason
 (`AXE_EXEMPTIONS` in `src/test/axeExemptions.ts`, the list it shares with the
 browser tests, which record those failures instead); every other theme must be
 clean. It checks Syntype Light and Dark by default; run it with
@@ -48,7 +48,7 @@ T3's known list keeps One Dark Pro's mistake tint and Green Phosphor's chart
 colours (closer than 12 ΔE, a distinctness floor rather than WCAG).
 
 The round's record, before and after for every theme, is the contrast report
-(`npm run report:contrast` rebuilds it).
+(`npm run measure:contrast` rebuilds it).
 
 ## Two measurements, because neither is enough alone
 
@@ -66,7 +66,7 @@ The round's record, before and after for every theme, is the contrast report
    including anything a role pair forgot. Elements axe couldn't measure are
    counted with axe's reason.
 
-`npm run report:contrast` runs both, plus the colour vision study, and
+`npm run measure:contrast` runs both, plus the colour vision study, and
 writes `.visual/contrast/roles.json`, `pages.json` and `cvd.json`, then the
 report page `.visual/contrast/report/index.html`
 (`scripts/design/contrast-report.ts`, whose `NOTES` hold the reviewer's
@@ -97,7 +97,7 @@ theme is flagged only once it's clean.
 ## Adding or changing a theme
 
 1. Add its block (`themes.css`) and primitives as the theme rules say.
-2. Run `npm run report:contrast`. Every role pair must reach its WCAG
+2. Run `npm run measure:contrast`. Every role pair must reach its WCAG
    threshold; the script prints failures per theme. `themes.test.ts` (T3)
    checks the subset it covers on every `npm test`.
 3. Read the page results for the new theme: any `fail` is a real failure;

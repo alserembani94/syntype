@@ -4,9 +4,10 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 
 ## Commands
 
-- `npm run verify`: lint, `tsc -b` and `npm test`. It must pass before anything reaches `main` (which deploys); never waived. CI (`.github/workflows/verify.yml`) runs it too, and only reports.
+- `npm run verify`: lint (oxlint, type-aware), `format:check` (oxfmt), `lint:worker-types` (`wrangler types --check`), `tsc -b` and `npm test`. It must pass before anything reaches `main` (which deploys); never waived. A pre-push hook (`.githooks/`, set up by `npm install`) runs it before any push to `main`; CI (`.github/workflows/verify.yml`) runs it on every push, and only reports.
+- `npm run format`: oxfmt (`.oxfmtrc.json`; CSS, Markdown, HTML and shadcn's components are left alone).
 - `npm test`: every test, the language conformance suite included, then `npm run check:unused` (knip, entry points in `knip.jsonc`). An export only its own file uses isn't exported.
-- `npm run check:changed`: the checks a change needs, from the files it touched; `-- --run` runs them. Slow page checks are one `npm run check:pages` (CSP, keyboard, then accessibility, on one build). Measurements (`bench:*`, `report:*`, `check:visual`) are listed with their condition and never gate.
+- `npm run check:changed`: the checks a change needs, from the files it touched; `-- --run` runs them. Slow page checks are one `npm run check:pages` (CSP, keyboard, then accessibility, on one build). Measurements (`measure:*`, `check:visual`) are listed with their condition and never gate.
 - `npm run check:live`: a smoke check of the deployed site.
 - `npm run build`: the site (the size budget fails it). `build:page`, `build:gallery` and `build:languages` build the single-page artifacts (`dist-page/`, `dist-gallery/`, `dist-languages/`).
 
@@ -100,16 +101,17 @@ The site is https://syntype.vercel.my (`SITE_URL`, `src/seo/site.ts`). `npm run 
 - Every API route is a row in `ROUTES` (`worker/lib/api.ts`) with its `auth`, typed in `Routes` (`src/lib/apiTypes.ts`) and called through `call()` (`src/lib/http.ts`).
 - Admin routes (`auth: 'admin'`) check Cloudflare Access's token first (`accessEmail`, `worker/lib/access.ts`); every admin change is written to `admin_actions`.
 - Schema changes are expand first, contract one deploy later: migrations apply before the new code runs.
+- `checkRun` (`worker/lib/runcheck.ts`) turns away runs a person couldn't type; keep the fair-play page (`src/seo/policies.ts`) true when its rules change.
 - Run logs replay with the engine that recorded them (`ENGINE_VERSION`, `src/lib/runcore.ts`). Bump it for any change that could replay a log differently, keep the old behaviour in `engineOptions`, and add a golden log (`npm run record:golden`).
 
 ## Performance
 
 Typing must stay fast on slow phones. The measurements behind these rules are in `docs/performance.md`.
 
-- `CodeView` renders memoised lines, so a keystroke re-renders only the caret's line; character states are colour mixes (`--tc`, `--a` in `editor.css`), never `opacity`. Measure editor changes on the longest snippet before and after (`npm run bench:restyle`).
+- `CodeView` renders memoised lines, so a keystroke re-renders only the caret's line; character states are colour mixes (`--tc`, `--a` in `editor.css`), never `opacity`. Measure editor changes on the longest snippet before and after (`npm run measure:restyle`).
 - While typing, only the editor and the status bar render: the header and settings row are memoised blocks (`src/blocks/`) with handlers through `useStableCallback`. `src/typing-renders.browser.test.tsx` fails otherwise, in every `verify`.
 - No CSS transitions on anything a keystroke changes (the caret aside).
-- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. `npm run build` prints the first load and what loads later; `npm run report:bundle` shows what's inside.
+- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. `npm run build` prints the first load and what loads later; `npm run measure:bundle` shows what's inside.
 
 Tooling for screenshots, accessibility and speed is in `scripts/visual/README.md`.
 

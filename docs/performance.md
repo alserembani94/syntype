@@ -60,7 +60,7 @@ ReactDOM is the largest single piece. The usual escape, Preact's compatibility l
 - **Heavy code on demand:** the TypeScript service worker (3.9 MB, the TypeScript compiler) loads only when a JavaScript, TypeScript or Playwright snippet needs suggestions. My runs, the leaderboard, replays, the account dialogs, About and the share dialog are their own chunks; the pickers are fetched once the page is idle.
 - **Admin kept out:** the admin page and gallery are a separate build, behind Cloudflare Access.
 - **Caching:** Brotli on every file; hashed assets cached for a year (`immutable`); HTML revalidated on every visit, so a deploy shows at once.
-- **No source maps in production;** only `report:bundle` builds with them, into `.visual/`.
+- **No source maps in production;** only `measure:bundle` builds with them, into `.visual/`.
 - **Snippet data files** (`/data/snippets/…`) are for the server, which replays submitted runs against them; the game doesn't fetch them.
 
 - **No CSS from language data:** Tailwind doesn't scan `src/languages` (`src/styles/system.css`), which holds no UI, so a word in a snippet or a suggestion list (`ordinal`, `lowercase`, `resize`) can't become a utility class; `tailwind.test.ts` checks it with Tailwind's own scanner. Before the rule, three such classes shipped (39 bytes gzip).
@@ -82,13 +82,25 @@ The extended length (over 800 characters) made the longest snippet three times l
 | `customer_report.cbl` | 853 | 4.6 ms | 12.8 | 6.2 / 13.4 ms |
 | `test_checkout.py` | 2,277 | 6.1 ms | 26.8 | 12 / 19.2 ms |
 
-`bench:renders` measures 2.5 ms of React work per key on the longest snippet (1.6 ms before), with the header and settings row still not rendering. Typing stays smooth, but the backlog has an item to find the O(n) work. Part of it was in the reducer, which copied the whole action log on every key and walked the whole snippet for each once-a-second sample; on the server that made replaying the longest snippet take 22.8 ms against a 10 ms limit. The replay now runs in place in 1.0 ms (`docs/leaderboard.md`, "CPU per submitted run"). The game still copies the log each key (a few microseconds) and its character states (which the memoised lines need). The benchmark scripts play `test_checkout.py`, the longest, so this is what they measure from now on.
+`measure:renders` measures 2.5 ms of React work per key on the longest snippet (1.6 ms before), with the header and settings row still not rendering. Typing stays smooth, but the backlog has an item to find the O(n) work. Part of it was in the reducer, which copied the whole action log on every key and walked the whole snippet for each once-a-second sample; on the server that made replaying the longest snippet take 22.8 ms against a 10 ms limit. The replay now runs in place in 1.0 ms (`docs/leaderboard.md`, "CPU per submitted run"). The game still copies the log each key (a few microseconds) and its character states (which the memoised lines need). The benchmark scripts play `test_checkout.py`, the longest, so this is what they measure from now on.
 
 Not measured yet: the Google Fonts families, loaded from another site.
+
+## What each check costs (measured 1 December 2026)
+
+On the cloud container that runs our sessions, on the maintenance round's code. These set the tiers in CLAUDE.md: `verify` runs before every push to main, `check:pages` when pages change, measurements only when their question comes up.
+
+| Check | Time | Tier |
+| --- | --- | --- |
+| `npm run verify` (lint, types, 4,237 tests, knip; before oxfmt and type-aware lint were added) | about 90 s (lint under 1 s, `tsc` 12 s, unit tests 56 s, browser tests 18 s) | always |
+| `npm run build` with the size budget | 19 s | always, and at every deploy |
+| `check:csp`, `check:controls`, `check:a11y` (Light and Dark), run apart | 45 s, 56 s, 190 s; each starts with its own build and server | now one `check:pages`, when pages change |
+| `measure:renders`, `measure:restyle` | 40 s, 41 s | on demand |
+| `measure:contrast` (every theme) | 33 min | on demand, when a theme changes |
 
 ## Measuring
 
 - `npm run build` prints the first load against its budget, and fails over it.
 - `npm run build` prints the first load against its budget, then the chunks on demand, the TypeScript worker and admin-only code, gzip; `npm run build:page` prints the artifact page's size.
-- `npm run report:bundle`: a treemap of every module in each bundle (game, TypeScript worker, admin), with source maps, in `.visual/bundle/`. Use it to find what an import pulled in. It uses rollup-plugin-visualizer, pinned to an older release as a supply-chain precaution.
+- `npm run measure:bundle`: a treemap of every module in each bundle (game, TypeScript worker, admin), with source maps, in `.visual/bundle/`. Use it to find what an import pulled in. It uses rollup-plugin-visualizer, pinned to an older release as a supply-chain precaution.
 - Startup timing, keystroke cost and renders while typing: `scripts/visual/README.md`.

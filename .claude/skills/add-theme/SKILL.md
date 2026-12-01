@@ -37,13 +37,13 @@ Done when Atif has agreed on each and has the plan with its estimate and milesto
 ## 4. Contrast until clean
 
 1. `npx vitest run src/themes src/design`: T1–T6 on every pair in `pairs.ts`. A failure names the theme and pair.
-2. While iterating, measure only the new theme's pages: `node scripts/visual/run.mjs scripts/visual/contrast.ts --themes <id>` (flags after `npm run report:contrast --` reach only its last step, the report). Once clean, run the whole `npm run report:contrast` (about 25 minutes) for the record. Read the page results as `docs/contrast-testing.md` says: every `fail`, and every `review` checked by eye in the screenshots.
+2. While iterating, measure only the new theme's pages: `npm run measure:contrast -- --themes <id>`. Once clean, run the whole `npm run measure:contrast` (about 33 minutes) for the record. Read the page results as `docs/contrast-testing.md` says: every `fail`, and every `review` checked by eye in the screenshots.
 3. A colour vision theme: the study's simulated view meets T4 and T6 as its audience sees it.
 4. A shortfall: a darker or lighter step of the same hue from the same palette, recorded in a comment by the block, never an invented colour.
 
 ## 5. Every screen, in the new theme
 
-1. `npm run check:a11y -- --themes <id>`: axe on every page, no failures and no new exemption.
+1. `npm run check:pages -- --themes <id>`: CSP, keyboard and axe on every page, no failures and no new exemption.
 2. The gallery: `npx vitest run src/gallery` (axe on the gallery in every theme); then look at `/admin/gallery` in the new theme.
 3. Screenshots: `npm run check:visual -- --themes <id>`, and look at every image: typing, results, the pickers, dialogs, the leaderboard. Compare the editor with the source editor's own look.
 4. `npm run verify`, then `npm run check:changed -- --run` (`--help` gives the exact flags).

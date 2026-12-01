@@ -8,8 +8,9 @@ Putting the decisions of the 1 December process retrospective into the repo. Del
 | Skills: evaluate-codebase, fix-round, release, promo, add-language, add-theme | agent (skills) | `.claude/skills/` | merged (3 review rounds) |
 | Slim CLAUDE.md, reasons into docs; backlog format; changelog; this file | lead | `CLAUDE.md`, `docs/` | done, for Atif's review |
 | Checks re-evaluated: `check:pages`, render guard as a test, measurements on demand, retire `bench:keys` and `report:size` | agent (scripts) | `scripts/`, one browser test | merged |
-| Update check names in CLAUDE.md and the skills | lead | `CLAUDE.md`, `.claude/skills/` | after the scripts land |
-| Fix knip (unused `Routes`, `ReportReason`) and tailwind.test (`lowercase`), from the maintenance round | lead | maintenance files | with the owed checks |
-| Time every check, confirm the tiers with numbers | lead | — | with the owed checks |
+| Update check names in CLAUDE.md and the skills | lead | `CLAUDE.md`, `.claude/skills/` | done |
+| Fix knip (unused `Routes`, `ReportReason`) and tailwind.test (`lowercase`), from the maintenance round | lead | maintenance files | done |
+| Time every check, confirm the tiers with numbers | lead | `docs/performance.md` | done |
+| Tooling: lint plugins, type-aware lint, pre-push hook, Worker types, Dependabot, fast-check, `measure:*`, oxfmt; three forged-run exploits closed | agent (tooling) | `package.json`, lint config, `.githooks/`, `.github/`, `worker/lib/runcheck.ts` | merged (3 review rounds) |
 | Review loop per branch, merge, `npm run verify`, merge review | lead | all | next |
 | Release with the maintenance round (owed checks first) | lead | all | after |
