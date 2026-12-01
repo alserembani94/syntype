@@ -1,7 +1,7 @@
 # npm run verify (lint, type check, every test including the browser tests, and
-# knip) on pushes to main and on every pull request. It reports only: Cloudflare (Workers
-# Builds) deploys from its own build of main, so a failure here shows on the
-# commit or pull request but never blocks a deploy. Don't make it a required
+# knip) on pushes to every branch and on pull requests. It reports only: Cloudflare
+# (Workers Builds) deploys from its own build of main, so a failure here shows on
+# the commit or pull request but never blocks a deploy. Don't make it a required
 # check without deciding that on purpose.
 #
 # Nothing here needs a secret: the API tests run a local D1 through wrangler's
@@ -9,21 +9,27 @@
 # talks to Cloudflare.
 name: Verify
 
-# Pushes to main, and every pull request (a pushed branch with a pull request would otherwise run twice).
+# Every branch push runs it, and a pull request's checks show that run for its head
+# commit. So a pull request event runs it only for a pull request from a fork, whose
+# pushes happen in another repository; one from a branch here would run the same
+# commit twice. (The push run checks the branch as pushed, not merged with main;
+# the merge to main runs it again.)
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 permissions:
   contents: read
 
+# A newer push to the same branch replaces a run still going; on main every push is kept.
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
