@@ -48,6 +48,24 @@
 }
 
 /*
+ * Syncat's animations (src/components/Cat.tsx), as animate-cat-… utilities, so
+ * their keyframes ship only with the classes that use them. Frames step with
+ * keyframes, never transitions (CLAUDE.md, Performance): animate-cat-frames
+ * reads its length and steps from variables the sprite sets per pose ("inline",
+ * so they're read on the sprite, not on :root). With reduced motion the cat
+ * drops them (motion-reduce:animate-none).
+ */
+@theme inline {
+  --animate-cat-frames: cat-frames var(--cat-frames-s) steps(var(--cat-frames-n)) var(--cat-frames-times);
+  --animate-cat-heart: cat-float 0.9s ease-out forwards;
+  --animate-cat-purr: cat-float 1.1s ease-out forwards;
+  --animate-cat-sparkle: cat-sparkle 0.9s ease-out forwards;
+  @keyframes cat-frames { to { transform: translateX(-100%); } }
+  @keyframes cat-float { from { translate: 0 2px; opacity: 1; } to { translate: 0 -8px; opacity: 0; } }
+  @keyframes cat-sparkle { 0% { opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 0.8; } }
+}
+
+/*
  * dark: matches inside an element with data-scheme="dark". applyTheme
  * (src/themes/index.ts), index.html's boot script, the swatches and the
  * gallery's themed panels set it beside data-syntype-theme, from the theme's

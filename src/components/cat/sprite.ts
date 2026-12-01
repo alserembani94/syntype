@@ -8,7 +8,7 @@
  *   f  fill      (--card)
  *   e  eyes      (--primary)
  *
- * The colours are theme roles (editor.css, .cat), so the cat follows every theme.
+ * The colours are theme roles (fill-… utilities in Cat.tsx), so the cat follows every theme.
  */
 export const CELLS = { w: 16, h: 12 } as const
 

@@ -10,7 +10,7 @@
  *
  * - Typing cost: it takes the run's phase, whether it's paused and the cheer,
  *   so it renders when those change, never per key; no timers run while typing.
- * - Motion: CSS keyframes (frames, editor.css) and the Web Animations API (the
+ * - Motion: CSS keyframes (the animate-cat-… utilities, tailwind-theme.css) and the Web Animations API (the
  *   walk, hops, dash), never CSS transitions. Each bout stops by itself within
  *   5 s, and the Syncat switch in Settings turns it off (WCAG 2.2.2). With
  *   reduced motion it only changes pose.
@@ -61,7 +61,7 @@ const SPARKLES = [
   [34, 6],
 ]
 
-/** A pose's frames side by side; editor.css steps through them (`cat-frames`). */
+/** A pose's frames side by side; animate-cat-frames (tailwind-theme.css) steps through them. */
 export function CatSprite({ pose, facing = 1 }: { pose: Pose; facing?: 1 | -1 }) {
   const { frames, fps } = POSES[pose]
   const n = frames.length
@@ -71,20 +71,21 @@ export function CatSprite({ pose, facing = 1 }: { pose: Pose; facing?: 1 | -1 })
   }, [frames])
   const once = pose === 'stretch'
   return (
-    <span className="cat-frame" style={{ width: WIDTH, height: HEIGHT, transform: facing < 0 ? 'scaleX(-1)' : undefined }}>
+    <span className="block overflow-hidden" style={{ width: WIDTH, height: HEIGHT, transform: facing < 0 ? 'scaleX(-1)' : undefined }}>
       <svg
-        className="cat-sheet"
+        className={n > 1 ? 'block animate-cat-frames motion-reduce:animate-none' : 'block'}
         width={WIDTH * n}
         height={HEIGHT}
         viewBox={`0 0 ${CELLS.w * n} ${CELLS.h}`}
         shapeRendering="crispEdges"
         aria-hidden="true"
         focusable="false"
-        style={n > 1 ? { animation: `cat-frames ${n / fps}s steps(${n}) ${once ? 1 : 'infinite'}` } : undefined}
+        style={n > 1 ? ({ '--cat-frames-s': `${n / fps}s`, '--cat-frames-n': n, '--cat-frames-times': once ? 1 : 'infinite' } as React.CSSProperties) : undefined}
       >
-        <path className="cat-f" d={paths.f} />
-        <path className="cat-o" d={paths.o} />
-        <path className="cat-e" d={paths.e} />
+        {/* The fur lights up with the accent when the cat (a button, group/cat) is hovered. */}
+        <path className="fill-card group-hover/cat:fill-accent" d={paths.f} />
+        <path className="fill-muted-foreground" d={paths.o} />
+        <path className="fill-primary" d={paths.e} />
       </svg>
     </span>
   )
@@ -360,29 +361,55 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
   }
 
   const sprite = (
-    <span ref={body} className="cat-body">
-      {pose === 'dash' && <Pixels rows={SPEED_LINES} className={facing > 0 ? 'cat-speed' : 'cat-speed back'} />}
+    // The cat-… names without styles are markers for tests (cat.browser.test.tsx); the utilities draw it.
+    // Colours are roles, so it follows every theme; with reduced motion nothing floats, everything just shows.
+    <span ref={body} className="relative block group-active/cat:translate-y-px">
+      {pose === 'dash' && (
+        // The "you're fast" sprint: speed lines trail behind.
+        <Pixels rows={SPEED_LINES} className={facing > 0 ? 'cat-speed absolute top-1.5 right-full fill-primary' : 'cat-speed absolute top-1.5 left-full -scale-x-100 fill-primary'} />
+      )}
       <CatSprite pose={pose} facing={facing} />
-      {petting && PETS[petting.kind].float === 'heart' && <Pixels key={petting.n} rows={HEART} className="cat-heart" />}
+      {petting && PETS[petting.kind].float === 'heart' && (
+        <Pixels key={petting.n} rows={HEART} className="cat-heart absolute -top-2 left-5.5 animate-cat-heart fill-primary motion-reduce:animate-none" />
+      )}
       {petting && PETS[petting.kind].float === 'purr' && (
         <span key={petting.n}>
-          <Pixels rows={PURR} className="cat-purr" />
-          <Pixels rows={PURR} className="cat-purr later" />
+          <Pixels rows={PURR} className="cat-purr absolute -top-1 left-6 animate-cat-purr fill-muted-foreground opacity-0 motion-reduce:animate-none motion-reduce:opacity-100" />
+          <Pixels
+            rows={PURR}
+            className="cat-purr absolute top-0 left-7 animate-cat-purr fill-muted-foreground opacity-0 motion-reduce:animate-none motion-reduce:opacity-100"
+            style={{ animationDelay: '350ms' }}
+          />
         </span>
       )}
       {sparkles > 0 &&
-        SPARKLES.map(([left, top], i) => <Pixels key={`${sparkles}-${i}`} rows={SPARKLE} className="cat-sparkle" style={{ left, top, animationDelay: `${i * 60}ms` }} />)}
+        // A personal best's sparkles.
+        SPARKLES.map(([left, top], i) => (
+          <Pixels
+            key={`${sparkles}-${i}`}
+            rows={SPARKLE}
+            className="cat-sparkle absolute animate-cat-sparkle fill-primary opacity-0 motion-reduce:animate-none motion-reduce:opacity-100"
+            style={{ left, top, animationDelay: `${i * 60}ms` }}
+          />
+        ))}
     </span>
   )
   return (
+    // The lane (the status bar's free stretch, editor.css) keeps the cat off the code.
     <span className="cat-lane">
-      <span ref={walker} className="cat" data-pose={pose} data-pet={petting?.kind} data-sparkles={sparkles > 0 || undefined}>
+      <span ref={walker} className="cat absolute -bottom-1 left-0" data-pose={pose} data-pet={petting?.kind} data-sparkles={sparkles > 0 || undefined}>
         {mode === 'typing' ? (
           <span aria-hidden="true">{sprite}</span>
         ) : (
           // A press doesn't move focus, so petting never takes the keys (or a phone's keyboard) from the editor;
           // Tab still reaches it.
-          <button type="button" className="cat-pet" aria-label="Pet Syncat" onMouseDown={(e) => e.preventDefault()} onClick={pet}>
+          <button
+            type="button"
+            className="cat-pet group/cat block cursor-pointer rounded-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            aria-label="Pet Syncat"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={pet}
+          >
             {sprite}
           </button>
         )}
