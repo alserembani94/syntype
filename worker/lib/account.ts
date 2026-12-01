@@ -30,7 +30,10 @@ export async function setHidden(db: Db, player: PlayerRow, hidden: unknown, limi
   if (limiter && !(await limiter.limit({ key: player.id })).success) {
     return fail(429, 'That’s a lot of switching. Try again in a minute.')
   }
-  await db.prepare('UPDATE players SET hidden = ? WHERE id = ?').bind(hidden ? 1 : 0, player.id).run()
+  await db
+    .prepare('UPDATE players SET hidden = ? WHERE id = ?')
+    .bind(hidden ? 1 : 0, player.id)
+    .run()
   return { ok: true as const }
 }
 
@@ -43,7 +46,18 @@ export async function myEntries(db: Db, player: Pick<PlayerRow, 'id'>): Promise<
        WHERE b.player_id = ? AND b.aids = 'any' ORDER BY b.finished_at DESC`,
     )
     .bind(player.id)
-    .all<{ run_id: string; fingerprint: string; wpm: number; accuracy: number; run_aids: string; finished_at: string; language: string; name: string; length: SnippetLength; has_log: number }>()
+    .all<{
+      run_id: string
+      fingerprint: string
+      wpm: number
+      accuracy: number
+      run_aids: string
+      finished_at: string
+      language: string
+      name: string
+      length: SnippetLength
+      has_log: number
+    }>()
   return results.map((r) => ({
     runId: r.run_id,
     fingerprint: r.fingerprint,
@@ -74,11 +88,19 @@ export async function deleteMyRun(db: Db, player: PlayerRow, runId: string) {
  */
 export async function myData(db: Db, player: PlayerRow, now: Date): Promise<AccountData> {
   const [bests, logs, reports, about, actions] = await Promise.all([
-    db.prepare('SELECT fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at FROM bests WHERE player_id = ? ORDER BY fingerprint, aids').bind(player.id).all(),
-    db.prepare('SELECT run_id, fingerprint, log, engine, created_at FROM logs WHERE player_id = ?').bind(player.id).all<{ run_id: string; fingerprint: string; log: ArrayBuffer; engine: number; created_at: string }>(),
+    db
+      .prepare('SELECT fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at FROM bests WHERE player_id = ? ORDER BY fingerprint, aids')
+      .bind(player.id)
+      .all(),
+    db
+      .prepare('SELECT run_id, fingerprint, log, engine, created_at FROM logs WHERE player_id = ?')
+      .bind(player.id)
+      .all<{ run_id: string; fingerprint: string; log: ArrayBuffer; engine: number; created_at: string }>(),
     db.prepare('SELECT target_player_id, target_run_id, reason, note, status, created_at FROM reports WHERE reporter_id = ? ORDER BY created_at').bind(player.id).all(),
     db
-      .prepare("SELECT target_run_id AS run_id, reason, CASE WHEN source = 'auto' THEN note END AS note, source, status, created_at FROM reports WHERE target_player_id = ? ORDER BY created_at")
+      .prepare(
+        "SELECT target_run_id AS run_id, reason, CASE WHEN source = 'auto' THEN note END AS note, source, status, created_at FROM reports WHERE target_player_id = ? ORDER BY created_at",
+      )
       .bind(player.id)
       .all(),
     db.prepare('SELECT action, target_run_id AS run_id, detail, created_at FROM admin_actions WHERE target_player_id = ? ORDER BY created_at').bind(player.id).all(),
@@ -100,7 +122,9 @@ export async function myData(db: Db, player: PlayerRow, now: Date): Promise<Acco
       lastSeenAt: player.last_seen_at,
     },
     bests: bests.results,
-    logs: await Promise.all(logs.results.map(async (l) => ({ runId: l.run_id, fingerprint: l.fingerprint, createdAt: l.created_at, engine: l.engine, log: await unpackLog(l.log) }))),
+    logs: await Promise.all(
+      logs.results.map(async (l) => ({ runId: l.run_id, fingerprint: l.fingerprint, createdAt: l.created_at, engine: l.engine, log: await unpackLog(l.log) })),
+    ),
     reportsMade: reports.results,
     reportsAboutYou: about.results,
     moderatorActions: actions.results,

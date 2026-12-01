@@ -79,50 +79,70 @@ export async function checkA11y(args: string[]): Promise<boolean> {
 
   const rules = new Map<string, Rule>()
   let checked = 0
-  await walk(async (page, { state, theme, viewport, first }) => {
-    // axe uses the page's timers, which the typing states pause; nothing is captured here, so let time run.
-    await page.clock.resume()
-    // Finish every running transition, as screenshots do: themes cross-fade their colours, and contrast
-    // measured mid-fade varies from run to run.
-    // Twice, with a style pass between: finishing the theme's fade changes the colours that
-    // controls with their own transitions (shadcn's transition-all) then start fading towards.
-    // Endless animations (a spinner) can't finish and are left alone.
-    await page.evaluate(() => {
-      const finish = () => document.getAnimations().forEach((a) => a.effect?.getComputedTiming().endTime !== Infinity && a.finish())
-      finish()
-      void getComputedStyle(document.body).color // a style pass, so the finished state takes effect
-      finish()
-    })
-    // evaluate() runs outside the page's CSP, so axe needs no script tag.
-    await page.evaluate(axeSource)
-    const result = await page.evaluate(
-      async ({ tags, exemptions, all }) => {
-        const axe = (window as unknown as { axe: { run: (ctx: Document, opts: object) => Promise<{ violations: { id: string; help: string; helpUrl: string; impact: string | null; tags: string[]; nodes: { target: string[] }[] }[] }> } }).axe
-        // Every rule in the first theme; after that only the rules that depend on colours, the one thing a theme changes.
-        const runOnly = all ? { type: 'tag', values: [...tags, 'best-practice'] } : { type: 'rule', values: ['color-contrast', 'link-in-text-block'] }
-        const r = await axe.run(document, { runOnly, resultTypes: ['violations'] })
-        const exempt = (rule: string, target: string) => exemptions.some((e) => e.rule === rule && document.querySelector(target)?.closest(e.selector))
-        return r.violations
-          .map((v) => ({ id: v.id, help: v.help, helpUrl: v.helpUrl, impact: v.impact, tags: v.tags, targets: v.nodes.map((n) => n.target.join(' ')).filter((t) => !exempt(v.id, t)) }))
-          .filter((v) => v.targets.length)
-      },
-      { tags: FAIL_TAGS, exemptions: EXEMPTIONS, all: first },
-    )
-    checked++
-    for (const v of result) {
-      const rule = rules.get(v.id) ?? {
-        id: v.id,
-        help: v.help,
-        helpUrl: v.helpUrl,
-        impact: v.impact,
-        criteria: v.tags.map(criterion).filter((c): c is string => !!c),
-        fails: v.tags.some((t) => FAIL_TAGS.includes(t)),
-        hits: [],
+  await walk(
+    async (page, { state, theme, viewport, first }) => {
+      // axe uses the page's timers, which the typing states pause; nothing is captured here, so let time run.
+      await page.clock.resume()
+      // Finish every running transition, as screenshots do: themes cross-fade their colours, and contrast
+      // measured mid-fade varies from run to run.
+      // Twice, with a style pass between: finishing the theme's fade changes the colours that
+      // controls with their own transitions (shadcn's transition-all) then start fading towards.
+      // Endless animations (a spinner) can't finish and are left alone.
+      await page.evaluate(() => {
+        const finish = () => document.getAnimations().forEach((a) => a.effect?.getComputedTiming().endTime !== Infinity && a.finish())
+        finish()
+        void getComputedStyle(document.body).color // a style pass, so the finished state takes effect
+        finish()
+      })
+      // evaluate() runs outside the page's CSP, so axe needs no script tag.
+      await page.evaluate(axeSource)
+      const result = await page.evaluate(
+        async ({ tags, exemptions, all }) => {
+          const axe = (
+            window as unknown as {
+              axe: {
+                run: (
+                  ctx: Document,
+                  opts: object,
+                ) => Promise<{ violations: { id: string; help: string; helpUrl: string; impact: string | null; tags: string[]; nodes: { target: string[] }[] }[] }>
+              }
+            }
+          ).axe
+          // Every rule in the first theme; after that only the rules that depend on colours, the one thing a theme changes.
+          const runOnly = all ? { type: 'tag', values: [...tags, 'best-practice'] } : { type: 'rule', values: ['color-contrast', 'link-in-text-block'] }
+          const r = await axe.run(document, { runOnly, resultTypes: ['violations'] })
+          const exempt = (rule: string, target: string) => exemptions.some((e) => e.rule === rule && document.querySelector(target)?.closest(e.selector))
+          return r.violations
+            .map((v) => ({
+              id: v.id,
+              help: v.help,
+              helpUrl: v.helpUrl,
+              impact: v.impact,
+              tags: v.tags,
+              targets: v.nodes.map((n) => n.target.join(' ')).filter((t) => !exempt(v.id, t)),
+            }))
+            .filter((v) => v.targets.length)
+        },
+        { tags: FAIL_TAGS, exemptions: EXEMPTIONS, all: first },
+      )
+      checked++
+      for (const v of result) {
+        const rule = rules.get(v.id) ?? {
+          id: v.id,
+          help: v.help,
+          helpUrl: v.helpUrl,
+          impact: v.impact,
+          criteria: v.tags.map(criterion).filter((c): c is string => !!c),
+          fails: v.tags.some((t) => FAIL_TAGS.includes(t)),
+          hits: [],
+        }
+        rule.hits.push({ state: state.id, theme, viewport, nodes: v.targets.length, targets: v.targets.slice(0, 5) })
+        rules.set(v.id, rule)
       }
-      rule.hits.push({ state: state.id, theme, viewport, nodes: v.targets.length, targets: v.targets.slice(0, 5) })
-      rules.set(v.id, rule)
-    }
-  }, filter, { quickThemes: true })
+    },
+    filter,
+    { quickThemes: true },
+  )
 
   const all = [...rules.values()].sort((a, b) => Number(b.fails) - Number(a.fails) || b.hits.length - a.hits.length)
   const dir = resolve(process.cwd(), OUT_DIR, `a11y-${label}`)

@@ -41,9 +41,8 @@ describe('Tailwind and the design system', () => {
     expect(rules(cls)).toContain(expected)
   })
 
-  it.each(['bg-slate-500', 'text-red-600', 'bg-white', 'bg-syntype-amber-350', 'text-onedark-coral'])(
-    "%s doesn't exist: no palette but the roles",
-    (cls) => expect(rules(cls)).toBe(''),
+  it.each(['bg-slate-500', 'text-red-600', 'bg-white', 'bg-syntype-amber-350', 'text-onedark-coral'])("%s doesn't exist: no palette but the roles", (cls) =>
+    expect(rules(cls)).toBe(''),
   )
 
   it.each([
@@ -86,7 +85,7 @@ describe('Tailwind and the design system', () => {
   })
 })
 
-describe('shadcn components in the site\'s CSS', () => {
+describe("shadcn components in the site's CSS", () => {
   /** Every source file of the site: not admin, tests, or the components themselves. */
   const siteFiles = (path: string): string[] =>
     statSync(path).isDirectory()
@@ -105,7 +104,7 @@ describe('shadcn components in the site\'s CSS', () => {
     }
     for (const file of siteFiles(src)) add(readFileSync(file, 'utf8'))
     // What those import in turn (a composite uses components; dialog uses button).
-    for (let size = -1; size !== used.size; ) {
+    for (let size = -1; size !== used.size;) {
       size = used.size
       for (const name of [...used]) {
         const file = join(src, 'components', name)
@@ -118,7 +117,7 @@ describe('shadcn components in the site\'s CSS', () => {
 })
 
 describe('the policy pages', () => {
-  it('the site\'s CSS scans the script that writes them, for their classes', () => {
+  it("the site's CSS scans the script that writes them, for their classes", () => {
     expect(read('./app.css')).toContain('@source "../../scripts/build-pages.mjs";')
     expect(readFileSync(fileURLToPath(new URL('../../scripts/build-pages.mjs', import.meta.url)), 'utf8')).toMatch(/class="[^"]*font-display/)
   })
@@ -129,7 +128,7 @@ describe('no legacy CSS (design system step 14)', () => {
   const cssFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? cssFiles(join(dir, f)) : f.endsWith('.css') ? [join(dir, f).slice(src.length)] : []))
 
-  it('the only stylesheets are the system\'s and the editor\'s', () => {
+  it("the only stylesheets are the system's and the editor's", () => {
     // A new screen is styled with utilities. A new stylesheet needs a reason as strong as the
     // editor's (every keystroke goes through it) and a line in CLAUDE.md's design rules.
     expect(cssFiles(src).sort()).toEqual([
@@ -150,10 +149,12 @@ describe('no legacy CSS (design system step 14)', () => {
 })
 
 describe('sizes come from the scale (D1)', () => {
-  it('our code writes no one-off font sizes (text-[13px]); shadcn\'s components keep theirs as installed', () => {
+  it("our code writes no one-off font sizes (text-[13px]); shadcn's components keep theirs as installed", () => {
     const src = fileURLToPath(new URL('../', import.meta.url))
     const files = (dir: string): string[] =>
-      readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? (f === 'ui' ? [] : files(join(dir, f))) : /\.tsx?$/.test(f) && !f.includes('.test.') ? [join(dir, f)] : []))
+      readdirSync(dir).flatMap((f) =>
+        statSync(join(dir, f)).isDirectory() ? (f === 'ui' ? [] : files(join(dir, f))) : /\.tsx?$/.test(f) && !f.includes('.test.') ? [join(dir, f)] : [],
+      )
     const pages = fileURLToPath(new URL('../../scripts/build-pages.mjs', import.meta.url))
     const found = [...files(src), pages].flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\btext-\[\d[\d.]*(?:px|rem|em)\]/g)].map((m) => `${f.slice(src.length)}: ${m[0]}`))
     expect(found).toEqual([])
@@ -163,11 +164,21 @@ describe('sizes come from the scale (D1)', () => {
   // keep theirs as installed), with its variants (md:, [&.open]:, aria-[…]:) stripped first.
   const src = fileURLToPath(new URL('../', import.meta.url))
   const files = (dir: string): string[] =>
-    readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? (f === 'ui' ? [] : files(join(dir, f))) : /\.tsx?$/.test(f) && !f.includes('.test.') ? [join(dir, f)] : []))
+    readdirSync(dir).flatMap((f) =>
+      statSync(join(dir, f)).isDirectory() ? (f === 'ui' ? [] : files(join(dir, f))) : /\.tsx?$/.test(f) && !f.includes('.test.') ? [join(dir, f)] : [],
+    )
   const pages = fileURLToPath(new URL('../../scripts/build-pages.mjs', import.meta.url))
   const utilities = [...files(src), pages].flatMap((f) =>
     [...readFileSync(f, 'utf8').matchAll(/(["'`])((?:(?!\1)[^\n])*)\1/g)].flatMap((m) =>
-      m[2].split(/\s+/).map((token) => ({ where: f.slice(src.length), token, utility: token.replace(/^!/, '').split(/:(?![^[]*\])/).pop()!.replace(/!$/, '') })),
+      m[2].split(/\s+/).map((token) => ({
+        where: f.slice(src.length),
+        token,
+        utility: token
+          .replace(/^!/, '')
+          .split(/:(?![^[]*\])/)
+          .pop()!
+          .replace(/!$/, ''),
+      })),
     ),
   )
 

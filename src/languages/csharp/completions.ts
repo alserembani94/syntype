@@ -13,9 +13,18 @@ const implicit: VocabularyPack = {
   name: '.NET',
   globals: [
     ...items('Console Math String DateTime DateTimeOffset TimeSpan Guid Convert Environment Random Func Action Nullable', 'class'),
-    ...items('List Dictionary HashSet Queue Stack KeyValuePair IEnumerable IEnumerator IList IReadOnlyList IDictionary IReadOnlyDictionary ICollection IComparable IEquatable IDisposable', 'class'),
-    ...items('Exception ArgumentException ArgumentNullException ArgumentOutOfRangeException InvalidOperationException NotSupportedException NotImplementedException KeyNotFoundException HttpRequestException OperationCanceledException', 'class'),
-    ...items('Task ValueTask CancellationToken CancellationTokenSource File Path Directory StreamReader StreamWriter HttpClient Enumerable StringSplitOptions StringComparison', 'class'),
+    ...items(
+      'List Dictionary HashSet Queue Stack KeyValuePair IEnumerable IEnumerator IList IReadOnlyList IDictionary IReadOnlyDictionary ICollection IComparable IEquatable IDisposable',
+      'class',
+    ),
+    ...items(
+      'Exception ArgumentException ArgumentNullException ArgumentOutOfRangeException InvalidOperationException NotSupportedException NotImplementedException KeyNotFoundException HttpRequestException OperationCanceledException',
+      'class',
+    ),
+    ...items(
+      'Task ValueTask CancellationToken CancellationTokenSource File Path Directory StreamReader StreamWriter HttpClient Enumerable StringSplitOptions StringComparison',
+      'class',
+    ),
   ],
   members: {
     Console: items('WriteLine Write ReadLine ReadKey Clear', 'method'),
@@ -37,7 +46,10 @@ const implicit: VocabularyPack = {
     // Without a language service the type before "." is unknown, so LINQ and the common
     // collection, string and task members are offered.
     '*': [
-      ...items('Where Select SelectMany OrderBy OrderByDescending ThenBy GroupBy Take Skip First FirstOrDefault Single Last Any All Count Sum Average Min Max MinBy MaxBy Distinct ToList ToArray ToDictionary Aggregate Zip Contains', 'method'),
+      ...items(
+        'Where Select SelectMany OrderBy OrderByDescending ThenBy GroupBy Take Skip First FirstOrDefault Single Last Any All Count Sum Average Min Max MinBy MaxBy Distinct ToList ToArray ToDictionary Aggregate Zip Contains',
+        'method',
+      ),
       ...items('Add AddRange Remove RemoveAt Clear Insert IndexOf TryGetValue GetValueOrDefault ContainsKey TryAdd Push Pop Peek Enqueue Dequeue', 'method'),
       ...items('ToString Equals GetHashCode GetType CompareTo Split Trim StartsWith EndsWith Substring Replace ToUpper ToLower PadLeft PadRight', 'method'),
       ...items('GetStringAsync GetAsync PostAsync ConfigureAwait Dispose', 'method'),

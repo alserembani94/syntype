@@ -12,10 +12,7 @@ export interface Token {
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
 function buildRegex(rules: HighlightRules): RegExp {
-  const comments = [
-    ...(rules.lineComments ?? []).map((c) => `${esc(c)}[^\\n]*`),
-    ...(rules.blockComments ?? []).map(([a, b]) => `${esc(a)}[\\s\\S]*?${esc(b)}`),
-  ]
+  const comments = [...(rules.lineComments ?? []).map((c) => `${esc(c)}[^\\n]*`), ...(rules.blockComments ?? []).map(([a, b]) => `${esc(a)}[\\s\\S]*?${esc(b)}`)]
   const strings = [
     // Longest delimiters first, so """ wins over ".
     ...(rules.multilineStrings ?? []).map((d) => [d, true] as const),

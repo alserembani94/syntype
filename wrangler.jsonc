@@ -13,7 +13,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Only the API runs code; every other request is a file.
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
   // Public values only. Secrets (OAuth client secrets, the Turnstile secret
   // key, the session secret) are set in the dashboard: Workers & Pages >
@@ -27,7 +27,7 @@
     // signs its tokens and the admin application's audience tag
     // (worker/lib/access.ts checks both on every admin request).
     "ACCESS_TEAM_DOMAIN": "https://alserembani.cloudflareaccess.com",
-    "ACCESS_AUD": "be73674a1750393346d186b58e576ee81b45e742b748e4e62ba5fa154a05882e"
+    "ACCESS_AUD": "be73674a1750393346d186b58e576ee81b45e742b748e4e62ba5fa154a05882e",
   },
   // The leaderboard's database (docs/leaderboard.md). Schema changes are
   // migrations in migrations/, applied with `wrangler d1 migrations apply`.
@@ -36,19 +36,19 @@
       "binding": "DB",
       "database_name": "syntype",
       "database_id": "46fb237f-4075-4877-97cf-2fc1d68b310e",
-      "migrations_dir": "migrations"
-    }
+      "migrations_dir": "migrations",
+    },
   ],
   // Secrets the Worker needs. A deploy fails, saying which, if one is missing.
   // Set them in the dashboard; for local development, in .dev.vars (not committed).
   "secrets": {
-    "required": ["GITHUB_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET_KEY", "SESSION_SECRET"]
+    "required": ["GITHUB_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET_KEY", "SESSION_SECRET"],
   },
   // Cloudflare's Rate Limiting API (approximate, per key and location): hiding from
   // the leaderboards is the one player write with no natural bound, so it is
   // limited to 2 changes a minute per player (worker/lib/account.ts).
   "ratelimits": [{ "name": "HIDE_LIMITER", "namespace_id": "1001", "simple": { "limit": 2, "period": 60 } }],
-    // Daily at 03:41 UTC: delete accounts nobody has signed in to for two years (docs/leaderboard.md, "Privacy").
+  // Daily at 03:41 UTC: delete accounts nobody has signed in to for two years (docs/leaderboard.md, "Privacy").
   "triggers": { "crons": ["41 3 * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 }

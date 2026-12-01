@@ -30,7 +30,10 @@ const PLAIN_INPUT_EDGE = /(?<![\w-])border-input(?:\/\d+)?(?![\w/-])/
 
 /** Whether a component uses border-input without a decision on whether it's a field edge (FIELDS or NOT_FIELDS). */
 export function fieldEdgeUndecided(source: string, file: string) {
-  const name = file.split('/').pop()!.replace(/\.tsx?$/, '')
+  const name = file
+    .split('/')
+    .pop()!
+    .replace(/\.tsx?$/, '')
   return !FIELDS.includes(name) && !NOT_FIELDS.includes(name) && PLAIN_INPUT_EDGE.test(source)
 }
 
@@ -121,7 +124,10 @@ export async function missingColours(source: string) {
  */
 export function rewrite(source: string, file = '') {
   const changes: string[] = []
-  const name = file.split('/').pop()!.replace(/\.tsx?$/, '')
+  const name = file
+    .split('/')
+    .pop()!
+    .replace(/\.tsx?$/, '')
   let out = source
   for (const r of REWRITES.filter((r) => !r.files || r.files.includes(name)))
     out = out.replace(r.from, (...m) => {

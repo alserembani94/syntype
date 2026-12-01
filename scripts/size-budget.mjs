@@ -18,11 +18,7 @@ const kb = (bytes) => Math.round(bytes / 102.4) / 10
 
 /** The scripts and stylesheets a page names directly (loaded first, before any lazy chunk). */
 const firstLoadFiles = (dist, html) => [
-  ...new Set(
-    [...readFileSync(join(dist, html), 'utf8').matchAll(/(?:src|href)="\.?\/?((?:admin-)?assets\/[^"]+\.(?:js|css))"/g)].map(
-      (m) => m[1],
-    ),
-  ),
+  ...new Set([...readFileSync(join(dist, html), 'utf8').matchAll(/(?:src|href)="\.?\/?((?:admin-)?assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1])),
 ]
 
 /** Files' total size as served (gzip level 9), in KB. */
@@ -56,11 +52,7 @@ export function overBudget(size, budget = BUDGET) {
   const names = { js: 'JavaScript', css: 'CSS' }
   return Object.keys(budget)
     .filter((part) => size[part] > budget[part])
-    .map(
-      (part) =>
-        `First-load ${names[part]} is ${size[part]} KB gzip, over its ${budget[part]} KB budget by ` +
-        `${Math.round((size[part] - budget[part]) * 10) / 10} KB.`,
-    )
+    .map((part) => `First-load ${names[part]} is ${size[part]} KB gzip, over its ${budget[part]} KB budget by ` + `${Math.round((size[part] - budget[part]) * 10) / 10} KB.`)
 }
 
 export const OVER_BUDGET_HELP =

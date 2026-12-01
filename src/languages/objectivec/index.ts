@@ -13,9 +13,13 @@ export const objectivec: Language = {
   highlight: {
     keywords: [
       // C's keywords: Objective-C is a strict superset.
-      ...'auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef typeof union volatile while'.split(' '),
+      ...'auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef typeof union volatile while'.split(
+        ' ',
+      ),
       // Directives: the identifier pattern below lets a name start with @ or #.
-      ...'@interface @implementation @end @protocol @optional @required @property @synthesize @dynamic @class @selector @protocol @encode @autoreleasepool @try @catch @finally @throw @import @synchronized @available'.split(' '),
+      ...'@interface @implementation @end @protocol @optional @required @property @synthesize @dynamic @class @selector @protocol @encode @autoreleasepool @try @catch @finally @throw @import @synchronized @available'.split(
+        ' ',
+      ),
       ...'#import #include #define #undef #if #ifdef #ifndef #elif #else #endif #pragma'.split(' '),
       ...'self super nil Nil YES NO NULL true false'.split(' '),
       // Property attributes, nullability and ownership qualifiers.

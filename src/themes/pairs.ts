@@ -77,7 +77,14 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Text', name: 'Secondary text on muted', fg: 'muted-foreground', bg: 'muted', kind: 'text', where: 'the status bar, Kbd keys, the tab bar' },
   { group: 'Text', name: 'Secondary text on a dialog footer', fg: 'muted-foreground', bg: m('muted', 0.5, 'popover'), kind: 'text', where: 'dialog footers (bg-muted/50)' },
   { group: 'Text', name: 'Text in a tooltip', fg: 'background', bg: 'foreground', kind: 'text', where: 'tooltips (inverted)' },
-  { group: 'Text', name: 'Text on a chosen option card', fg: 'foreground', bg: m('primary', 0.1, 'background'), kind: 'text', where: 'Settings: the chosen theme and font cards and their WCAG AA badge (bg-primary/5–10)' },
+  {
+    group: 'Text',
+    name: 'Text on a chosen option card',
+    fg: 'foreground',
+    bg: m('primary', 0.1, 'background'),
+    kind: 'text',
+    where: 'Settings: the chosen theme and font cards and their WCAG AA badge (bg-primary/5–10)',
+  },
   { group: 'Text', name: 'Typing-aid tag that is off', fg: 'muted-foreground', bg: 'card', kind: 'text', where: 'My runs and board tables (struck through)' },
 
   // ——— Brand, state and status as text ———
@@ -87,7 +94,14 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Accent text', name: 'Selected chip or nav label', fg: 'primary', bg: 'accent', kind: 'text', where: 'length, aids, Type / My runs / Leaderboard' },
   { group: 'Accent text', name: 'Big numbers (large)', fg: 'primary', bg: 'card', kind: 'large', where: 'results WPM and accuracy, stat values' },
   { group: 'Accent text', name: 'Button label on primary', fg: 'primary-foreground', bg: 'primary', kind: 'text', where: 'default buttons (Type this snippet, Resolve)' },
-  { group: 'Text', name: 'Secondary text on your leaderboard row', fg: 'muted-foreground', bg: m('accent', 0.6, 'card'), kind: 'text', where: 'your row on a snippet\'s leaderboard (bg-accent/60), aid tags included' },
+  {
+    group: 'Text',
+    name: 'Secondary text on your leaderboard row',
+    fg: 'muted-foreground',
+    bg: m('accent', 0.6, 'card'),
+    kind: 'text',
+    where: "your row on a snippet's leaderboard (bg-accent/60), aid tags included",
+  },
   { group: 'Text', name: 'Suggestion detail on the highlighted row', fg: 'accent-foreground', bg: 'accent', kind: 'text', where: 'the suggestion list while typing' },
   { group: 'Accent text', name: 'Label on a hovered item', fg: 'accent-foreground', bg: 'accent', kind: 'text', where: 'hovered menu items, highlighted rows' },
   { group: 'Accent text', name: 'Label on secondary', fg: 'secondary-foreground', bg: 'secondary', kind: 'text', where: 'secondary buttons and badges' },
@@ -111,7 +125,14 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Code', name: 'Type', fg: 'code-type', bg: 'card', kind: 'text', where: 'typed code' },
   { group: 'Code', name: 'Punctuation', fg: 'code-punctuation', bg: 'card', kind: 'text', where: 'typed code' },
   { group: 'Code', name: 'Comment', fg: 'code-comment', bg: 'card', kind: 'text', where: 'typed code' },
-  { group: 'Code', name: 'Mistake on its tint', fg: 'destructive', bg: 'destructive-muted', kind: 'text', where: 'a wrong character (also wavy-underlined); destructive buttons and badges (Clear…, Remove run, Cheating)' },
+  {
+    group: 'Code',
+    name: 'Mistake on its tint',
+    fg: 'destructive',
+    bg: 'destructive-muted',
+    kind: 'text',
+    where: 'a wrong character (also wavy-underlined); destructive buttons and badges (Clear…, Remove run, Cheating)',
+  },
   // Each character is its token colour mixed with the secondary text colour (editor.css, span.c).
   { group: 'Code', name: 'Untyped plain text', fg: m('foreground', d.untyped, 'muted-foreground'), bg: 'card', kind: 'text', where: 'code still to type' },
   { group: 'Code', name: 'Untyped keyword', fg: m('code-keyword', d.untyped, 'muted-foreground'), bg: 'card', kind: 'text', where: 'code still to type' },
@@ -119,10 +140,24 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Code', name: 'Next character', fg: m('foreground', d.caret, 'muted-foreground'), bg: 'card', kind: 'text', where: 'the character at the caret' },
   { group: 'Code', name: 'Next character in a comment', fg: m('code-comment', d.caret, 'muted-foreground'), bg: 'card', kind: 'text', where: 'the character at the caret' },
   { group: 'Code', name: 'Auto-inserted text', fg: m('foreground', d.auto, 'muted-foreground'), bg: 'card', kind: 'text', where: 'auto-indent and auto-close text' },
-  { group: 'Code', name: 'Auto-closed closer waiting', fg: m('foreground', d.pending, 'muted-foreground'), bg: 'accent', kind: 'text', where: 'a closing bracket auto-close inserted, before the player reaches it' },
+  {
+    group: 'Code',
+    name: 'Auto-closed closer waiting',
+    fg: m('foreground', d.pending, 'muted-foreground'),
+    bg: 'accent',
+    kind: 'text',
+    where: 'a closing bracket auto-close inserted, before the player reaches it',
+  },
   { group: 'Code', name: 'Line numbers', fg: m('muted-foreground', d.gutter, 'card'), bg: 'card', kind: 'text', where: 'the gutter' },
-  { group: 'Code', name: 'Current line number', fg: 'primary', bg: 'card', kind: 'text', where: 'the gutter, the caret\'s line' },
-  ...(['keyword', 'string', 'number', 'function', 'type'] as const).map((c) => ({ group: 'Code', name: `Suggestion icon (${c})`, fg: `code-${c}`, bg: 'popover', kind: 'text' as Kind, where: 'the suggestion list (kw, ƒ …); the highlighted row draws them in its text colour' })),
+  { group: 'Code', name: 'Current line number', fg: 'primary', bg: 'card', kind: 'text', where: "the gutter, the caret's line" },
+  ...(['keyword', 'string', 'number', 'function', 'type'] as const).map((c) => ({
+    group: 'Code',
+    name: `Suggestion icon (${c})`,
+    fg: `code-${c}`,
+    bg: 'popover',
+    kind: 'text' as Kind,
+    where: 'the suggestion list (kw, ƒ …); the highlighted row draws them in its text colour',
+  })),
 
   { group: 'Text', name: 'Inactive tab label', fg: 'muted-foreground', bg: 'muted', kind: 'text', where: 'admin tabs, gallery tabs (text-muted-foreground)' },
   { group: 'Text', name: 'Ad placeholder size', fg: 'muted-foreground', bg: 'muted', kind: 'text', where: 'the ad space on results' },
@@ -134,12 +169,27 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Non-text', name: 'Text field border in a dialog', fg: 'input-border', bg: 'popover', kind: 'ui', where: 'the name step, Account & data' },
   { group: 'Non-text', name: 'Focus ring', fg: 'ring', bg: 'background', kind: 'ui', where: 'every focused control' },
   { group: 'Non-text', name: 'Focus ring in a dialog', fg: 'ring', bg: 'popover', kind: 'ui', where: 'focused controls in dialogs' },
-  { group: 'Non-text', name: 'Selected chip vs the page', fg: 'accent', bg: 'background', kind: 'ui', where: 'the tint that marks a selected chip', exempt: 'the label colour also changes (see “Selected chip or nav label”)' },
+  {
+    group: 'Non-text',
+    name: 'Selected chip vs the page',
+    fg: 'accent',
+    bg: 'background',
+    kind: 'ui',
+    where: 'the tint that marks a selected chip',
+    exempt: 'the label colour also changes (see “Selected chip or nav label”)',
+  },
   { group: 'Non-text', name: 'Switch off: its track', fg: 'input-border', bg: 'popover', kind: 'ui', where: 'Smooth caret, Show me on the leaderboards, when off' },
   { group: 'Non-text', name: 'Switch off: thumb on its track', fg: 'background', bg: 'input-border', kind: 'ui', where: 'the switch thumb, when off' },
   { group: 'Non-text', name: 'Switch or checkbox on', fg: 'primary', bg: 'popover', kind: 'ui', where: 'Smooth caret, Show me on the leaderboards' },
   { group: 'Non-text', name: 'Caret', fg: 'primary', bg: 'card', kind: 'ui', where: 'the editor' },
-  ...(['background', 'card', 'popover'] as const).map((g) => ({ group: 'Non-text', name: `Destructive button hover outline on ${g}`, fg: 'destructive', bg: g, kind: 'ui' as Kind, where: 'a destructive button or badge, hovered' })),
+  ...(['background', 'card', 'popover'] as const).map((g) => ({
+    group: 'Non-text',
+    name: `Destructive button hover outline on ${g}`,
+    fg: 'destructive',
+    bg: g,
+    kind: 'ui' as Kind,
+    where: 'a destructive button or badge, hovered',
+  })),
   { group: 'Non-text', name: 'Mistake underline', fg: 'destructive', bg: 'card', kind: 'ui', where: 'wavy underline under a wrong character' },
   { group: 'Non-text', name: 'Slider track', fg: 'muted', bg: 'card', kind: 'ui', where: 'the replay position', exempt: 'the filled part and thumb carry the position' },
   { group: 'Non-text', name: 'Slider fill and thumb', fg: 'primary', bg: 'card', kind: 'ui', where: 'the replay position' },
@@ -152,7 +202,15 @@ const pairs = (d: EditorDims): Pair[] => [
 const NEED: Record<Kind, number> = { text: 4.5, large: 3, ui: 3 }
 const AAA: Record<Kind, number | null> = { text: 7, large: 4.5, ui: null }
 
-const hex = (rgb: number[]) => '#' + rgb.map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, '0')).join('')
+const hex = (rgb: number[]) =>
+  '#' +
+  rgb
+    .map((c) =>
+      Math.round(Math.min(255, Math.max(0, c)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
 const rgbOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 /** `fg` at `alpha` over `bg`, blended in sRGB as the browser composites it. */
 const over = (fg: string, alpha: number, bg: string) => hex(rgbOf(fg).map((c, i) => c * alpha + rgbOf(bg)[i] * (1 - alpha)))

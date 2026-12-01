@@ -12,7 +12,9 @@ export const cpp: Language = {
   indentSize: 4,
   highlight: {
     keywords: [
-      ...'alignas alignof asm auto break case catch class concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do dynamic_cast else enum explicit export extern final for friend goto if inline mutable namespace new noexcept operator override private protected public register reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this thread_local throw try typedef typeid typename union using virtual volatile while'.split(' '),
+      ...'alignas alignof asm auto break case catch class concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do dynamic_cast else enum explicit export extern final for friend goto if inline mutable namespace new noexcept operator override private protected public register reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this thread_local throw try typedef typeid typename union using virtual volatile while'.split(
+        ' ',
+      ),
       ...'true false nullptr'.split(' '),
       // Preprocessor directives: the identifier pattern below lets a name start with #.
       ...'#include #define #undef #if #ifdef #ifndef #elif #else #endif #error #pragma'.split(' '),
@@ -21,7 +23,9 @@ export const cpp: Language = {
       ...'void bool char wchar_t char8_t char16_t char32_t short int long float double signed unsigned'.split(' '),
       ...'size_t ptrdiff_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t'.split(' '),
       // The standard library's most used types, coloured as VS Code colours them after std::.
-      ...'string string_view vector array list deque map set unordered_map unordered_set pair tuple optional variant span unique_ptr shared_ptr weak_ptr function ifstream ofstream istringstream ostringstream'.split(' '),
+      ...'string string_view vector array list deque map set unordered_map unordered_set pair tuple optional variant span unique_ptr shared_ptr weak_ptr function ifstream ofstream istringstream ostringstream'.split(
+        ' ',
+      ),
     ],
     identifier: '#?[A-Za-z_]\\w*',
     lineComments: ['//'],

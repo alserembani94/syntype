@@ -12,7 +12,9 @@ export const java: Language = {
   indentSize: 4,
   highlight: {
     keywords: [
-      ...'abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try volatile while'.split(' '),
+      ...'abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try volatile while'.split(
+        ' ',
+      ),
       // Contextual keywords, coloured as keywords where Java 21 code uses them.
       ...'record sealed permits non-sealed var yield'.split(' '),
       ...'true false null'.split(' '),

@@ -4,26 +4,8 @@
  * replays submitted runs through exactly this code. The React hook is
  * src/hooks/useTypingTest.ts.
  */
-import {
-  acceptCompletion,
-  backspace,
-  createRun,
-  isFinished,
-  move,
-  typeChar,
-  type Move,
-  type Run,
-  type RunOptions,
-} from './engine'
-import {
-  bufferText,
-  filterEntries,
-  getSuggestions,
-  suggestContext,
-  wordStart,
-  type SuggestConfig,
-  type Suggestion,
-} from './suggest'
+import { acceptCompletion, backspace, createRun, isFinished, move, typeChar, type Move, type Run, type RunOptions } from './engine'
+import { bufferText, filterEntries, getSuggestions, suggestContext, wordStart, type SuggestConfig, type Suggestion } from './suggest'
 import type { ServiceEntry, ServiceRequest, ServiceResponse } from './service'
 import { wpm, type Sample } from './stats'
 import type { Snippet } from '../languages/types'
@@ -94,11 +76,9 @@ export type LoggedAction =
 
 /** Appends to the log; a replay (RunOptions.inPlace) appends in place, as copying made it O(n²). */
 /** Appends a sample; a replay appends in place, as the log does (a 30-minute run has 1,800). */
-const sampled = (s: TestState, now: number): Sample[] =>
-  s.run.inPlace ? (s.samples.push(sample(s, now)), s.samples) : [...s.samples, sample(s, now)]
+const sampled = (s: TestState, now: number): Sample[] => (s.run.inPlace ? (s.samples.push(sample(s, now)), s.samples) : [...s.samples, sample(s, now)])
 
-const logged = (s: TestState, a: LoggedAction): TestState =>
-  s.run.inPlace ? (s.log.push(a), { ...s }) : { ...s, log: [...s.log, a] }
+const logged = (s: TestState, a: LoggedAction): TestState => (s.run.inPlace ? (s.log.push(a), { ...s }) : { ...s, log: [...s.log, a] })
 
 export type Action =
   | { type: 'load'; snippet: Snippet; options: TestOptions }
@@ -131,7 +111,11 @@ function resumed(s: TestState, now: number): TestState {
 const usesService = (s: TestState) => !!s.suggestConfig?.service && s.serviceReady
 
 /** VS Code selects a recommended item when the list opens; otherwise the first. */
-const firstSelection = (items: Suggestion[]) => Math.max(0, items.findIndex((i) => i.preselect))
+const firstSelection = (items: Suggestion[]) =>
+  Math.max(
+    0,
+    items.findIndex((i) => i.preselect),
+  )
 
 /** Narrows a service list to the letters typed since it opened. Closes when nothing matches. */
 function refilter(run: Run, list: SuggestState): SuggestState | null {
@@ -182,8 +166,7 @@ function afterTyping(s: TestState, ch: string): TestState {
 
   const ws = wordStart(s.run, cfg)
   // An open list keeps filtering while the word it opened for grows.
-  if (s.suggest?.entries && (s.suggest.start === ws || (ws < 0 && s.suggest.start < s.run.pos)))
-    return { ...s, suggest: refilter(s.run, s.suggest) }
+  if (s.suggest?.entries && (s.suggest.start === ws || (ws < 0 && s.suggest.start < s.run.pos))) return { ...s, suggest: refilter(s.run, s.suggest) }
   // Still waiting on a request for this word: the answer is filtered on arrival.
   if (s.request && s.request.start === ws) return s
   if (ws >= 0 && ws === s.run.pos - 1 && !cfg.quiet[ws]) return requestAt(s, ws)
@@ -334,9 +317,7 @@ export function reducer(s: TestState, a: Action): TestState {
       return s.suggest || s.request ? { ...s, suggest: null, request: null } : s
 
     case 'pause':
-      return s.phase === 'running' && !s.pausedAt
-        ? { ...logged(s, { type: 'pause', now: a.now }), pausedAt: a.now, suggest: null, request: null }
-        : s
+      return s.phase === 'running' && !s.pausedAt ? { ...logged(s, { type: 'pause', now: a.now }), pausedAt: a.now, suggest: null, request: null } : s
 
     case 'resume':
       return s.pausedAt ? resumed(logged(s, { type: 'resume', now: a.now }), a.now) : s

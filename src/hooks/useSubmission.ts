@@ -9,11 +9,7 @@ import { turnstileToken } from '../lib/turnstile'
 import type { TestState } from '../lib/typing'
 
 /** What the results screen says about the leaderboard. */
-export type SubmitView =
-  | { status: 'sending' }
-  | { status: 'unnamed' }
-  | { status: 'not-counted' }
-  | Submission
+export type SubmitView = { status: 'sending' } | { status: 'unnamed' } | { status: 'not-counted' } | Submission
 
 /**
  * Sends a signed-in player's finished runs to the leaderboard: a run token

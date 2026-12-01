@@ -117,9 +117,7 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
             <span className="dot" />
             <span>{snippet.name} · replay</span>
           </div>
-          <span className="lang">
-            {runSpeed(run)}
-          </span>
+          <span className="lang">{runSpeed(run)}</span>
         </div>
         {replay === 'missing' ? (
           <div className="p-4">

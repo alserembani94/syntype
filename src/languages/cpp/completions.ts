@@ -45,7 +45,13 @@ export const packs: VocabularyPack[] = [
   header('functional', [...items('function', 'class'), ...items('invoke bind', 'function')]),
   header(
     'algorithm',
-    [...items('sort stable_sort find find_if count count_if copy copy_if transform remove_if reverse min max clamp any_of all_of none_of for_each binary_search lower_bound unique', 'function'), ...items('ranges', 'module')],
+    [
+      ...items(
+        'sort stable_sort find find_if count count_if copy copy_if transform remove_if reverse min max clamp any_of all_of none_of for_each binary_search lower_bound unique',
+        'function',
+      ),
+      ...items('ranges', 'module'),
+    ],
     { ranges: items('sort find find_if count_if copy transform reverse min max any_of all_of none_of for_each', 'function') },
   ),
   header('numeric', items('accumulate reduce iota inner_product partial_sum', 'function')),

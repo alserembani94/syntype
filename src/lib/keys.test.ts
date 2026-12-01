@@ -197,7 +197,7 @@ describe('shortcuts', () => {
 })
 
 describe('other views', () => {
-  it('keys don\'t type outside the typing view', () => {
+  it("keys don't type outside the typing view", () => {
     const { actions, press } = setup({ typing: false })
     for (const k of ['a', 'Enter', 'Backspace', 'Tab']) expect(press(key(k)).preventDefault).not.toHaveBeenCalled()
     expect(actions.type).not.toHaveBeenCalled()

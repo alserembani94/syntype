@@ -7,7 +7,10 @@ import { blockOwners, changedThemes, FILE_READERS, parseDiff, plan, ROWS, rowFil
 const TRACKED = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
 const isGlob = (p: string) => /[*?{[]/.test(p)
 const modified = (...paths: string[]): Changed[] => paths.map((path) => ({ path, status: 'M' }))
-const commands = (changed: Changed[], diffs = {}) => plan(changed, diffs).filter((c) => c.kind === 'run').map((c) => c.command)
+const commands = (changed: Changed[], diffs = {}) =>
+  plan(changed, diffs)
+    .filter((c) => c.kind === 'run')
+    .map((c) => c.command)
 
 describe('the matrix names real paths', () => {
   it.each(ROWS.flatMap((r) => r.patterns.map((p) => [r.id, p])))('%s: %s', (_, pattern) => {
@@ -16,13 +19,22 @@ describe('the matrix names real paths', () => {
 
   it.each(ROWS.flatMap((r) => r.examples.map((e) => [r.id, e])))('%s catches %s', (id, example) => {
     expect(existsSync(example)).toBe(true)
-    expect(rowFiles(ROWS.find((r) => r.id === id)!, modified(example))).toEqual([example])
+    expect(
+      rowFiles(
+        ROWS.find((r) => r.id === id)!,
+        modified(example),
+      ),
+    ).toEqual([example])
   })
 
   it('names tests that exist, for files that exist', () => {
     for (const r of FILE_READERS) {
       for (const t of r.tests) expect(existsSync(t), t).toBe(true)
-      for (const p of r.patterns) expect(TRACKED.some((f) => matchesGlob(f, p)), p).toBe(true)
+      for (const p of r.patterns)
+        expect(
+          TRACKED.some((f) => matchesGlob(f, p)),
+          p,
+        ).toBe(true)
     }
   })
 })
@@ -61,7 +73,10 @@ describe('plan', () => {
 
   it('checks the changed theme, and only that one', () => {
     const css = 'src/themes/themes.css'
-    const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="phosphor"]')) + 2
+    const line =
+      readFileSync(css, 'utf8')
+        .split('\n')
+        .findIndex((l) => l.includes('[data-syntype-theme="phosphor"]')) + 2
     const checks = plan(modified(css), { [css]: { lines: [line], text: [] } })
     expect(commands(modified(css), { [css]: { lines: [line], text: [] } }).at(-1)).toBe('npm run check:pages -- --themes phosphor')
     expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run measure:contrast', 'npm run check:visual'])
@@ -73,7 +88,10 @@ describe('plan', () => {
 
   it('checks Light and Dark with the changed theme when a screen changes too', () => {
     const css = 'src/themes/themes.css'
-    const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="tritanopia"]')) + 2
+    const line =
+      readFileSync(css, 'utf8')
+        .split('\n')
+        .findIndex((l) => l.includes('[data-syntype-theme="tritanopia"]')) + 2
     expect(commands(modified(css, 'src/components/Results.tsx'), { [css]: { lines: [line], text: [] } }).at(-1)).toBe('npm run check:pages -- --themes light,dark,tritanopia')
   })
 
@@ -86,7 +104,12 @@ describe('plan', () => {
   it('rebuilds the Languages page and reminds to republish it', () => {
     const checks = plan([{ path: 'src/languages/zig/meta.ts', status: '?' }])
     expect(checks.map((c) => c.command)).toContain('npm run build:languages')
-    expect(checks.filter((c) => c.kind === 'reminder').map((c) => c.command).join()).toMatch(/Languages artifact.*og-image/)
+    expect(
+      checks
+        .filter((c) => c.kind === 'reminder')
+        .map((c) => c.command)
+        .join(),
+    ).toMatch(/Languages artifact.*og-image/)
   })
 
   it('runs only the CLAUDE.md test for CLAUDE.md', () => {
@@ -99,7 +122,9 @@ describe('plan', () => {
   })
 
   it('reminds of the engine version for a change replay goes through', () => {
-    const reminders = plan(modified('src/lib/engine.ts')).filter((c) => c.kind === 'reminder').map((c) => c.command)
+    const reminders = plan(modified('src/lib/engine.ts'))
+      .filter((c) => c.kind === 'reminder')
+      .map((c) => c.command)
     expect(reminders.join()).toMatch(/ENGINE_VERSION.*engineOptions.*record:golden/)
   })
 

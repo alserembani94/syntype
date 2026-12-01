@@ -25,14 +25,7 @@ export interface Checked {
   durationMs: number
 }
 
-export type Rejection =
-  | 'invalid-log'
-  | 'too-long'
-  | 'not-finished'
-  | 'result-mismatch'
-  | 'low-accuracy'
-  | 'too-fast'
-  | 'too-even'
+export type Rejection = 'invalid-log' | 'too-long' | 'not-finished' | 'result-mismatch' | 'low-accuracy' | 'too-fast' | 'too-even'
 
 export const REJECTIONS: Record<Rejection, string> = {
   'invalid-log': 'The run’s keystroke log isn’t valid.',

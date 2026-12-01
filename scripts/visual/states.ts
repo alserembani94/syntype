@@ -259,7 +259,13 @@ export const STATES: State[] = [
     area: 'My runs',
     title: 'One snippet’s runs',
     history: true,
-    open: (p) => p.goto('/runs?lang=python&length=short&snippet=clamp.py').then(() => p.getByRole('heading', { name: /clamp\.py/ }).first().waitFor()),
+    open: (p) =>
+      p.goto('/runs?lang=python&length=short&snippet=clamp.py').then(() =>
+        p
+          .getByRole('heading', { name: /clamp\.py/ })
+          .first()
+          .waitFor(),
+      ),
   },
   {
     id: 'runs-replay',
@@ -340,7 +346,12 @@ export const STATES: State[] = [
   { id: 'admin-activity', area: 'Admin', title: 'Activity', open: (p) => p.goto('/admin#activity').then(() => p.getByText('Renamed').first().waitFor()) },
 
   // ——— Design system gallery (/admin/gallery; made-up content) ———
-  { id: 'gallery', area: 'Gallery', title: 'Every component', open: (p) => p.goto('/admin/gallery').then(() => p.getByRole('heading', { name: 'Composites', level: 2 }).waitFor()) },
+  {
+    id: 'gallery',
+    area: 'Gallery',
+    title: 'Every component',
+    open: (p) => p.goto('/admin/gallery').then(() => p.getByRole('heading', { name: 'Composites', level: 2 }).waitFor()),
+  },
   {
     id: 'gallery-focus',
     area: 'Gallery',

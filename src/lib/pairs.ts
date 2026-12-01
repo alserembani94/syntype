@@ -73,9 +73,7 @@ export function computePairs(code: string, lang: PairSource): Pairs {
   // at this character, so a Python prefix such as f" wins over a bare ".
   for (let i = 0; i < n; i++) {
     if (closeOf[i] < 0) continue
-    const p = pairs
-      .filter((c) => c.open.endsWith(code[i]) && code.slice(i - c.open.length + 1, i + 1) === c.open)
-      .sort((a, b) => b.open.length - a.open.length)[0]
+    const p = pairs.filter((c) => c.open.endsWith(code[i]) && code.slice(i - c.open.length + 1, i + 1) === c.open).sort((a, b) => b.open.length - a.open.length)[0]
     if (!p) continue
     const scope = scopeOf[i]
     const tok = scope >= 0 ? toks[scope] : null

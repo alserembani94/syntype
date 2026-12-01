@@ -59,9 +59,15 @@ export function setUpApi() {
     env.snippetData = new Map((await snippetFiles(LANGUAGES)).map((f) => [f.fingerprint, f]))
     // The real migrations, in order, one statement at a time.
     const dir = new URL('../../migrations/', import.meta.url)
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    for (const file of readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
       const sql = readFileSync(new URL(file, dir), 'utf8').replace(/--[^\n]*/g, '')
-      for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) await env.db.prepare(stmt).run()
+      for (const stmt of sql
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean))
+        await env.db.prepare(stmt).run()
     }
   }, 60_000)
   afterAll(() => dispose?.())
@@ -114,17 +120,18 @@ function req(
 }
 
 export const cookieFrom = (res: Response, name: string) =>
-  res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`))?.split(';')[0].slice(name.length + 1)
+  res.headers
+    .getSetCookie()
+    .find((c) => c.startsWith(`${name}=`))
+    ?.split(';')[0]
+    .slice(name.length + 1)
 
 /** Signs in through the whole flow; returns the session cookie and where it landed. */
 export async function signIn(provider: 'github' | 'google', fetchImpl: Deps['fetch'], ret = '/runs') {
   const start = await handle(new Request(`${SITE}/api/auth/${provider}/start?return=${encodeURIComponent(ret)}`), deps(fetchImpl))
   const pending = cookieFrom(start, SIGNIN_COOKIE)!
   const state = new URL(start.headers.get('Location')!).searchParams.get('state')!
-  const back = await handle(
-    new Request(`${SITE}/api/auth/${provider}/callback?code=abc&state=${state}`, { headers: { Cookie: `${SIGNIN_COOKIE}=${pending}` } }),
-    deps(fetchImpl),
-  )
+  const back = await handle(new Request(`${SITE}/api/auth/${provider}/callback?code=abc&state=${state}`, { headers: { Cookie: `${SIGNIN_COOKIE}=${pending}` } }), deps(fetchImpl))
   return { start, back, session: cookieFrom(back, SESSION_COOKIE) }
 }
 
@@ -198,12 +205,21 @@ export function runHelpers(current: () => { snippet: Snippet; fp: string }) {
   /** An honest run of the snippet; `speed` scales how fast it's typed. */
   const honestRunOf = (speed = 1, seed = 5) => honestRun(PYTHON, current().snippet, RUN_AIDS, { speed, seed, acceptSuggestions: false })
   /** Starts at t0 and submits right after finishing (or `late` ms later). */
-  async function submit(session: string, run: ReturnType<typeof honestRunOf>, opts: { t0?: number; late?: number; turnstileToken?: string; token?: string; engine?: number | null } = {}) {
+  async function submit(
+    session: string,
+    run: ReturnType<typeof honestRunOf>,
+    opts: { t0?: number; late?: number; turnstileToken?: string; token?: string; engine?: number | null } = {},
+  ) {
     const t0 = opts.t0 ?? Date.now()
     const token = opts.token ?? (await start(session, new Date(t0)))
     // The engine version as the game sends it; null leaves it out, as pages from before engine versions did.
     const engine = opts.engine === null ? undefined : (opts.engine ?? ENGINE_VERSION)
-    const res = await post('/api/runs', session, { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person', engine }, new Date(t0 + run.duration + (opts.late ?? 1500)))
+    const res = await post(
+      '/api/runs',
+      session,
+      { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person', engine },
+      new Date(t0 + run.duration + (opts.late ?? 1500)),
+    )
     return { status: res.status, body: (await res.json()) as Answer, token }
   }
   return { post, start, honestRun: honestRunOf, submit }

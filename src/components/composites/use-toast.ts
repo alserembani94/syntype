@@ -22,4 +22,3 @@ export function useToast() {
   if (!api) throw new Error('useToast needs a <Toaster> above it')
   return api
 }
-

@@ -44,7 +44,12 @@ const app = safe(
     read((f) => f.startsWith('index-') && f.endsWith('.js')),
   ),
 )
-const worker = zlib.gzipSync(read((f) => f.startsWith('worker-') && f.endsWith('.js')), { level: 9 }).toString('base64')
+const worker = zlib
+  .gzipSync(
+    read((f) => f.startsWith('worker-') && f.endsWith('.js')),
+    { level: 9 },
+  )
+  .toString('base64')
 // index.html's theme script, which applies the saved theme before the first paint.
 const themeBoot = fs.readFileSync('index.html', 'utf8').match(/<script id="theme-boot">[\s\S]*?<\/script>/)?.[0]
 if (!themeBoot) throw new Error('index.html has no <script id="theme-boot">')

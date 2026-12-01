@@ -76,8 +76,7 @@ export function safeReturn(path: string | null): string {
 }
 
 /** Any JSON answer. Routes answer through their context's typed `reply`; this is for the router's own failures. */
-const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
+const json = (body: unknown, status = 200, headers: HeadersInit = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
 
 const failure = (status: number, error: string) => json({ error } satisfies ErrorAnswer, status)
 
@@ -210,7 +209,9 @@ export const ROUTES: Route[] = [
     auth: 'public',
     async handle(ctx) {
       // Up, and with its tables: the migrations in migrations/ have been applied.
-      const row = await ctx.db.prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')").first<{ tables: number }>()
+      const row = await ctx.db
+        .prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')")
+        .first<{ tables: number }>()
       return ctx.reply({ ok: true, database: row !== null, tables: row?.tables === 4 })
     },
   }),
@@ -257,7 +258,12 @@ export const ROUTES: Route[] = [
         const profile = await exchange(provider, config, originOf(request, config), code, pending.cv, deps.fetch, now.getTime())
         const player = await playerFor(db, provider, profile, now)
         await touch(db, player, now)
-        const session = await sign(config.SESSION_SECRET, { k: 'session', p: player.id, v: player.session_version, exp: now.getTime() + SESSION_DAYS * 86_400_000 } satisfies Session)
+        const session = await sign(config.SESSION_SECRET, {
+          k: 'session',
+          p: player.id,
+          v: player.session_version,
+          exp: now.getTime() + SESSION_DAYS * 86_400_000,
+        } satisfies Session)
         return redirect(pending.r, [clearPending, cookie(SESSION_COOKIE, session, { maxAge: SESSION_DAYS * 86_400, secure })])
       } catch (err) {
         console.warn('Sign-in failed:', err instanceof Error ? err.message : err)
@@ -318,7 +324,9 @@ export const ROUTES: Route[] = [
   route('POST /api/me/delete', {
     auth: 'player',
     handle: async (ctx) =>
-      ctx.result(await deleteAccount(ctx.db, ctx.player, ctx.body), () => ctx.reply({ deleted: true }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }) })),
+      ctx.result(await deleteAccount(ctx.db, ctx.player, ctx.body), () =>
+        ctx.reply({ deleted: true }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }) }),
+      ),
   }),
 
   route('POST /api/me/signout-everywhere', {
@@ -354,7 +362,8 @@ export const ROUTES: Route[] = [
     rawBody: true,
     async handle(ctx) {
       const read = await readJson(ctx.request, MAX_BODY)
-      if (!read.ok) return read.status === 413 ? json({ accepted: false, reason: 'too-long', error: rejectionMessage('too-long') } satisfies ErrorAnswer, 413) : ctx.fail(400, 'Send JSON.')
+      if (!read.ok)
+        return read.status === 413 ? json({ accepted: false, reason: 'too-long', error: rejectionMessage('too-long') } satisfies ErrorAnswer, 413) : ctx.fail(400, 'Send JSON.')
       const { db, config, deps } = ctx
       const result = await submitRun({ db, config, assets: deps.assets, fetch: deps.fetch, ip: ctx.request.headers.get('CF-Connecting-IP') }, ctx.player, read.value, ctx.now)
       return result.ok ? ctx.reply({ accepted: true, ...result.run }) : json({ accepted: false, reason: result.reason, error: result.error } satisfies ErrorAnswer, result.status)

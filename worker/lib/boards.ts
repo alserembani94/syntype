@@ -85,7 +85,10 @@ export async function board(db: Db, assets: Assets, fingerprint: string, aids: s
   const live = (await currentSnippets(assets, now)).find((s) => s.fingerprint === fingerprint)
   const version = live
     ? null
-    : await db.prepare('SELECT language, name, length, code FROM snippet_versions WHERE fingerprint = ?').bind(fingerprint).first<{ language: string; name: string; length: SnippetLength; code: string }>()
+    : await db
+        .prepare('SELECT language, name, length, code FROM snippet_versions WHERE fingerprint = ?')
+        .bind(fingerprint)
+        .first<{ language: string; name: string; length: SnippetLength; code: string }>()
   if (!live && !version) return null
   const { results } = await db
     .prepare(
@@ -178,11 +181,12 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
       length: row.length,
       code: row.code,
       // The log's own rules; for a log kept before it had them, the first ones kept with its snippet version.
-      rules: row.rules !== null
-        ? (JSON.parse(row.rules) as { pairs: CompactPairs; wordChar: string })
-        : row.pairs !== null && row.word_char !== null
-          ? { pairs: JSON.parse(row.pairs) as CompactPairs, wordChar: row.word_char }
-          : null,
+      rules:
+        row.rules !== null
+          ? (JSON.parse(row.rules) as { pairs: CompactPairs; wordChar: string })
+          : row.pairs !== null && row.word_char !== null
+            ? { pairs: JSON.parse(row.pairs) as CompactPairs, wordChar: row.word_char }
+            : null,
     },
     engine: row.engine,
     log: row.log,
@@ -197,7 +201,12 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
  * only that player's rows, never the whole table.
  */
 export async function runRemoval(db: Db, runId: string, playerId: string) {
-  const rows = (await db.prepare('SELECT player_id, fingerprint, aids FROM bests WHERE player_id = ? AND run_id = ?').bind(playerId, runId).all<{ player_id: string; fingerprint: string; aids: string }>()).results
+  const rows = (
+    await db
+      .prepare('SELECT player_id, fingerprint, aids FROM bests WHERE player_id = ? AND run_id = ?')
+      .bind(playerId, runId)
+      .all<{ player_id: string; fingerprint: string; aids: string }>()
+  ).results
   if (!rows.length) return null
   const { player_id: player, fingerprint } = rows[0]
   const writes = [

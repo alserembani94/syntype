@@ -34,7 +34,16 @@ const primitives: Primitive[] = [...css.matchAll(/^\s*--([\w-]+):\s*(#[0-9a-f]{6
 function over(rgba: string, base: string) {
   const c = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16)
   const a = c(rgba, 7) / 255
-  return '#' + [1, 3, 5].map((i) => Math.round(c(rgba, i) * a + c(base, i) * (1 - a)).toString(16).padStart(2, '0')).join('')
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(c(rgba, i) * a + c(base, i) * (1 - a))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
 }
 
 /** OKLCH lightness, chroma and hue (degrees) of an sRGB #rrggbb. */
@@ -55,8 +64,19 @@ function oklch(hex: string) {
 
 /** Tailwind's lightness ladder (OKLCH L of each step of its neutral scales), with white and black at the ends. */
 const LADDER: [number, number][] = [
-  [0, 1], [50, 0.985], [100, 0.97], [200, 0.922], [300, 0.87], [400, 0.708], [500, 0.556],
-  [600, 0.439], [700, 0.371], [800, 0.269], [900, 0.205], [950, 0.145], [1000, 0],
+  [0, 1],
+  [50, 0.985],
+  [100, 0.97],
+  [200, 0.922],
+  [300, 0.87],
+  [400, 0.708],
+  [500, 0.556],
+  [600, 0.439],
+  [700, 0.371],
+  [800, 0.269],
+  [900, 0.205],
+  [950, 0.145],
+  [1000, 0],
 ]
 /** Where a lightness falls on the ladder, interpolated (e.g. 131.8). */
 function ladderStep(L: number) {
@@ -69,8 +89,23 @@ function ladderStep(L: number) {
 }
 /** Tailwind's colour families by OKLCH hue. */
 const HUES: Record<string, number> = {
-  rose: 16, red: 25, orange: 47, amber: 70, yellow: 86, lime: 131, green: 150, emerald: 163, teal: 183,
-  cyan: 215, sky: 237, blue: 260, indigo: 277, violet: 293, purple: 304, fuchsia: 322, pink: 354,
+  rose: 16,
+  red: 25,
+  orange: 47,
+  amber: 70,
+  yellow: 86,
+  lime: 131,
+  green: 150,
+  emerald: 163,
+  teal: 183,
+  cyan: 215,
+  sky: 237,
+  blue: 260,
+  indigo: 277,
+  violet: 293,
+  purple: 304,
+  fuchsia: 322,
+  pink: 354,
 }
 /** The family a colour is named after: blue-tinted greys are slate, colourless ones gray, the rest by nearest hue. */
 function hueFamily({ C, H }: { C: number; H: number }) {
@@ -130,11 +165,19 @@ describe('primitives', () => {
   it('has every step of the type, radius, shadow, motion and spacing scales', () => {
     const declared = new Set([...css.matchAll(/^\s*--([\w-]+):/gm)].map((m) => m[1]))
     const scales = [
-      'font-sans', 'font-mono', 'font-display',
+      'font-sans',
+      'font-mono',
+      'font-display',
       ...['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', 'display'].map((s) => `text-${s}`),
-      'radius', ...['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', 'full'].map((s) => `radius-${s}`),
+      'radius',
+      ...['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', 'full'].map((s) => `radius-${s}`),
       ...['sm', 'md', 'lg', 'xl'].map((s) => `shadow-${s}`),
-      'duration-fast', 'duration-normal', 'duration-slow', 'duration-theme', 'ease-out', 'spacing',
+      'duration-fast',
+      'duration-normal',
+      'duration-slow',
+      'duration-theme',
+      'ease-out',
+      'spacing',
     ]
     for (const s of scales) expect(declared.has(s), `--${s}`).toBe(true)
     // Body text is 16px, the radius Nova's 10px.

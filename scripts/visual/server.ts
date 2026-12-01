@@ -125,7 +125,13 @@ export async function startServer(root: string, seed: string, { variant = 'app' 
   lock(root)
   const assets = distOf(root, variant)
   if (!existsSync(join(assets, 'index.html'))) throw new Error(`No build at ${assets}: run without --no-build first.`)
-  if (await fetch(`${BASE}/api/health`).then(() => true, () => false)) throw new Error(`Something is already serving ${BASE}; stop it first, or set VISUAL_PORT to another port.`)
+  if (
+    await fetch(`${BASE}/api/health`).then(
+      () => true,
+      () => false,
+    )
+  )
+    throw new Error(`Something is already serving ${BASE}; stop it first, or set VISUAL_PORT to another port.`)
   const state = join(root, OUT_DIR, 'state')
   rmSync(state, { recursive: true, force: true })
   npx(root, ['wrangler', 'd1', 'migrations', 'apply', 'syntype', '--local', '--persist-to', state])
@@ -154,7 +160,10 @@ export async function startServer(root: string, seed: string, { variant = 'app' 
   child.stderr.on('data', (d) => (output += d))
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null) throw new Error(`wrangler dev exited:\n${output}`)
-    const ok = await fetch(`${BASE}/api/health`).then((r) => r.ok, () => false)
+    const ok = await fetch(`${BASE}/api/health`).then(
+      (r) => r.ok,
+      () => false,
+    )
     if (ok) {
       return {
         stop: async () => {

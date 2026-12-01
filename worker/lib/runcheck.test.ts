@@ -62,7 +62,9 @@ describe('forged runs fail', () => {
     const { log, claim } = honest(`${f.language}/${f.name}`, OFF)
     expect(checkRun(f, OFF, log.slice(0, -5), claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'not-finished' })
     expect(checkRun(f, OFF, log, { ...claim, wpm: claim.wpm + 20 }, ENGINE_VERSION)).toEqual({ ok: false, reason: 'result-mismatch' })
-    expect(checkRun(f, OFF, log, { ...claim, accuracy: 100, wpm: claim.wpm }, ENGINE_VERSION)).toMatchObject(claim.accuracy > 99 ? { ok: true } : { ok: false, reason: 'result-mismatch' })
+    expect(checkRun(f, OFF, log, { ...claim, accuracy: 100, wpm: claim.wpm }, ENGINE_VERSION)).toMatchObject(
+      claim.accuracy > 99 ? { ok: true } : { ok: false, reason: 'result-mismatch' },
+    )
   })
 
   it('a log for another snippet', () => {

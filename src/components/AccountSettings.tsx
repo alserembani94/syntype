@@ -140,23 +140,23 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
       onClose={onClose}
       className="sm:max-w-xl"
     >
-
       <section className="grid gap-2 border-t pt-3" aria-labelledby="acct-boards">
-        <h3 id="acct-boards" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Leaderboards</h3>
-        <LabelledCheckbox
-          label="Show me on the leaderboards"
-          aria-describedby="acct-boards-hint"
-          isSelected={!hidden}
-          onChange={(shown) => void showOnBoards(shown)}
-        />
+        <h3 id="acct-boards" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Leaderboards
+        </h3>
+        <LabelledCheckbox label="Show me on the leaderboards" aria-describedby="acct-boards-hint" isSelected={!hidden} onChange={(shown) => void showOnBoards(shown)} />
         <p id="acct-boards-hint" className={NOTE}>
-          {hidden ? 'Hidden: nobody else sees your runs or name. Your runs are still kept, and you still see your own place.' : 'Your name and best runs are public on each snippet’s board.'}
+          {hidden
+            ? 'Hidden: nobody else sees your runs or name. Your runs are still kept, and you still see your own place.'
+            : 'Your name and best runs are public on each snippet’s board.'}
         </p>
         {player.hiddenByModerator && <p className="text-xs text-destructive">A moderator has hidden you from the leaderboards, so you stay hidden whatever this switch says.</p>}
       </section>
 
       <section className="grid gap-2 border-t pt-3" aria-labelledby="acct-entries">
-        <h3 id="acct-entries" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Your entries</h3>
+        <h3 id="acct-entries" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Your entries
+        </h3>
         {entries === null ? (
           <p className={NOTE}>Loading…</p>
         ) : entries === 'error' ? (
@@ -175,12 +175,7 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
                 </span>
                 {confirming === e.runId ? (
                   <span className="flex gap-1.5">
-                    <Button
-                      variant="destructive"
-                      size="xs"
-                      isDisabled={busy}
-                      onPress={() => void removeEntry(e.runId)}
-                    >
+                    <Button variant="destructive" size="xs" isDisabled={busy} onPress={() => void removeEntry(e.runId)}>
                       Delete
                     </Button>
                     <Button variant="outline" size="xs" onPress={() => setConfirming(null)}>
@@ -200,34 +195,36 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
       </section>
 
       <section className="grid gap-2 border-t pt-3" aria-labelledby="acct-sessions">
-        <h3 id="acct-sessions" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Devices</h3>
+        <h3 id="acct-sessions" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Devices
+        </h3>
         <p className={NOTE}>Signs you out on every device and browser where you’re signed in, this one included. Use it if you signed in somewhere you no longer use.</p>
         <div>
-          <Button
-            variant="outline"
-            isDisabled={busy}
-            onPress={() => void endSessions()}
-          >
+          <Button variant="outline" isDisabled={busy} onPress={() => void endSessions()}>
             Sign out everywhere
           </Button>
         </div>
       </section>
 
       <section className="grid gap-2 border-t pt-3" aria-labelledby="acct-data">
-        <h3 id="acct-data" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Your data</h3>
-        <p className={NOTE}>A file with everything Syntype keeps about you: your account, best scores, kept keystroke logs, the reports you sent, and reports and moderator actions about you (without other people’s details). Your run history stays on this device (My runs has its own export).</p>
+        <h3 id="acct-data" className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Your data
+        </h3>
+        <p className={NOTE}>
+          A file with everything Syntype keeps about you: your account, best scores, kept keystroke logs, the reports you sent, and reports and moderator actions about you (without
+          other people’s details). Your run history stays on this device (My runs has its own export).
+        </p>
         <div>
-          <Button
-            variant="outline"
-            onPress={() => void download()}
-          >
+          <Button variant="outline" onPress={() => void download()}>
             Download my data
           </Button>
         </div>
       </section>
 
       <section className="grid gap-2 border-t pt-3" aria-labelledby="acct-delete">
-        <h3 id="acct-delete" className="text-xs font-semibold tracking-wider text-destructive uppercase">Delete account</h3>
+        <h3 id="acct-delete" className="text-xs font-semibold tracking-wider text-destructive uppercase">
+          Delete account
+        </h3>
         {!deleting ? (
           <>
             <p className={NOTE}>Deletes your name, scores and replays from Syntype at once. Reports you sent stay, without your name.</p>

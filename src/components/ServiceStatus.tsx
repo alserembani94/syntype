@@ -41,7 +41,10 @@ export const ServiceStatus = memo(function ServiceStatus({ status, languageName,
         variant="ghost"
         size="xs"
         preventFocusOnPress
-        className={cn('-my-1 h-auto min-h-6 px-0 text-left font-normal whitespace-normal underline decoration-dotted underline-offset-4 hover:bg-transparent hover:decoration-solid dark:hover:bg-transparent', TONES[status])}
+        className={cn(
+          '-my-1 h-auto min-h-6 px-0 text-left font-normal whitespace-normal underline decoration-dotted underline-offset-4 hover:bg-transparent hover:decoration-solid dark:hover:bg-transparent',
+          TONES[status],
+        )}
       >
         {LABELS[status](languageName)}
       </Button>

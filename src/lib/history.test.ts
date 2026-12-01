@@ -22,7 +22,10 @@ function run(over: Partial<RunRecord> = {}): RunRecord {
     seconds: 20,
     finishedAt: new Date(Date.UTC(2026, 10, 25, 12, n)).toISOString(),
     engine: ENGINE_VERSION,
-    log: [['k', 'd', 0], ['k', 'e', 90]],
+    log: [
+      ['k', 'd', 0],
+      ['k', 'e', 90],
+    ],
     ...over,
   }
 }
@@ -34,7 +37,11 @@ async function fresh(): Promise<History> {
 }
 
 /** Ids of the runs whose logs are still stored. */
-const withLogs = async (h: History) => (await h.runs()).filter((r) => r.hasLog).map((r) => r.id).sort()
+const withLogs = async (h: History) =>
+  (await h.runs())
+    .filter((r) => r.hasLog)
+    .map((r) => r.id)
+    .sort()
 
 describe('local history', () => {
   it('stores a run, newest first, with its log kept separately', async () => {
@@ -101,11 +108,20 @@ describe('local history', () => {
 
   it('opens to nothing where the browser has no storage, so the game carries on', async () => {
     expect(await openHistory(null)).toBeNull()
-    const refusing = { open: () => { throw new DOMException('denied', 'SecurityError') } } as unknown as IDBFactory
+    const refusing = {
+      open: () => {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    } as unknown as IDBFactory
     expect(await openHistory(refusing)).toBeNull()
     // Where even reading window.indexedDB throws.
     const saved = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
-    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get: () => { throw new DOMException('blocked', 'SecurityError') } })
+    Object.defineProperty(globalThis, 'indexedDB', {
+      configurable: true,
+      get: () => {
+        throw new DOMException('blocked', 'SecurityError')
+      },
+    })
     try {
       expect(await openHistory()).toBeNull()
     } finally {
@@ -134,7 +150,16 @@ describe('local history', () => {
   it('refuses a file that is not a history export, and skips runs that are malformed', async () => {
     const h = await fresh()
     await expect(h.importAll({ hello: 'world' })).rejects.toThrow('not a Syntype history file')
-    const file = { format: 'syntype-history', version: 1, exportedAt: '', runs: [{ id: 'x', wpm: 'fast' }, { ...run(), log: undefined }], logs: [] }
+    const file = {
+      format: 'syntype-history',
+      version: 1,
+      exportedAt: '',
+      runs: [
+        { id: 'x', wpm: 'fast' },
+        { ...run(), log: undefined },
+      ],
+      logs: [],
+    }
     expect(await h.importAll(file)).toEqual({ added: 1, skipped: 1 })
     // An imported run without a log is stored without one.
     expect((await h.runs())[0].hasLog).toBe(false)

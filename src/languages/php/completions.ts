@@ -4,10 +4,7 @@ import { items, type VocabularyPack } from '../types'
 const builtins: VocabularyPack = {
   name: 'PHP',
   globals: [
-    ...items(
-      'count strlen str_replace str_contains str_starts_with str_ends_with explode implode trim strtolower strtoupper ucfirst sprintf printf number_format',
-      'function',
-    ),
+    ...items('count strlen str_replace str_contains str_starts_with str_ends_with explode implode trim strtolower strtoupper ucfirst sprintf printf number_format', 'function'),
     ...items(
       'array_map array_filter array_reduce array_keys array_values array_merge array_slice array_sum array_column array_pop array_push array_key_exists array_key_last in_array range usort sort',
       'function',
@@ -16,10 +13,7 @@ const builtins: VocabularyPack = {
       'json_encode json_decode file_get_contents file_put_contents preg_match preg_replace preg_split htmlspecialchars intval is_array is_string max min round sqrt date time header http_response_code var_dump print_r',
       'function',
     ),
-    ...items(
-      'Exception RuntimeException InvalidArgumentException LogicException UnderflowException DateTimeImmutable DateTime Closure PDO stdClass ArrayObject',
-      'class',
-    ),
+    ...items('Exception RuntimeException InvalidArgumentException LogicException UnderflowException DateTimeImmutable DateTime Closure PDO stdClass ArrayObject', 'class'),
     ...items('JSON_THROW_ON_ERROR JSON_PRETTY_PRINT PHP_EOL M_PI', 'variable'),
   ],
   members: {

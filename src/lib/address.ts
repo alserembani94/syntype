@@ -38,4 +38,3 @@ export const lengthInAddress = startPlace.length
 
 /** The language to start in: a language page (/python) wins over the one saved from last time. main.tsx loads it before the first render. */
 export const startLanguageId = () => knownLanguageId(startPlace.language ?? readSetting('language'))
-

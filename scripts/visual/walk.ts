@@ -69,7 +69,10 @@ async function openState(browser: Browser, state: State, viewport: ViewportName,
   if (state.history) {
     await page.goto('/settings')
     await page.locator('input[type="file"]').setInputFiles(HISTORY_PATH)
-    await page.getByText(/Imported|Added/).first().waitFor()
+    await page
+      .getByText(/Imported|Added/)
+      .first()
+      .waitFor()
   }
   await state.open(page)
   await settle(page)
@@ -86,12 +89,13 @@ async function settle(page: Page) {
   const fingerprint = () =>
     page.evaluate(() => {
       let h = 0
-      const text = [...document.querySelectorAll('body *')]
-        .map((el) => {
-          const r = el.getBoundingClientRect()
-          return `${r.x},${r.y},${r.width},${r.height},${el.scrollTop}`
-        })
-        .join('|') + `|${scrollY}`
+      const text =
+        [...document.querySelectorAll('body *')]
+          .map((el) => {
+            const r = el.getBoundingClientRect()
+            return `${r.x},${r.y},${r.width},${r.height},${el.scrollTop}`
+          })
+          .join('|') + `|${scrollY}`
       for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0
       return h
     })

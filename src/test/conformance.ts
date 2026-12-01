@@ -143,16 +143,20 @@ function rules(lang: Language) {
   })
 
   // Symbolic languages are exempt: they have no words to suggest.
-  it.skipIf(lang.symbolic)('R9 · accepting suggestions saves keystrokes overall', () => {
-    let saved = 0
-    let keystrokes = 0
-    for (const s of lang.snippets) {
-      const end = playAccepting(s)
-      saved += Math.max(0, counts(end.run).suggested - end.run.completions)
-      keystrokes += end.run.keystrokes
-    }
-    console.info(`${lang.name}: accepting suggestions takes ${keystrokes} keystrokes and saves ${saved}`)
-    expect(saved).toBeGreaterThan(0)
-    // Run on its own (-t), it plays every snippet itself.
-  }, 30_000)
+  it.skipIf(lang.symbolic)(
+    'R9 · accepting suggestions saves keystrokes overall',
+    () => {
+      let saved = 0
+      let keystrokes = 0
+      for (const s of lang.snippets) {
+        const end = playAccepting(s)
+        saved += Math.max(0, counts(end.run).suggested - end.run.completions)
+        keystrokes += end.run.keystrokes
+      }
+      console.info(`${lang.name}: accepting suggestions takes ${keystrokes} keystrokes and saves ${saved}`)
+      expect(saved).toBeGreaterThan(0)
+      // Run on its own (-t), it plays every snippet itself.
+    },
+    30_000,
+  )
 }

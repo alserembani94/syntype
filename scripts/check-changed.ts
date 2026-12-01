@@ -362,7 +362,8 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
     const why = [
       hit.screen.length && 'a screen',
       hit.build.length && 'the build',
-      hit.theme.length && (themes === 'all' ? 'a change shared by every theme (Light and Dark here; the T6 pairs test covers the rest)' : `a theme (${known.join(', ') || 'none named'})`),
+      hit.theme.length &&
+        (themes === 'all' ? 'a change shared by every theme (Light and Dark here; the T6 pairs test covers the rest)' : `a theme (${known.join(', ') || 'none named'})`),
     ]
       .filter(Boolean)
       .join('; ')
@@ -374,10 +375,16 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
   // Measurements: answers to a question, not checks. Listed with when to take them; --run never runs them.
   if (hit.restyle.length) note('npm run measure:restyle', 'before and after an editor CSS or CodeView change: what one keystroke restyles', hit.restyle, 'measure')
   if (hit.typing.length)
-    note('npm run measure:renders', 'when a typing-screen change might add React work per key: time per region in the profiling build (which regions render is a test in verify)', hit.typing, 'measure')
+    note(
+      'npm run measure:renders',
+      'when a typing-screen change might add React work per key: time per region in the profiling build (which regions render is a test in verify)',
+      hit.typing,
+      'measure',
+    )
   if (hit.theme.length) note('npm run measure:contrast', 'when a theme is added or its colours change: WCAG contrast of every role pair', hit.theme, 'measure')
   if (hit.build.length) note('npm run measure:bundle', 'when the build’s first load is within about 3 KB of its budget: what’s inside each bundle', hit.build, 'measure')
-  if (hit.screen.length || hit.theme.length) note('npm run check:visual', 'for design-system or theme rounds only: screenshots of every state and theme', [...hit.screen, ...hit.theme], 'measure')
+  if (hit.screen.length || hit.theme.length)
+    note('npm run check:visual', 'for design-system or theme rounds only: screenshots of every state and theme', [...hit.screen, ...hit.theme], 'measure')
   return checks
 }
 
@@ -447,9 +454,7 @@ function main() {
 
   const { mergeBase, changed } = changedSince(base)
   const themeFiles = ['src/themes/themes.css', 'src/design/primitives.css']
-  const diffs = Object.fromEntries(
-    changed.filter((c) => themeFiles.includes(c.path)).map((c) => [c.path, themeDiff(mergeBase, c.path, c.status === '?')]),
-  )
+  const diffs = Object.fromEntries(changed.filter((c) => themeFiles.includes(c.path)).map((c) => [c.path, themeDiff(mergeBase, c.path, c.status === '?')]))
   const checks = plan(changed, diffs)
   const runs = checks.filter((c) => c.kind === 'run')
   const reminders = checks.filter((c) => c.kind === 'reminder')
@@ -470,7 +475,11 @@ function main() {
   console.log('\nBefore any push to main: npm run verify (never skipped).')
   if (!run) return console.log(runs.length ? '\nRun them with: npm run check:changed -- --run' : '')
 
-  const results: { command: string; argv: string[]; status: 'passed' | 'failed' | 'not run'; seconds?: number }[] = runs.map((c) => ({ command: c.command, argv: c.argv!, status: 'not run' }))
+  const results: { command: string; argv: string[]; status: 'passed' | 'failed' | 'not run'; seconds?: number }[] = runs.map((c) => ({
+    command: c.command,
+    argv: c.argv!,
+    status: 'not run',
+  }))
   for (const r of results) {
     console.log(`\n▶ ${r.command}`)
     const started = Date.now()

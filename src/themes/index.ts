@@ -48,8 +48,26 @@ export const THEMES: Theme[] = [
   { id: 'one-dark-pro', name: 'One Dark Pro', section: 'Dark', family: 'onedark', scheme: 'dark', credit: 'Binaryify' },
   { id: 'github-light', name: 'GitHub Light', section: 'Light', family: 'primer-light', scheme: 'light', credit: 'GitHub', wcag: 'AA' },
   { id: 'protanopia', name: 'Protanopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'red-blind · on GitHub Dark', vision: 'protanopia', wcag: 'AA' },
-  { id: 'deuteranopia', name: 'Deuteranopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'green-blind · on GitHub Dark', vision: 'deuteranopia', wcag: 'AA' },
-  { id: 'tritanopia', name: 'Tritanopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'blue-blind · on GitHub Dark', vision: 'tritanopia', wcag: 'AA' },
+  {
+    id: 'deuteranopia',
+    name: 'Deuteranopia',
+    section: 'Colour vision',
+    family: 'primer-dark',
+    scheme: 'dark',
+    credit: 'green-blind · on GitHub Dark',
+    vision: 'deuteranopia',
+    wcag: 'AA',
+  },
+  {
+    id: 'tritanopia',
+    name: 'Tritanopia',
+    section: 'Colour vision',
+    family: 'primer-dark',
+    scheme: 'dark',
+    credit: 'blue-blind · on GitHub Dark',
+    vision: 'tritanopia',
+    wcag: 'AA',
+  },
   { id: 'phosphor', name: 'Green Phosphor', section: 'Retro', family: 'syntype', scheme: 'dark', credit: 'terminal', wcag: 'AA' },
 ]
 
@@ -64,8 +82,7 @@ export const schemeOf = (id: string): Scheme | undefined => THEMES.find((t) => t
  * variant, tailwind-theme.css). System sets neither and follows the computer.
  * For a swatch or a themed panel: spread onto the element.
  */
-export const themeAttrs = (id: string) =>
-  id === SYSTEM_THEME ? {} : { 'data-syntype-theme': id, 'data-scheme': schemeOf(id) }
+export const themeAttrs = (id: string) => (id === SYSTEM_THEME ? {} : { 'data-syntype-theme': id, 'data-scheme': schemeOf(id) })
 
 /**
  * Where the saved theme's scheme is kept (as `syntype:themeScheme`) beside the

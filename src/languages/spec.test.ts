@@ -40,7 +40,11 @@ describe('describeLanguage', () => {
   })
 
   it('reads a service language and a symbolic one', () => {
-    const byId = (id: string) => describeLanguage(LANGUAGES.find((l) => l.id === id)!, doc)
+    const byId = (id: string) =>
+      describeLanguage(
+        LANGUAGES.find((l) => l.id === id)!,
+        doc,
+      )
     expect(byId('typescript').suggestions.service).toBe('TypeScript')
     expect(byId('typescript').suggestions.commitCharacters).toEqual(['.', ',', ';', '('])
     expect(byId('python').suggestions.commitCharacters).toEqual([])

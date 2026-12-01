@@ -90,7 +90,11 @@ export function bestSource(history: Promise<History | null>): BestSource {
         }
         await h.add(r)
         const list = runs.get(r.language)
-        if (list) runs.set(r.language, list.then((all) => [...all, r]))
+        if (list)
+          runs.set(
+            r.language,
+            list.then((all) => [...all, r]),
+          )
         return r
       })
       // Chained, so before() waits for every save still running, not just the last.

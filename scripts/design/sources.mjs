@@ -15,7 +15,10 @@ import { createRequire } from 'node:module'
 
 const OUT = 'src/design/sources'
 const work = mkdtempSync(join(tmpdir(), 'syntype-sources-'))
-const run = (cmd, args, cwd = work) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim()
+const run = (cmd, args, cwd = work) =>
+  execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'inherit'] })
+    .toString()
+    .trim()
 const hex = (h) => {
   h = h.toLowerCase()
   return h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h
@@ -51,7 +54,16 @@ function repo(name, paths, ref) {
 export function over(rgba, base) {
   const c = (h, i) => parseInt(h.slice(i, i + 2), 16)
   const a = c(rgba, 7) / 255
-  return '#' + [1, 3, 5].map((i) => Math.round(c(rgba, i) * a + c(base, i) * (1 - a)).toString(16).padStart(2, '0')).join('')
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(c(rgba, i) * a + c(base, i) * (1 - a))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
 }
 
 const write = (name, data) => writeFileSync(join(OUT, `${name}.json`), JSON.stringify(data, null, 1) + '\n')
@@ -121,7 +133,11 @@ try {
     const reg = ['src/vs/platform/theme/common/colors/baseColors.ts', 'src/vs/platform/theme/common/colors/chartsColors.ts']
     const hcLight = 'extensions/theme-defaults/themes/hc_light.json'
     const regLight = [...reg, 'src/vs/platform/theme/common/colors/editorColors.ts']
-    const vs = repo('microsoft/vscode', [...files, hcLight, ...regLight].map((f) => `/${f}`), VSCODE_COMMIT)
+    const vs = repo(
+      'microsoft/vscode',
+      [...files, hcLight, ...regLight].map((f) => `/${f}`),
+      VSCODE_COMMIT,
+    )
     const colors = {}
     /** JSON with comments and trailing commas (VS Code's theme files), as plain JSON. */
     const strip = (t) => {

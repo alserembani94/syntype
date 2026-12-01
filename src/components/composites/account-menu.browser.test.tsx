@@ -4,7 +4,18 @@ import { mount } from '@/test/mount'
 import { AccountMenu, type AccountAction } from './account-menu'
 
 const open = (onAction = vi.fn<(a: AccountAction) => void>()) =>
-  mount(<AccountMenu name="Ada Types" provider="GitHub" trigger={<>Ada Types<span className="sr-only">, account</span></>} onAction={onAction} />)
+  mount(
+    <AccountMenu
+      name="Ada Types"
+      provider="GitHub"
+      trigger={
+        <>
+          Ada Types<span className="sr-only">, account</span>
+        </>
+      }
+      onAction={onAction}
+    />,
+  )
 const button = () => page.getByRole('button', { name: /^Ada Types\s*,\s*account$/ })
 
 describe('AccountMenu', () => {

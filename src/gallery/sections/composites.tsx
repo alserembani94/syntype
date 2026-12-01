@@ -122,7 +122,16 @@ export function Composites() {
       </Section>
 
       <Section id="account-menu" title="Account menu">
-        <AccountMenu name="Ada Types" provider="GitHub" trigger={<>Ada Types<span className="sr-only">, account</span></>} onAction={() => {}} />
+        <AccountMenu
+          name="Ada Types"
+          provider="GitHub"
+          trigger={
+            <>
+              Ada Types<span className="sr-only">, account</span>
+            </>
+          }
+          onAction={() => {}}
+        />
       </Section>
 
       <Section id="picker" title="Picker" note="The language picker. The theme picker at the top of the page is the same composite, with live preview.">
@@ -143,7 +152,11 @@ export function Composites() {
         <Crumbs trail={[{ label: 'My runs', onPress: () => {} }, { label: 'Python' }, { label: 'short' }]} current="clamp.py" />
       </Section>
 
-      <Section id="data-table" title="Data table" note="A native table: screen readers get table navigation; each row's own link is the keyboard's way in, and a click anywhere on the row opens it.">
+      <Section
+        id="data-table"
+        title="Data table"
+        note="A native table: screen readers get table navigation; each row's own link is the keyboard's way in, and a click anywhere on the row opens it."
+      >
         <DataTable>
           <DataTableHeader>
             <tr>

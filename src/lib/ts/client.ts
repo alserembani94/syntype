@@ -4,10 +4,7 @@
  */
 import type { CompletionService, ServiceRequest, ServiceResponse, ServiceStatus } from '../service'
 
-type Message =
-  | { type: 'ready' }
-  | { type: 'result'; id: number; response: ServiceResponse }
-  | { type: 'error'; id: number; message: string }
+type Message = { type: 'ready' } | { type: 'result'; id: number; response: ServiceResponse } | { type: 'error'; id: number; message: string }
 
 /**
  * A page can carry the worker's code itself in

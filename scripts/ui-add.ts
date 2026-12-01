@@ -30,8 +30,7 @@ const PROTECTED = ['src/styles', 'src/themes/themes.css', 'src/design/primitives
 /** Where the CLI writes components and their helpers. */
 const OUTPUT = ['src/components/ui', 'src/hooks', 'src/lib']
 
-const files = (path: string): string[] =>
-  !existsSync(path) ? [] : statSync(path).isDirectory() ? readdirSync(path).flatMap((f) => files(join(path, f))) : [path]
+const files = (path: string): string[] => (!existsSync(path) ? [] : statSync(path).isDirectory() ? readdirSync(path).flatMap((f) => files(join(path, f))) : [path])
 const snapshot = (paths: string[]) => new Map(paths.flatMap(files).map((f) => [f, readFileSync(f, 'utf8')]))
 
 // No silent overwrite: our edits to shadcn's files are marked "Local edit:" and an update would drop them.
@@ -78,10 +77,14 @@ for (const file of touched) {
   }
   for (const cls of await missingColours(source)) problems.push(`${file}: ${cls}`)
   if (fieldEdgeUndecided(source, file))
-    console.warn(`\n${file} uses border-input. If it's a field's edge (text, choice, switch), add it to FIELDS in scripts/design/palette.ts so it gets --input-border; otherwise to NOT_FIELDS.`)
+    console.warn(
+      `\n${file} uses border-input. If it's a field's edge (text, choice, switch), add it to FIELDS in scripts/design/palette.ts so it gets --input-border; otherwise to NOT_FIELDS.`,
+    )
 }
 if (problems.length) {
-  console.error(`\nThese colours aren't theme roles, so Tailwind draws nothing for them. Replace each with a role,\nor add a reviewed entry to REWRITES in scripts/design/palette.ts:\n${problems.map((p) => `  ${p}`).join('\n')}`)
+  console.error(
+    `\nThese colours aren't theme roles, so Tailwind draws nothing for them. Replace each with a role,\nor add a reviewed entry to REWRITES in scripts/design/palette.ts:\n${problems.map((p) => `  ${p}`).join('\n')}`,
+  )
   process.exit(1)
 }
 

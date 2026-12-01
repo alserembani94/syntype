@@ -47,7 +47,13 @@ function runtimeImports(file: string): string[] {
   const code = readFileSync(file, 'utf8')
   const found: string[] = []
   for (const [, , typeOnly, bindings, spec] of code.matchAll(FROM)) {
-    const names = bindings.startsWith('{') ? bindings.slice(1, -1).split(',').map((n) => n.trim()).filter(Boolean) : null
+    const names = bindings.startsWith('{')
+      ? bindings
+          .slice(1, -1)
+          .split(',')
+          .map((n) => n.trim())
+          .filter(Boolean)
+      : null
     if (typeOnly || (names && names.length > 0 && names.every((n) => n.startsWith('type ')))) continue
     found.push(spec)
   }
@@ -85,7 +91,10 @@ describe('the Worker’s imports', () => {
 
   it('bundle only the allowed modules from src/', () => {
     const fromSrc = files.filter((f) => f.startsWith('src/'))
-    expect(fromSrc.filter((f) => !ALLOWED.includes(f)), 'modules from src/ the Worker should not bundle').toEqual([])
+    expect(
+      fromSrc.filter((f) => !ALLOWED.includes(f)),
+      'modules from src/ the Worker should not bundle',
+    ).toEqual([])
     // No language's own folder: its rules and snippets reach the server only through the data files.
     expect(fromSrc.filter((f) => /^src\/languages\/[^/]+\//.test(f))).toEqual([])
   })

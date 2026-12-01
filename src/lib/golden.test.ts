@@ -56,10 +56,18 @@ const replayed = (g: Golden, engine = g.engine) => {
 
 describe('golden logs', () => {
   it('cover every engine version, word deletes, suggestions, auto-close moves and pauses', () => {
-    for (let v = 1; v <= ENGINE_VERSION; v++) expect(FIXTURES.some((g) => g.engine === v), `a golden log of engine version ${v}`).toBe(true)
+    for (let v = 1; v <= ENGINE_VERSION; v++)
+      expect(
+        FIXTURES.some((g) => g.engine === v),
+        `a golden log of engine version ${v}`,
+      ).toBe(true)
     expect(FIXTURES.every((g) => isEngineVersion(g.engine))).toBe(true)
     const entries = FIXTURES.flatMap((g) => g.log)
-    for (const code of ['k', 'a', 'm', 'p', 'r', 't']) expect(entries.some((e) => e[0] === code), code).toBe(true)
+    for (const code of ['k', 'a', 'm', 'p', 'r', 't'])
+      expect(
+        entries.some((e) => e[0] === code),
+        code,
+      ).toBe(true)
     expect(entries.some((e) => e[0] === 'b' && e[1] === 1)).toBe(true)
     expect(entries.some((e) => e[0] === 'b' && e[1] === 0)).toBe(true)
   })

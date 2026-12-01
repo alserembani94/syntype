@@ -65,7 +65,10 @@ function tableAfter(markdown: string, marker: string): Map<string, string[]> {
       continue
     }
     inTable = true
-    const cells = line.slice(1, -1).split(' | ').map((c) => c.trim())
+    const cells = line
+      .slice(1, -1)
+      .split(' | ')
+      .map((c) => c.trim())
     if (/^-+$/.test(cells[0]) || cells[0] === 'Language') continue
     rows.set(cells[0], cells.slice(1))
   }

@@ -23,9 +23,7 @@ describe('share image text', () => {
   })
 
   test('the alt text says everything the image shows', () => {
-    expect(shareAlt(score)).toBe(
-      'Syntype score: 87 words per minute at 98% accuracy. C#, long: OrderService.cs, with auto-close, autocomplete. 27 Nov 2026.',
-    )
+    expect(shareAlt(score)).toBe('Syntype score: 87 words per minute at 98% accuracy. C#, long: OrderService.cs, with auto-close, autocomplete. 27 Nov 2026.')
     expect(shareAlt({ ...score, aids: [], isBest: true })).toBe(
       'Syntype score: 87 words per minute at 98% accuracy, a new personal best. C#, long: OrderService.cs, with no typing aids. 27 Nov 2026.',
     )

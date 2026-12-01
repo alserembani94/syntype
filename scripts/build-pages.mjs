@@ -77,12 +77,30 @@ function head(page) {
 }
 
 const faq = [
-  ['How is WPM counted?', 'Correct characters you typed yourself, divided by five, per minute. Text you accept from a suggestion or that the editor inserts for you counts toward a separate code speed, not your WPM.'],
-  ['Can I turn the editor help off?', 'Yes. Auto-indent, auto-close and autocomplete each have a switch, and personal bests are kept apart depending on whether auto-close and autocomplete were on.'],
-  ['Can I share my score?', 'Yes. On the results screen, the share button (or S) makes a square image of your run in your theme: speed, accuracy, language, snippet, the typing aids that were on and the date. Share it from your device, copy it to paste into a post, or download it. The image is made in your browser and never uploaded.'],
-  ['Can I change the code font?', 'Yes. Settings (the gear, or Ctrl+,) has twelve code fonts, from JetBrains Mono and Fira Code to pixel fonts such as Press Start 2P and Monocraft, and three code sizes. Only the font you choose is downloaded, and it never changes your score.'],
-  ['Who is Syncat, the cat in the status bar?', 'Syncat is a small pixel cat that keeps you company. It naps while you type and never reacts to your keys or mistakes; between runs it wanders and grooms, and on your results it celebrates, dashing across the bar when you beat your usual speed (worked out from the run history on your device). You can pet it, and turn it off in Settings.'],
-  ['Is it free? Do I need an account?', 'It is free, and you can play without an account: everything runs in your browser, and your settings, personal bests and run history stay on your device. Signing in with GitHub or Google is optional, and only gives you a name for the leaderboards.'],
+  [
+    'How is WPM counted?',
+    'Correct characters you typed yourself, divided by five, per minute. Text you accept from a suggestion or that the editor inserts for you counts toward a separate code speed, not your WPM.',
+  ],
+  [
+    'Can I turn the editor help off?',
+    'Yes. Auto-indent, auto-close and autocomplete each have a switch, and personal bests are kept apart depending on whether auto-close and autocomplete were on.',
+  ],
+  [
+    'Can I share my score?',
+    'Yes. On the results screen, the share button (or S) makes a square image of your run in your theme: speed, accuracy, language, snippet, the typing aids that were on and the date. Share it from your device, copy it to paste into a post, or download it. The image is made in your browser and never uploaded.',
+  ],
+  [
+    'Can I change the code font?',
+    'Yes. Settings (the gear, or Ctrl+,) has twelve code fonts, from JetBrains Mono and Fira Code to pixel fonts such as Press Start 2P and Monocraft, and three code sizes. Only the font you choose is downloaded, and it never changes your score.',
+  ],
+  [
+    'Who is Syncat, the cat in the status bar?',
+    'Syncat is a small pixel cat that keeps you company. It naps while you type and never reacts to your keys or mistakes; between runs it wanders and grooms, and on your results it celebrates, dashing across the bar when you beat your usual speed (worked out from the run history on your device). You can pet it, and turn it off in Settings.',
+  ],
+  [
+    'Is it free? Do I need an account?',
+    'It is free, and you can play without an account: everything runs in your browser, and your settings, personal bests and run history stay on your device. Signing in with GitHub or Google is optional, and only gives you a name for the leaderboards.',
+  ],
 ]
 
 /**
@@ -110,7 +128,10 @@ function about(page) {
     return `          <li class="${ABOUT.item}"><a class="${ABOUT.link}" href="/${l.id}"${here}>${esc(l.name)} typing test</a></li>`
   }).join('\n')
   const qa = faq.map(([q, a]) => `          <dt class="${ABOUT.dt}">${esc(q)}</dt>\n          <dd class="${ABOUT.dd}">${esc(a)}</dd>`).join('\n')
-  const rules = policies.policyPages().map((p) => `<a class="${ABOUT.rule}" href="${p.path}">${esc(p.label)}</a>`).join(' · ')
+  const rules = policies
+    .policyPages()
+    .map((p) => `<a class="${ABOUT.rule}" href="${p.path}">${esc(p.label)}</a>`)
+    .join(' · ')
   return `    <section class="${ABOUT.section}" id="about" aria-labelledby="about-heading">
       <h2 id="about-heading" class="${ABOUT.h2}">${esc(page.heading)}</h2>
       <p class="${ABOUT.intro}">${esc(page.intro)}</p>
@@ -217,7 +238,10 @@ const NAV_LINK =
   'inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium text-muted-foreground no-underline outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-accent aria-[current=page]:text-primary'
 function policyHtml(page, all) {
   // The site's head (styles, fonts, saved theme), without the app's scripts.
-  const head = between(template, 'seo', head_(page)).match(/<head>[\s\S]*<\/head>/)[0].replace(/\s*<script type="module"[^>]*><\/script>/g, '').replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
+  const head = between(template, 'seo', head_(page))
+    .match(/<head>[\s\S]*<\/head>/)[0]
+    .replace(/\s*<script type="module"[^>]*><\/script>/g, '')
+    .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
   const nav = [{ path: '/', label: 'Typing test' }, { path: '/leaderboard', label: 'Leaderboards' }, ...all.map((p) => ({ path: p.path, label: p.label }))]
     .map((l) => `<a class="${NAV_LINK}" href="${l.path}"${l.path === page.path ? ' aria-current="page"' : ''}>${esc(l.label)}</a>`)
     .join('\n          ')
@@ -277,7 +301,13 @@ fs.writeFileSync(path.join(dist, 'robots.txt'), seo.robotsTxt())
 // Enforced: every page type was checked on the live site in report-only mode first (Nov 2026).
 const CSP_ENFORCED = true
 const hashOf = (text) => `'sha256-${crypto.createHash('sha256').update(text).digest('base64')}'`
-const decode = (v) => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+const decode = (v) =>
+  v
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
 const inlineScripts = new Set()
 const inlineHandlers = new Set()
 for (const file of fs.readdirSync(dist).filter((f) => f.endsWith('.html'))) {
@@ -306,9 +336,14 @@ const csp = [
   "frame-ancestors 'none'",
 ].join('; ')
 const headersFile = path.join(dist, '_headers')
-fs.writeFileSync(headersFile, fs.readFileSync(headersFile, 'utf8').replace('__CSP__', `${CSP_ENFORCED ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'}: ${csp}`))
+fs.writeFileSync(
+  headersFile,
+  fs.readFileSync(headersFile, 'utf8').replace('__CSP__', `${CSP_ENFORCED ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'}: ${csp}`),
+)
 
-console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTINGS_PAGE.file}, ${policyList.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`)
+console.log(
+  `${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTINGS_PAGE.file}, ${policyList.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`,
+)
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.
 const size = firstLoad(dist)
@@ -324,4 +359,9 @@ else if (over.length) {
 // And what loads later, reported, not limited: the chunks loaded on demand, the TypeScript worker, admin-only code.
 const later = laterLoad(dist)
 const lazyKb = Math.round(later.lazy.reduce((t, [, kb]) => t + kb, 0) * 10) / 10
-console.log(`later: ${later.lazy.length} chunks on demand, ${lazyKb} KB (largest ${later.lazy.slice(0, 3).map(([f, kb]) => `${f} ${kb}`).join(', ')}); TypeScript worker ${later.worker} KB; admin-only ${later.adminOnly} KB (gzip)`)
+console.log(
+  `later: ${later.lazy.length} chunks on demand, ${lazyKb} KB (largest ${later.lazy
+    .slice(0, 3)
+    .map(([f, kb]) => `${f} ${kb}`)
+    .join(', ')}); TypeScript worker ${later.worker} KB; admin-only ${later.adminOnly} KB (gzip)`,
+)

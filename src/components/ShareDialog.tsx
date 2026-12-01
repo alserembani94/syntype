@@ -109,24 +109,24 @@ export function ShareDialog({ score, onClose, image: given, failure: givenFailur
           </Button>
         </DialogFooter>
       ) : (
-      <DialogFooter className="sm:justify-center">
-        {shareable && (
-          <Button ref={first} onPress={() => void share()}>
-            <Share2Icon />
-            Share
+        <DialogFooter className="sm:justify-center">
+          {shareable && (
+            <Button ref={first} onPress={() => void share()}>
+              <Share2Icon />
+              Share
+            </Button>
+          )}
+          {canCopyImages() && (
+            <Button ref={shareable ? undefined : first} variant={shareable ? 'outline' : 'default'} onPress={() => void copy()} isDisabled={!image}>
+              <CopyIcon />
+              Copy image
+            </Button>
+          )}
+          <Button ref={shareable || canCopyImages() ? undefined : first} variant="outline" onPress={download} isDisabled={!image}>
+            <DownloadIcon />
+            Download
           </Button>
-        )}
-        {canCopyImages() && (
-          <Button ref={shareable ? undefined : first} variant={shareable ? 'outline' : 'default'} onPress={() => void copy()} isDisabled={!image}>
-            <CopyIcon />
-            Copy image
-          </Button>
-        )}
-        <Button ref={shareable || canCopyImages() ? undefined : first} variant="outline" onPress={download} isDisabled={!image}>
-          <DownloadIcon />
-          Download
-        </Button>
-      </DialogFooter>
+        </DialogFooter>
       )}
     </Dialog>
   )

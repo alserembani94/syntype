@@ -30,7 +30,7 @@ const python = languageInfo('python')
 const rust = languageInfo('rust')
 
 describe('navigate', () => {
-  it('replace on the typing view moves to the language\'s page, keeping the query', async () => {
+  it("replace on the typing view moves to the language's page, keeping the query", async () => {
     const { navigate, location, history, document } = await openAt('/python?x=1')
     navigate('replace', rust)
     expect(history.replaceState).toHaveBeenCalledWith(null, '', '/rust?x=1')
@@ -40,7 +40,10 @@ describe('navigate', () => {
   })
 
   it('replace on Settings or My runs keeps the address and its title', async () => {
-    for (const [path, title] of [['/settings', 'Settings | Syntype'], ['/runs?lang=python&length=short', 'My runs | Syntype']]) {
+    for (const [path, title] of [
+      ['/settings', 'Settings | Syntype'],
+      ['/runs?lang=python&length=short', 'My runs | Syntype'],
+    ]) {
       const { navigate, location, history, document } = await openAt(path)
       const before = location.pathname + location.search
       navigate('replace', rust)
@@ -50,7 +53,7 @@ describe('navigate', () => {
     }
   })
 
-  it('push adds a step to the view\'s page, with its title', async () => {
+  it("push adds a step to the view's page, with its title", async () => {
     const { navigate, location, history, document } = await openAt('/python')
     navigate('push', python, 'runs')
     expect(history.pushState).toHaveBeenCalledWith(null, '', '/runs')
@@ -83,7 +86,7 @@ describe('addressPlace', () => {
     expect(address.addressPlace()).toEqual({ view: 'type', language: 'python', length: null })
   })
 
-  it('reads the language and length from /runs and /leaderboard\'s query', async () => {
+  it("reads the language and length from /runs and /leaderboard's query", async () => {
     const { address } = await openAt('/runs?lang=rust&length=long')
     expect(address.addressPlace()).toEqual({ view: 'runs', language: 'rust', length: 'long' })
     expect(address.lengthInAddress).toBe('long')
@@ -103,7 +106,7 @@ describe('addressPlace', () => {
     expect(address.addressPlace()).toEqual({ view: 'settings', language: null, length: null })
   })
 
-  it('off the site, it\'s the typing view and says nothing', async () => {
+  it("off the site, it's the typing view and says nothing", async () => {
     const { address } = await openAt('/code/artifact/abc?lang=rust')
     expect(address.addressPlace()).toEqual({ view: 'type', language: null, length: null })
   })
