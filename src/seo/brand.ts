@@ -18,12 +18,15 @@ export const brandPage = {
   label: 'Brand',
 }
 
-/** The brand's own colours: Syntype Dark's, which the mark wears outside the site. `primitive` names the source in src/design/primitives.css. */
+/**
+ * The brand's own colours: Syntype Dark's, which the mark wears outside the site. `primitive` names the
+ * source in src/design/primitives.css, `role` the theme role that draws its swatch (in Syntype Dark).
+ */
 export const BRAND_COLOURS = [
-  { name: 'Syntype orange', hex: '#f2a04b', primitive: '--syntype-amber-350', use: 'The cat-shaped key, the wordmark’s “type”, highlights.' },
-  { name: 'Ink', hex: '#1a1e28', primitive: '--syntype-slate-850', use: 'The prompt on the key, and cards in Syntype Dark.' },
-  { name: 'Night', hex: '#12151c', primitive: '--syntype-slate-900', use: 'Backgrounds behind the mark: the home screen icon, promo images.' },
-]
+  { name: 'Syntype orange', hex: '#f2a04b', primitive: '--syntype-amber-350', role: 'primary', use: 'The cat-shaped key, the wordmark’s “type”, highlights.' },
+  { name: 'Ink', hex: '#1a1e28', primitive: '--syntype-slate-850', role: 'card', use: 'The prompt on the key, and cards in Syntype Dark.' },
+  { name: 'Night', hex: '#12151c', primitive: '--syntype-slate-900', role: 'background', use: 'Backgrounds behind the mark: the home screen icon, promo images.' },
+] as const
 
 export const BRAND_FONTS = [
   { name: 'Bricolage Grotesque', role: 'display', use: 'The wordmark and headings. Bold, with tight tracking.', sample: 'Typing speed, measured in code' },
@@ -41,7 +44,7 @@ export const SYNCAT_POSES = [
 
 export const VOICE = [
   { rule: 'Players’ words, not the code’s.', yes: 'Your best run on this snippet.', no: 'Personal best record persisted to IndexedDB.' },
-  { rule: 'Short and plain.', yes: 'Runs above 250 WPM are turned away.', no: 'Submissions exceeding the maximum plausible velocity threshold are rejected.' },
+  { rule: 'Short and plain.', yes: 'Pick a language and start typing.', no: 'Select your preferred programming language to initiate a typing session.' },
   { rule: 'Say what happens, then why.', yes: 'This run wasn’t saved: your browser’s storage is full.', no: 'Error: QuotaExceededError.' },
   { rule: 'Warm, never cute at the player’s expense.', yes: 'Nice run. Syncat noticed.', no: 'Too slow! Try harder lol.' },
 ]

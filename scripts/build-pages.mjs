@@ -237,7 +237,7 @@ for (const page of pages) {
 }
 // The privacy and fair-play pages: plain reading, no app (src/seo/policies.ts). Styled with the
 // design system's utility classes, written here; src/styles/app.css scans this file for them.
-const LINK = 'text-primary underline-offset-4 hover:underline'
+const LINK = 'text-primary underline underline-offset-4 hover:decoration-2'
 const inline = (text) => esc(text).replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, (_, words, href) => `<a class="${LINK}" href="${href}" rel="noreferrer">${words}</a>`)
 /** The app header's nav links (src/blocks/Header.tsx), as plain links. */
 const NAV_LINK =
@@ -312,6 +312,8 @@ function catSvg(frame, heart) {
   const h = heart ? `<path class="fill-primary" d="${sprite.gridPath(sprite.HEART, 9, -6)}"/>` : ''
   return `<svg viewBox="-2 -7 20 20" aria-hidden="true" focusable="false" shape-rendering="crispEdges" class="size-24"><path class="fill-card" d="${p.f}"/><path class="fill-muted-foreground" d="${p.o}"/><path class="fill-primary" d="${p.e}"/>${h}</svg>`
 }
+/** A swatch's class from its role in Syntype Dark, written out whole so Tailwind finds it. */
+const SWATCH = { primary: 'bg-primary', card: 'bg-card', background: 'bg-background' }
 function brandHtml(page, all) {
   const themeName = (id) => THEMES.find((t) => t.id === id)?.name ?? id
   const logo = [
@@ -321,7 +323,7 @@ function brandHtml(page, all) {
         </div>`,
     `<p class="m-0">A keycap shaped like a cat’s head, with a terminal prompt on it: typing, code and Syncat in one mark. On the site it takes the theme’s colours, as the “type” in the name does.</p>`,
     `<div class="grid gap-3 sm:grid-cols-4">
-          ${brand.THEME_SHOWCASE.map((id) => `<div data-syntype-theme="${id}" class="flex items-center justify-center gap-2 rounded-lg border bg-background p-4 text-foreground">${markSvg('size-6')}<span class="font-display font-bold tracking-tight">Syn<span class="text-primary">type</span></span><span class="sr-only"> in ${esc(themeName(id))}</span></div>`).join('\n          ')}
+          ${brand.THEME_SHOWCASE.map((id) => `<div data-syntype-theme="${id}" class="flex items-center justify-center gap-2 rounded-lg border bg-background p-4 text-foreground">${markSvg('size-6')}<span class="font-display font-bold tracking-tight">Syn<span class="text-primary">type</span></span></div>`).join('\n          ')}
         </div>
         <p class="${BRAND.caption}">In ${brand.THEME_SHOWCASE.map((id) => esc(themeName(id))).join(', ')}.</p>`,
     `<div class="grid gap-4 sm:grid-cols-2">
@@ -338,7 +340,7 @@ function brandHtml(page, all) {
   ].join('\n        ')
   const colours = `<p class="m-0">Outside the site, the mark wears Syntype Dark’s colours.</p>
         <ul class="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
-          ${brand.BRAND_COLOURS.map((c, i) => `<li class="grid gap-2 rounded-lg border bg-card p-3"><span data-syntype-theme="dark" class="block h-16 rounded-md border ${['bg-primary', 'bg-card', 'bg-background'][i]}"></span><b>${esc(c.name)}</b><code class="font-mono text-sm">${c.hex}</code><span class="${BRAND.caption}">${esc(c.use)}</span></li>`).join('\n          ')}
+          ${brand.BRAND_COLOURS.map((c) => `<li class="grid gap-2 rounded-lg border bg-card p-3"><span data-syntype-theme="dark" class="block h-16 rounded-md border ${SWATCH[c.role]}"></span><b>${esc(c.name)}</b><code class="font-mono text-sm">${c.hex}</code><span class="${BRAND.caption}">${esc(c.use)}</span></li>`).join('\n          ')}
         </ul>`
   const type = `<ul class="m-0 grid list-none gap-3 p-0">
           ${brand.BRAND_FONTS.map((f) => `<li class="grid gap-1 rounded-lg border bg-card p-4"><span class="font-${f.role} text-2xl${f.role === 'display' ? ' font-bold tracking-tight' : ''}">${esc(f.sample)}</span><span class="${BRAND.caption}"><b class="text-foreground">${esc(f.name)}.</b> ${esc(f.use)}</span></li>`).join('\n          ')}
@@ -424,7 +426,7 @@ fs.writeFileSync(
 )
 
 console.log(
-  `${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTINGS_PAGE.file}, ${policyList.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`,
+  `${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTINGS_PAGE.file}, ${staticPages.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`,
 )
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.

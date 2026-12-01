@@ -112,6 +112,14 @@ describe('brand page', () => {
     for (const c of BRAND_COLOURS) expect(css, c.primitive).toMatch(new RegExp(`${c.primitive}:\\s*${c.hex};`, 'i'))
   })
 
+  it('draws each colour with the Syntype Dark role that is that colour', async () => {
+    const { BRAND_COLOURS } = await import('./brand')
+    const themes = readFileSync(new URL('../themes/themes.css', import.meta.url), 'utf8')
+    const dark = themes.slice(themes.indexOf('[data-syntype-theme="dark"]'))
+    const block = dark.slice(0, dark.indexOf('}'))
+    for (const c of BRAND_COLOURS) expect(block, c.role).toContain(`--${c.role}: var(${c.primitive});`)
+  })
+
   it('offers downloads that exist in public/', async () => {
     const { DOWNLOADS } = await import('./brand')
     for (const d of DOWNLOADS) expect(existsSync(new URL(`../../public${d.file}`, import.meta.url)), d.file).toBe(true)
