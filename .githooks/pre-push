@@ -1,17 +1,33 @@
 #!/bin/sh
 # Runs `npm run verify` before a push that updates main (a push to main deploys), and
 # nothing otherwise. `npm install` installs it: package.json's prepare script points
-# core.hooksPath at .githooks. It checks the working copy, so push from a clean one.
+# core.hooksPath at .githooks.
+#
+# verify checks the working copy, so the push must be of exactly what's checked out:
+# HEAD, with nothing changed or untracked. Anything else is refused, not verified.
 #
 # git passes one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>.
 # Deleting a ref sends a local sha of zeros, which needs no check.
-updates_main=false
+main_sha=
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in
-    *[!0]*) [ "$remote_ref" = refs/heads/main ] && updates_main=true ;;
+    *[!0]*) [ "$remote_ref" = refs/heads/main ] && main_sha=$local_sha ;;
   esac
 done
 
-$updates_main || exit 0
+[ -n "$main_sha" ] || exit 0
+
+head_sha=$(git rev-parse HEAD)
+if [ "$main_sha" != "$head_sha" ]; then
+  echo "pre-push: this push sets main to $main_sha, but HEAD is $head_sha." >&2
+  echo "pre-push: verify checks the working copy, so check out the commit you push to main, then push again." >&2
+  exit 1
+fi
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: the working copy has changes or untracked files, so verify wouldn't check the commit you push." >&2
+  echo "pre-push: commit or stash them (git status shows them), then push again." >&2
+  exit 1
+fi
+
 echo "pre-push: this push updates main, so npm run verify runs first." >&2
 exec npm run verify
