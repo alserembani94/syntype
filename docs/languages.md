@@ -41,6 +41,11 @@ Auto-close pairs come from the language's VS Code `language-configuration.json`,
 
 Suggestions: JavaScript, TypeScript and Playwright run TypeScript's own language service in a worker. Every other language has no service that can run in a browser, so it offers keywords, words already typed, and vocabulary packs (`completions.ts`) switched on by what the snippet imports: C and C++ headers, Go packages, Python and Rust modules, C# namespaces beyond the implicit ones, Objective-C's Foundation and UIKit.
 
+Enter with the suggestion list open follows VS Code's `acceptSuggestionOnEnter: "smart"`, not its default `"on"`: it accepts only when that changes the text (`enterAccepts`, `src/lib/typing.ts`), and the test player presses Enter the same way. The engine differs from VS Code on purpose in two places, because they're what a player expects:
+
+- The exact typed word, same case, always ranks first in the list (`fuzzyMatch`, `src/lib/suggest.ts`). VS Code can tie it with a longer word (`@main` with `@MainActor`); ranking it first lets smart Enter make the new line after it.
+- Enter at a line break that auto-close already inserted (the closer moved down by an earlier Enter) steps over it rather than adding a blank line, because that's the key players press (`src/lib/engine.ts`).
+
 ## Notes per language
 
 - **C, C++, Objective-C:** VS Code's comment pairs (`/*` → `*/`) are left out, as for PHP: Syntype's openers are brackets and quotes, and a comment closer isn't in the snippet's text to type over. C++ doesn't auto-close `<`, as VS Code can't tell `vector<int>` from `a < b`.

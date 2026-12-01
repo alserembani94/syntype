@@ -1,6 +1,6 @@
 # Performance: what Syntype ships and why
 
-What a first visit downloads, the decisions behind it, and how to measure it again. The rules that keep typing fast (memoised lines, no transitions on keystroke-driven elements, the render benchmarks) are in CLAUDE.md, Performance; this is the bundle side.
+What a first visit downloads, the decisions behind it, and how to measure it again. The rules that keep typing fast are in CLAUDE.md, Performance; the measurements behind them are in "Why the typing rules" below.
 
 ## The first load today
 
@@ -64,6 +64,14 @@ ReactDOM is the largest single piece. The usual escape, Preact's compatibility l
 - **Snippet data files** (`/data/snippets/…`) are for the server, which replays submitted runs against them; the game doesn't fetch them.
 
 - **No CSS from language data:** Tailwind doesn't scan `src/languages` (`src/styles/system.css`), which holds no UI, so a word in a snippet or a suggestion list (`ordinal`, `lowercase`, `resize`) can't become a utility class; `tailwind.test.ts` checks it with Tailwind's own scanner. Before the rule, three such classes shipped (39 bytes gzip).
+
+## Why the typing rules (measured November 2026)
+
+CLAUDE.md's Performance rules each come from a measurement on the longest snippet with the CPU slowed 4×:
+
+- **Colour mixing, not opacity.** `CodeView` draws each character's state by mixing its token colour with the secondary text colour (`--tc`, `--a` in `src/styles/editor.css`). Hundreds of characters with their own `opacity` made every keystroke repaint the whole snippet: about 47 ms a key, against about 6 ms with mixing.
+- **Only the editor and status bar render while typing.** Ten React Aria controls around the editor, left unmemoised, added 2.5–3.1 ms of React work per key, nearly tripling it; cheap as plain buttons, but not as React Aria components. Hence the memoised blocks in `src/blocks/` and `useStableCallback`.
+- **No CSS transitions on anything a keystroke changes** (the caret aside). React Aria listens for transition events on the whole page, so each transition costs script time per key: a 60 ms colour fade on typed characters made typing about 1.5 ms slower per key.
 
 ## Typing cost and snippet size (measured November 2026)
 
