@@ -24,8 +24,8 @@ describe('the conformance files', () => {
     expect([...runs].sort()).toEqual([...CONFORMANCE_GROUPS].sort())
   })
 
-  it('cover every language exactly once', () => {
-    const covered = CONFORMANCE_GROUPS.flatMap((g) => LANGUAGES.filter((l) => groupOf(l) === g).map((l) => l.id))
-    expect([...covered].sort()).toEqual(LANGUAGES.map((l) => l.id).sort())
+  it('put every language in a group that runs, and leave no group empty', () => {
+    for (const l of LANGUAGES) expect(CONFORMANCE_GROUPS, l.id).toContain(groupOf(l))
+    for (const g of CONFORMANCE_GROUPS) expect(LANGUAGES.some((l) => groupOf(l) === g), g).toBe(true)
   })
 })

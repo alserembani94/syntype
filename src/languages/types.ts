@@ -190,7 +190,6 @@ export type SnippetInfo = Pick<Snippet, 'name' | 'length'>
 /** A language's identity and its snippets' names and lengths (snippetIndex.ts, loaded on demand); a full Language has this and more. */
 export type LanguageInfo = LanguageMeta & { snippets: readonly SnippetInfo[] }
 
-
 /**
  * What the engine uses when a language leaves a setting out. Everything that
  * reads these settings goes through settingsOf() rather than repeating them.
@@ -234,6 +233,8 @@ export function settingsOf(lang: LanguageSettings) {
     wordChar: c?.wordChar ?? LANGUAGE_DEFAULTS.wordChar,
     memberTriggers: c?.memberTriggers ?? LANGUAGE_DEFAULTS.memberTriggers,
     triggerCharacters: c?.triggerCharacters ?? [],
+    // Every service today is TypeScript's (serviceName), so its commit characters stand for all;
+    // a language with another service would need its own here.
     commitCharacters: c?.service ? [...LANGUAGE_DEFAULTS.serviceCommitCharacters, LANGUAGE_DEFAULTS.callCommitCharacter] : [],
   }
 }

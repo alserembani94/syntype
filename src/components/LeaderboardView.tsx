@@ -49,11 +49,6 @@ interface Place {
 }
 
 interface Props {
-  /**
-   * Names and snippet lists: every language's unless given (the snippet index arrives with this
-   * view, out of the first load). A snippet's board and a replay load their language in full.
-   */
-  languages?: LanguageInfo[]
   language: string
   length: SnippetLength
   /** The app's language and length, shared by every view; changing them here changes them everywhere. */
@@ -83,7 +78,10 @@ const ADDRESS: AddressSpec<Own> = {
   },
 }
 
-export function LeaderboardView({ languages = LANGUAGE_INDEX, language, length, onLanguage, onLength, player, onType, inAddress = true }: Props) {
+export function LeaderboardView({ language, length, onLanguage, onLength, player, onType, inAddress = true }: Props) {
+  // Names and snippet lists: the index arrives with this view, out of the first load. A snippet's
+  // board and a replay load their language in full.
+  const languages = LANGUAGE_INDEX
   const [place, go] = useAddressPlace(ADDRESS, { language, length, onLanguage, onLength, inAddress })
   const lang = languages.find((l) => l.id === place.language) ?? languages[0]
   // A snippet's board fingerprints the snippet's text, so it needs the language in full.

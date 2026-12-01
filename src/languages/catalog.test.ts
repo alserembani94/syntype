@@ -62,11 +62,13 @@ describe('the first load stays free of other languages', () => {
     if (/languages\/snippetIndex'/.test(readFileSync(f, 'utf8'))) expect(onDemand, rel).toContain(rel)
   })
 
-  it('the app loads those views on demand, never as a static import', () => {
-    const app = readFileSync(join(src, 'App.tsx'), 'utf8')
+  // A static import of one of those views anywhere in the first load would pull the index back in.
+  it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports those views only lazily, or is one of them', (rel, f) => {
+    const code = readFileSync(f, 'utf8')
     for (const view of onDemand) {
       const name = view.replace(/^components\/|\.tsx$/g, '')
-      expect(app, name).not.toMatch(new RegExp(`^import [^\\n]*from '\\./components/${name}'`, 'm'))
+      const statically = new RegExp(`^import (?!type )[^\\n]*from '[^']*/${name}'`, 'm').test(code)
+      if (statically) expect(onDemand, `${rel} imports ${name}`).toContain(rel)
     }
   })
 })

@@ -9,7 +9,11 @@ const modules = import.meta.glob<Record<string, unknown>>('./*/index.ts', { eage
  * meta.ts, an index.ts and a snippets.txt, and add its id to ORDER. For Node only
  * (tests, the server's scripts, the build): it holds every language's snippets.
  */
-export const LANGUAGES: Language[] = ORDER.map((id) => languageIn(modules[`./${id}/index.ts`] ?? {}, id))
+export const LANGUAGES: Language[] = ORDER.map((id) => {
+  const mod = modules[`./${id}/index.ts`]
+  if (!mod) throw new Error(`ORDER lists ${id} but src/languages/${id}/index.ts doesn't exist`)
+  return languageIn(mod, id)
+})
 
 /** The ids of the language folders, for catalog.test.ts's check that ORDER lists them all. */
 export const LANGUAGE_FOLDERS = Object.keys(modules).map((path) => path.split('/')[1])

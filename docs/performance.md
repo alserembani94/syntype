@@ -14,7 +14,7 @@ What's in it, roughly (shares from the November 2026 analysis, before languages 
 | App code | The shell, the editor (typing engine, `CodeView`, suggestions, auto-close), the result screen. |
 | React Aria | Its core (about 21 KB gzip); overlay code (`Dialog.js`, 31 KB) loads with the first dialog. |
 | `cn` | Class merging, about 11 KB gzip. Stays: see below. |
-| The language catalog | Names, sections and snippet names of every language (about 2 KB). Each language's rules and snippets are their own file. |
+| The language catalog | Names and sections of every language. Snippet names and lengths (`src/languages/snippetIndex.ts`, about 3.8 KB) load with the picker, My runs and the leaderboards; each language's rules and snippets are their own file. |
 | Icons, runtime | lucide-react ships only the icons used. |
 
 For reference, two published budgets for first-load JavaScript: web.dev's 2018 figure of 170 KB, and Alex Russell's 2024 figure of 365 KB compressed for a 3-second load on a budget Android phone over a slow network (the Performance Inequality Gap). Syntype was at 172 KB before languages moved out.
@@ -23,7 +23,7 @@ For reference, two published budgets for first-load JavaScript: web.dev's 2018 f
 
 ### Languages load on demand (November 2026)
 
-Every language's snippet text (24 KB gzip) and rules (11 KB) used to be in the first load, though a visit plays one language, and each new language added about 3 KB to every visit. Now the first load keeps a catalog (`src/languages/catalog.ts`) and each language is its own file (1–4 KB gzip), fetched for the language being played, the one My runs, the leaderboard or a replay shows, and all of them when the picker opens. Language pages preload their language with a `modulepreload` link; `/`, `/runs` and `/leaderboard` add it from a small boot script (the saved language). The single-file artifact keeps every language in its one script.
+Every language's snippet text (24 KB gzip) and rules (11 KB) used to be in the first load, though a visit plays one language, and each new language added about 3 KB to every visit. Now the first load keeps a catalog of names and sections (`src/languages/catalog.ts`; since December 2026 the snippet index, `snippetIndex.ts`, and the blurbs stay out of it too) and each language is its own file (1–4 KB gzip), fetched for the language being played, the one My runs, the leaderboard or a replay shows, and all of them when the picker opens. Language pages preload their language with a `modulepreload` link; `/`, `/runs` and `/leaderboard` add it from a small boot script (the saved language). The single-file artifact keeps every language in its one script.
 
 | Measured (slow phone and slow 4G emulated, median of 7) | Before | After |
 | --- | --- | --- |

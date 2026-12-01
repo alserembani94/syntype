@@ -1,8 +1,9 @@
 /**
  * Run logs: replaying a recorded log, with suggestions off, must rebuild the
  * same run and result for every snippet. The server will rely on this to
- * check submitted runs (docs/leaderboard.md), so it's checked for every
- * snippet of every language, with and without each typing aid.
+ * check submitted runs (docs/leaderboard.md), so every snippet of every
+ * language is replayed with every aid on, and each other aid combination on
+ * one snippet of each length per language (onePerLength).
  */
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
