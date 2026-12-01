@@ -1,0 +1,119 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { blockOwners, changedThemes, FILE_READERS, parseDiff, plan, ROWS, rowFiles, type Changed } from './check-changed'
+
+const TRACKED = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
+const isGlob = (p: string) => /[*?{[]/.test(p)
+const modified = (...paths: string[]): Changed[] => paths.map((path) => ({ path, status: 'M' }))
+const commands = (changed: Changed[], diffs = {}) => plan(changed, diffs).filter((c) => c.kind === 'run').map((c) => c.command)
+
+describe('the matrix names real paths', () => {
+  it.each(ROWS.flatMap((r) => r.patterns.map((p) => [r.id, p])))('%s: %s', (_, pattern) => {
+    if (isGlob(pattern)) expect(TRACKED.some((f) => matchesGlob(f, pattern))).toBe(true)
+    else expect(existsSync(pattern)).toBe(true)
+  })
+
+  it.each(ROWS.flatMap((r) => r.examples.map((e) => [r.id, e])))('%s catches %s', (id, example) => {
+    expect(existsSync(example)).toBe(true)
+    expect(rowFiles(ROWS.find((r) => r.id === id)!, modified(example))).toEqual([example])
+  })
+
+  it('names tests that exist, for files that exist', () => {
+    for (const r of FILE_READERS) {
+      for (const t of r.tests) expect(existsSync(t), t).toBe(true)
+      for (const p of r.patterns) expect(TRACKED.some((f) => matchesGlob(f, p)), p).toBe(true)
+    }
+  })
+})
+
+describe('plan', () => {
+  it('asks for types, lint and the related tests on any code change', () => {
+    expect(commands(modified('src/lib/stats.ts'))).toEqual([
+      'npx tsc -b',
+      'npm run lint',
+      'npx vitest related --run src/lib/stats.ts',
+      'npx vitest run src/styles/tailwind.test.ts src/languages/catalog.test.ts',
+    ])
+  })
+
+  it('benchmarks the editor, checks the screen, and runs accessibility last', () => {
+    const run = commands(modified('src/styles/editor.css'))
+    expect(run).toContain('npm run bench:renders')
+    expect(run).toContain('npm run check:controls')
+    expect(run).toContain('npm run bench:restyle -- --no-build')
+    expect(run.at(-1)).toBe('npm run check:a11y -- --no-build')
+    expect(plan(modified('src/styles/editor.css')).some((c) => c.kind === 'reminder' && c.command.includes('review-screen'))).toBe(true)
+  })
+
+  it('leaves the slow checks out for a test file alone', () => {
+    expect(commands(modified('src/components/cat.browser.test.tsx'))).not.toContain('npm run check:controls -- --no-build')
+    expect(commands(modified('src/components/cat.browser.test.tsx')).some((c) => c.includes('a11y'))).toBe(false)
+  })
+
+  it('checks the build and its Content Security Policy', () => {
+    expect(commands(modified('index.html'))).toEqual(expect.arrayContaining(['npm run build', 'npm run check:csp']))
+  })
+
+  it('checks the changed theme, after the contrast report', () => {
+    const css = 'src/themes/themes.css'
+    const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="phosphor"]')) + 2
+    const run = commands(modified(css), { [css]: { lines: [line], text: [] } })
+    expect(run.slice(-2)).toEqual(['npm run report:contrast', 'npm run check:a11y -- --no-build --themes phosphor'])
+  })
+
+  it('runs the API tests and reminds of the schema rule for a migration', () => {
+    const checks = plan([{ path: 'migrations/0008_new.sql', status: 'A' }])
+    expect(checks.map((c) => c.command)).toContain('npx vitest run worker')
+    expect(checks.some((c) => c.kind === 'reminder' && c.command.includes('expand first'))).toBe(true)
+  })
+
+  it('rebuilds the Languages page and reminds to republish it', () => {
+    const checks = plan([{ path: 'src/languages/zig/meta.ts', status: '?' }])
+    expect(checks.map((c) => c.command)).toContain('npm run build:languages')
+    expect(checks.filter((c) => c.kind === 'reminder').map((c) => c.command).join()).toMatch(/Languages artifact.*og-image/)
+  })
+
+  it('runs only the CLAUDE.md test for CLAUDE.md', () => {
+    expect(commands(modified('CLAUDE.md'))).toEqual(['npx vitest run src/test/claude-md.test.ts'])
+  })
+
+  it('runs every test when many modules change', () => {
+    const many = Array.from({ length: 41 }, (_, i) => `src/lib/m${i}.ts`)
+    expect(commands(many.map((path) => ({ path, status: 'A' })))).toContain('npx vitest run')
+  })
+})
+
+describe('which themes changed', () => {
+  const owners = blockOwners(readFileSync('src/themes/themes.css', 'utf8'))
+  const lines = readFileSync('src/themes/themes.css', 'utf8').split('\n')
+  const ownerOf = (match: (l: string) => boolean, offset = 1) => owners[lines.findIndex(match) + offset]
+
+  it('reads each theme block, and the System dark block as Syntype Dark', () => {
+    expect(ownerOf((l) => l.startsWith('[data-syntype-theme="tritanopia"]'))).toEqual(['tritanopia'])
+    expect(ownerOf((l) => l.startsWith('[data-syntype-theme="hc-light"]'), 0)).toEqual(['hc-light'])
+    expect(ownerOf((l) => l.includes(':root:not([data-theme="light"])'))).toEqual(['dark'])
+    expect(ownerOf((l) => l.startsWith('[data-syntype-theme="light"]'))).toEqual(['light'])
+  })
+
+  it('counts shared rules as every theme, and comments as none', () => {
+    expect(ownerOf((l) => l.startsWith('@property'), 0)).toBe('all')
+    expect(ownerOf((l) => l.startsWith(':root {'))).toBe('all')
+    expect(owners[0]).toBeUndefined()
+  })
+
+  it('maps a primitive to the themes of its family', () => {
+    const text = ['  --onedark-red: #e06c75; /* x */']
+    expect(changedThemes(['src/design/primitives.css'], { 'src/design/primitives.css': { lines: [], text } })).toEqual(['one-dark-pro'])
+    expect(changedThemes(['src/design/primitives.css'], { 'src/design/primitives.css': { lines: [], text: ['  --radius-lg: 8px;'] } })).toBe('all')
+    expect(changedThemes(['src/themes/index.ts'], {})).toBe('all')
+  })
+})
+
+describe('parseDiff', () => {
+  it('reads changed line numbers and text', () => {
+    const diff = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -3 +3 @@', '-old', '+new', '@@ -10,2 +9,0 @@', '-gone', '-also'].join('\n')
+    expect(parseDiff(diff)).toEqual({ lines: [3, 9], text: ['old', 'new', 'gone', 'also'] })
+  })
+})
