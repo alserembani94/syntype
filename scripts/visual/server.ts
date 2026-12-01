@@ -95,8 +95,10 @@ function lock(root: string) {
         } catch (e) {
           // A third process took the empty slot before the fresh lock went back: both it and the lock's
           // owner then run. Keeping the moved file wouldn't stop that (the owner's lock is no longer at
-          // `file`), so it's accepted: it needs three starts at once over a stale lock, and startServer's
-          // port check still stops the second server.
+          // `file`), so it's accepted: it needs three starts at once over a stale lock in one checkout.
+          // The two then run on different ports (startServer takes the next free one) but share this
+          // checkout's build and .visual/state, which the later one deletes and re-seeds, so the earlier
+          // one's check may fail and needs a rerun. Nothing outside .visual/ is touched.
           if (code(e) !== 'EEXIST') throw e
         }
       }
@@ -135,6 +137,10 @@ export async function startServer(root: string, seed: string, { variant = 'app' 
   if (!existsSync(seed)) throw new Error(`No fixtures at ${seed}: run npm run visual:fixtures`)
   npx(root, ['wrangler', 'd1', 'execute', 'syntype', '--local', '--persist-to', state, '--file', seed])
   const vars = Object.entries(TEST_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`])
+  // A token only this run's build serves, so a server that answers on our port is known to be ours,
+  // not another worktree's that took the port while wrangler was starting.
+  const token = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  writeFileSync(join(assets, RUN_TOKEN), token)
   // Without VISUAL_PORT, the first free port from 8787. The .visual/lock covers one checkout only, so
   // checks in other worktrees may want the same port: it's chosen only now, after the build and the
   // database, to keep the gap before wrangler takes it short, and if another check takes it in that
@@ -150,10 +156,11 @@ export async function startServer(root: string, seed: string, { variant = 'app' 
       }
     }
     // --assets replaces only the config's assets directory; its binding and run_worker_first stay.
-    const server = await launch(root, ['--port', String(port), '--assets', assets, '--persist-to', state, ...vars])
+    const server = await launch(root, ['--port', String(port), '--assets', assets, '--persist-to', state, ...vars], token)
     if (server !== 'port taken') {
       console.log(`Local server: ${BASE}${FIXED_PORT === undefined ? ` (the first free port from ${FIRST_PORT}; VISUAL_PORT sets one)` : ' (VISUAL_PORT)'}`)
-      return server
+      // config.ts's BASE says the same, for the checks that import it.
+      return { ...server, base: BASE }
     }
     if (FIXED_PORT !== undefined || tries >= 10) throw new Error(`wrangler dev couldn't listen on ${BASE}: something else took the port.`)
     port++
@@ -167,8 +174,15 @@ const serving = () =>
     () => false,
   )
 
-/** Starts wrangler dev with these arguments and waits until BASE answers; 'port taken' if it couldn't listen there. */
-async function launch(root: string, args: string[]) {
+/** A file in the build that holds this run's token (startServer); a static asset, so the Worker doesn't see it. */
+const RUN_TOKEN = 'visual-run.txt'
+
+/**
+ * Starts wrangler dev with these arguments and waits until BASE answers as this
+ * run's server: health is fine, BASE serves `token`, and wrangler is still
+ * running. 'port taken' if it couldn't listen there.
+ */
+async function launch(root: string, args: string[], token: string) {
   const child = spawn('npx', ['wrangler', 'dev', ...args, '--show-interactive-dev-session=false'], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -194,10 +208,16 @@ async function launch(root: string, args: string[]) {
       if (/EADDRINUSE|address already in use/i.test(output)) return 'port taken' as const
       throw new Error(`wrangler dev exited:\n${output}`)
     }
-    const ok = await fetch(`${BASE}/api/health`).then(
-      (r) => r.ok,
-      () => false,
-    )
+    const ok =
+      (await fetch(`${BASE}/api/health`).then(
+        (r) => r.ok,
+        () => false,
+      )) &&
+      (await fetch(`${BASE}/${RUN_TOKEN}`).then(
+        async (r) => r.ok && (await r.text()) === token,
+        () => false,
+      )) &&
+      child.exitCode === null
     if (ok) {
       return {
         stop: async () => {

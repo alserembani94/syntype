@@ -19,9 +19,10 @@ if (FIXED_PORT !== undefined && (!Number.isInteger(FIXED_PORT) || FIXED_PORT < 1
  * The local Worker's address. VISUAL_PORT wins; without it, startServer
  * (server.ts) takes the first free port from 8787 up and sets it here through
  * setPort, so checks in several worktrees don't clash. It's a live binding:
- * read it once the server has started, never copy it at import (check-live.ts
- * reads it after startServer). The API accepts any http://localhost port as a
- * development origin (worker/lib/api.ts).
+ * read it (as `BASE`, through the import) once the server has started, never
+ * copy it before; startServer also returns it as `base`, which is simpler for
+ * a script that starts the server itself. The API accepts any
+ * http://localhost port as a development origin (worker/lib/api.ts).
  */
 export let BASE = `http://localhost:${FIXED_PORT ?? FIRST_PORT}`
 
