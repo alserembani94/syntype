@@ -6,7 +6,8 @@
  */
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
-import { AXE_EXEMPTIONS, contrastFailures, nonContrastViolations } from '@/test/axe'
+import { contrastFailures, nonContrastViolations } from '@/test/axe'
+import { AXE_EXEMPTIONS } from '@/test/axeExemptions'
 import { mount } from '@/test/mount'
 import { GALLERY_THEMES } from './contents'
 import { Gallery } from './Gallery'

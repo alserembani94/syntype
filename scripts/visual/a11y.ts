@@ -9,17 +9,19 @@
  *
  * Themes change only colours, so every rule runs once per state × viewport, in
  * the first theme, and the other themes run only color-contrast (target size
- * and the rest differ by viewport, not theme). By default the themes are
- * Syntype Light and One Dark Pro (the theme with the documented exemption);
- * `--themes all` checks every theme. The gallery's states are left out by
- * default, since src/gallery/gallery.browser.test.tsx runs axe on the gallery
- * in every theme; name them with --states to include them.
+ * and the rest differ by viewport, not theme), plus link-in-text-block (links
+ * told apart from text by colour, WCAG 1.4.1). By default the themes are
+ * Syntype Light and Dark; `--themes all` checks every theme. The gallery's
+ * states are left out by default: src/gallery/gallery.browser.test.tsx runs
+ * axe on the static gallery in every theme (contrast recorded in a snapshot
+ * rather than failed), and its focus, dialog and menu states only run here
+ * when named with --states.
  *   --label <name>  --record  --no-build  --states a,b  --themes a,b|all  --viewports phone,desktop
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { AXE_EXEMPTIONS } from '../../src/test/axe'
+import { AXE_EXEMPTIONS } from '../../src/test/axeExemptions'
 import { OUT_DIR } from './config'
 import { build, startServer } from './server'
 import { STATES } from './states'
@@ -36,15 +38,17 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/
 
 /** The WCAG levels we fail on (our bar: WCAG 2.2 AA). */
 const FAIL_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
-/** Findings that aren't failures, each with its reason: the shared list in src/test/axe.ts. */
+/** Findings that aren't failures, each with its reason: the shared list in src/test/axeExemptions.ts. */
 const EXEMPTIONS = Object.values(AXE_EXEMPTIONS).map(({ rule, selector }) => ({ rule, selector }))
 
-/** The default themes: light, and One Dark Pro for its exemption. `--themes all` checks every theme. */
-const DEFAULT_THEMES = ['light', 'one-dark-pro']
+/** The default themes: Syntype Light and Dark, both held to WCAG AA. `--themes all` checks every theme. */
+const DEFAULT_THEMES = ['light', 'dark']
 const filter = parseFilter(args)
 if (!filter.themes) filter.themes = DEFAULT_THEMES
 else if (filter.themes.join() === 'all') delete filter.themes
-// The gallery has its own axe test in every theme (src/gallery/gallery.browser.test.tsx).
+// The gallery's states are opt-in: src/gallery/gallery.browser.test.tsx runs axe on the static gallery
+// in every theme (failing on everything but contrast, which it records in a snapshot). Its focus, dialog
+// and menu states are checked only when named with --states.
 filter.states ??= STATES.filter((s) => s.area !== 'Gallery').map((s) => s.id)
 
 interface Hit {
@@ -94,8 +98,8 @@ try {
     const result = await page.evaluate(
       async ({ tags, exemptions, all }) => {
         const axe = (window as unknown as { axe: { run: (ctx: Document, opts: object) => Promise<{ violations: { id: string; help: string; helpUrl: string; impact: string | null; tags: string[]; nodes: { target: string[] }[] }[] }> } }).axe
-        // Every rule in the first theme; after that only contrast, the one thing a theme changes.
-        const runOnly = all ? { type: 'tag', values: [...tags, 'best-practice'] } : { type: 'rule', values: ['color-contrast'] }
+        // Every rule in the first theme; after that only the rules that depend on colours, the one thing a theme changes.
+        const runOnly = all ? { type: 'tag', values: [...tags, 'best-practice'] } : { type: 'rule', values: ['color-contrast', 'link-in-text-block'] }
         const r = await axe.run(document, { runOnly, resultTypes: ['violations'] })
         const exempt = (rule: string, target: string) => exemptions.some((e) => e.rule === rule && document.querySelector(target)?.closest(e.selector))
         return r.violations
@@ -131,7 +135,7 @@ const uniq = (xs: string[]) => [...new Set(xs)]
 const md = [
   `# Accessibility: ${label}`,
   '',
-  `${checked} pages checked (state × theme × viewport; every rule in the first theme, colour contrast in the rest). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
+  `${checked} pages checked (state × theme × viewport; every rule in the first theme, colour rules in the rest). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
   '',
   '| Rule | Fails | WCAG | Impact | Pages | States | Themes |',
   '| --- | --- | --- | --- | --- | --- | --- |',
