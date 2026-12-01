@@ -21,8 +21,9 @@ export function analyze(name: string): PluginOption[] {
 
 /**
  * `import list from './snippets.txt?index'`: a language's snippets without their text (name and
- * length), read at build time. The language catalog (src/languages/catalog.ts) lists them in
- * the first load; the text loads with the language. Mirrors parseSnippets()
+ * length), read at build time. src/languages/snippetIndex.ts lists them for the views loaded on
+ * demand (the language picker, My runs, the leaderboards), out of the first load; the text loads
+ * with the language. Mirrors parseSnippets()
  * (src/languages/snippets.ts), which can't be imported here; catalog.test.ts checks they agree.
  */
 export function snippetIndex(): Plugin {

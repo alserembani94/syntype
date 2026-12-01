@@ -1,34 +1,18 @@
-import { javascript } from './javascript'
-import { typescript } from './typescript'
-import { python } from './python'
-import { rust } from './rust'
-import { go } from './go'
-import { php } from './php'
-import { yaml } from './yaml'
-import { postgresql } from './postgresql'
-import { cobol } from './cobol'
-import { assembly } from './assembly'
-import { brainfuck } from './brainfuck'
-import { lolcode } from './lolcode'
-import { playwright } from './playwright'
-import { selenium } from './selenium'
-import { pytest } from './pytest'
-import { langchain } from './langchain'
-import { langgraph } from './langgraph'
-import { c } from './c'
-import { cpp } from './cpp'
-import { csharp } from './csharp'
-import { java } from './java'
-import { kotlin } from './kotlin'
-import { objectivec } from './objectivec'
-import { swift } from './swift'
+import { languageIn, ORDER } from './catalog'
 import type { Language } from './types'
 
+const modules = import.meta.glob<Record<string, unknown>>('./*/index.ts', { eager: true })
+
 /**
- * Every language the game offers. To add one, create a folder next to
- * `javascript/` with a snippets.txt and an index.ts, then list it here.
+ * Every language the game offers, read from the language folders in the order of
+ * ORDER (catalog.ts). To add one, create a folder next to `javascript/` with a
+ * meta.ts, an index.ts and a snippets.txt, and add its id to ORDER. For Node only
+ * (tests, the server's scripts, the build): it holds every language's snippets.
  */
-export const LANGUAGES: Language[] = [javascript, typescript, python, c, cpp, csharp, java, kotlin, objectivec, swift, rust, go, assembly, php, yaml, postgresql, cobol, brainfuck, lolcode, playwright, selenium, pytest, langchain, langgraph]
+export const LANGUAGES: Language[] = ORDER.map((id) => languageIn(modules[`./${id}/index.ts`] ?? {}, id))
+
+/** The ids of the language folders, for catalog.test.ts's check that ORDER lists them all. */
+export const LANGUAGE_FOLDERS = Object.keys(modules).map((path) => path.split('/')[1])
 
 export function getLanguage(id: string): Language {
   return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0]

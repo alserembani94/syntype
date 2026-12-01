@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { LENGTHS as SNIPPET_LENGTHS, type Language, type LanguageInfo, type Snippet, type SnippetLength } from '../languages/types'
 import { useLanguage } from '../hooks/useLanguage'
 import { languageInfo } from '../languages/catalog'
+import { LANGUAGE_INDEX } from '../languages/snippetIndex'
 import type { Player } from '../lib/account'
 import { AIDS, aidsKey, aidsOf } from '../lib/aids'
 import { AidTags } from './AidTags'
@@ -48,8 +49,11 @@ interface Place {
 }
 
 interface Props {
-  /** The catalog: names and snippet lists. A snippet's board and a replay load their language in full. */
-  languages: LanguageInfo[]
+  /**
+   * Names and snippet lists: every language's unless given (the snippet index arrives with this
+   * view, out of the first load). A snippet's board and a replay load their language in full.
+   */
+  languages?: LanguageInfo[]
   language: string
   length: SnippetLength
   /** The app's language and length, shared by every view; changing them here changes them everywhere. */
@@ -79,7 +83,7 @@ const ADDRESS: AddressSpec<Own> = {
   },
 }
 
-export function LeaderboardView({ languages, language, length, onLanguage, onLength, player, onType, inAddress = true }: Props) {
+export function LeaderboardView({ languages = LANGUAGE_INDEX, language, length, onLanguage, onLength, player, onType, inAddress = true }: Props) {
   const [place, go] = useAddressPlace(ADDRESS, { language, length, onLanguage, onLength, inAddress })
   const lang = languages.find((l) => l.id === place.language) ?? languages[0]
   // A snippet's board fingerprints the snippet's text, so it needs the language in full.

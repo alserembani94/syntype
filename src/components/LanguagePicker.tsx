@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { CATEGORIES, type LanguageInfo } from '../languages/types'
 import { loadAllLanguages } from '../languages/catalog'
+import { LANGUAGE_INDEX } from '../languages/snippetIndex'
 import { fuzzyMatch } from '../lib/suggest'
 import { Picker } from '@/components/composites/picker'
 
 interface Props {
-  languages: LanguageInfo[]
+  /** Every language unless given; the index arrives with this view, out of the first load. */
+  languages?: LanguageInfo[]
   currentId: string
   onSelect: (id: string) => void
   onClose: () => void
@@ -36,7 +38,7 @@ const idOf = (l: LanguageInfo) => l.id
 const textOf = (l: LanguageInfo) => l.name
 
 /** A searchable list of languages in a modal, opened from the language button. */
-export function LanguagePicker({ languages, currentId, onSelect, onClose, detail = (l) => `${l.snippets.length} snippets` }: Props) {
+export function LanguagePicker({ languages = LANGUAGE_INDEX, currentId, onSelect, onClose, detail = (l) => `${l.snippets.length} snippets` }: Props) {
   // Opening the picker fetches every language (each 1–4 KB, cached), so choosing one is instant.
   useEffect(() => {
     loadAllLanguages().catch(() => {
