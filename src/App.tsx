@@ -73,6 +73,7 @@ export default function App() {
   const toast = useToast()
   const [languageId, setLanguageId] = useState(startLanguageId)
   const language = loadedLanguage(languageId)
+  const { indentSize } = settingsOf(language)
   const [length, setLength] = useState<SnippetLength>(() => lengthInAddress ?? readSetting('length'))
   const [view, setView] = useState<View>(startView)
   // The one overlay open, if any.
@@ -183,7 +184,7 @@ export default function App() {
     suggestOpen,
     enterAccepts: enterAcceptsNow,
     autoIndent: aids.autoIndent,
-    indentSize: settingsOf(language).indentSize,
+    indentSize,
     indentWithTabs: !!language.indentWithTabs,
   }
   const keyActions: KeyActions = {
@@ -451,7 +452,7 @@ export default function App() {
   }, [snippet.code])
 
   return (
-    <div className="mx-auto grid max-w-230 gap-4.5" style={{ '--tab-size': settingsOf(language).indentSize } as React.CSSProperties}>
+    <div className="mx-auto grid max-w-230 gap-4.5" style={{ '--tab-size': indentSize } as React.CSSProperties}>
       {/* Side ads on wide screens; they fade back while a snippet is being typed. */}
       {/* Rails sit in the margins either side of the 920px column, only where both fit; they fade back while typing. */}
       <AdSlot slot="rail" className={cn(RAIL, 'right-[calc(50%+500px)]', phase === 'running' && 'opacity-35')} />
@@ -573,7 +574,7 @@ export default function App() {
                 {serviceStatus && serviceStatus !== 'idle' && (
                   <ServiceStatus status={serviceStatus} languageName={language.name} failure={serviceStatus === 'failed' ? service?.failure?.() : undefined} />
                 )}
-                <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {settingsOf(language).indentSize}</span>
+                <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {indentSize}</span>
                 <span>UTF-8</span>
               </div>
             </section>
