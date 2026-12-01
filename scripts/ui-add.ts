@@ -5,7 +5,9 @@
  * `shadcn add`, then:
  *   1. restores our stylesheets if the CLI changed them (shadcn would add its
  *      own colour variables), and prints what it tried to add;
- *   2. rewrites the reviewed non-role colours (REWRITES in scripts/design/palette.ts);
+ *   2. rewrites the reviewed non-role colours and the repeated accessibility
+ *      fixes (REWRITES in scripts/design/palette.ts: focus rings at full
+ *      strength, field edges on --input-border);
  *   3. fails on any other colour class Tailwind writes nothing for;
  *   4. runs the palette test, lint and the type check.
  * Refuses to replace an installed component unless given --overwrite, and then
@@ -69,7 +71,7 @@ if (stray.length) {
 const touched = OUTPUT.flatMap(files).filter((f) => /\.(tsx?|css)$/.test(f) && before.get(f) !== readFileSync(f, 'utf8'))
 const problems: string[] = []
 for (const file of touched) {
-  const { source, changes } = rewrite(readFileSync(file, 'utf8'))
+  const { source, changes } = rewrite(readFileSync(file, 'utf8'), file)
   if (changes.length) {
     writeFileSync(file, source)
     console.log(`\n${file}: rewrote ${changes.join(', ')}`)

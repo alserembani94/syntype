@@ -12,12 +12,39 @@ import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
 
 /**
- * Colours shadcn's Nova style uses that aren't roles, each with the role that
- * replaces it. Reviewed in design system step 6; add an entry only with a reason.
+ * The components whose edges are field edges: text fields, input groups (the
+ * pickers' search box in command), checkboxes and radios. A switch's off track
+ * has its own entry; outline buttons, toggles and tabs keep --input.
  */
-export const REWRITES: { from: RegExp; to: string; why: string }[] = [
+const FIELDS = ['input', 'textarea', 'input-group', 'checkbox', 'radio-group', 'command']
+
+/**
+ * Classes in shadcn's Nova style that we replace, each with its replacement:
+ * colours that aren't roles (reviewed in design system step 6), and the
+ * accessibility fixes every installed copy carries as a "Local edit:"
+ * (contrast round, November 2026). An entry with `files` applies only to those
+ * components (src/components/ui/<name>.tsx). Add an entry only with a reason.
+ */
+export const REWRITES: { from: RegExp; to: string; why: string; files?: string[] }[] = [
   { from: /\bbg-black\/(\d+)\b/g, to: 'bg-overlay/$1', why: 'dialog and sheet backdrops: the theme overlay colour at the same opacity' },
   { from: /\bbg-white\b/g, to: 'bg-background', why: "the slider thumb: the theme's page colour instead of white, so it reads in dark themes too" },
+  {
+    from: /(?<![\w-])ring-ring\/50(?![\w/-])/g,
+    to: 'ring-ring',
+    why: 'focus rings at full strength: WCAG 1.4.11 needs 3:1, and half strength was 1.9–2.95:1',
+  },
+  {
+    from: /(?<![\w-])border-input(?:\/\d+)?(?![\w/-])/g,
+    to: 'border-input-border',
+    why: 'field edges use --input-border (3:1 against the page, WCAG 1.4.11); --input stays for their fills',
+    files: FIELDS,
+  },
+  {
+    from: /(?<![\w-])((?:dark:)?(?:not-data-selected|data-unchecked):)bg-input(?:\/\d+)?(?![\w/-])/g,
+    to: '$1bg-input-border',
+    why: "a switch's off track is a field edge: --input-border, 3:1 against the page (WCAG 1.4.11)",
+    files: ['switch'],
+  },
 ]
 
 /** Utilities whose value is a colour (the part before the colour name). */
@@ -72,11 +99,15 @@ export async function missingColours(source: string) {
   return colourish.filter((t) => !css.includes(selector(t)))
 }
 
-/** Applies REWRITES, returning the new source and what changed. */
-export function rewrite(source: string) {
+/**
+ * Applies REWRITES to a component's source, returning the new source and what
+ * changed. `file` (its path) picks the entries limited to some components.
+ */
+export function rewrite(source: string, file = '') {
   const changes: string[] = []
+  const name = file.split('/').pop()!.replace(/\.tsx?$/, '')
   let out = source
-  for (const r of REWRITES)
+  for (const r of REWRITES.filter((r) => !r.files || r.files.includes(name)))
     out = out.replace(r.from, (...m) => {
       const to = r.to.replace(/\$(\d)/g, (_, i) => m[Number(i)])
       changes.push(`${m[0]} → ${to}`)

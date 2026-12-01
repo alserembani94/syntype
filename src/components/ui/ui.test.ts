@@ -31,10 +31,41 @@ describe('the palette guard', () => {
   it('rewrites the reviewed colours', () => {
     expect(rewrite('"data-open:bg-black/10 bg-white"').source).toBe('"data-open:bg-overlay/10 bg-background"')
   })
+  it('puts focus rings at full strength in every component', () => {
+    expect(rewrite('"focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:ring-destructive/20"', 'src/components/ui/button.tsx').source).toBe(
+      '"focus-visible:ring-3 focus-visible:ring-ring aria-invalid:ring-destructive/20"',
+    )
+  })
+  it('gives field edges --input-border, and leaves fills and other edges on --input', () => {
+    const field = '"border border-input disabled:bg-input/50 group-has-[:focus-visible]/field-label:not-data-checked:border-input dark:bg-input/30"'
+    expect(rewrite(field, 'src/components/ui/checkbox.tsx').source).toBe(
+      '"border border-input-border disabled:bg-input/50 group-has-[:focus-visible]/field-label:not-data-checked:border-input-border dark:bg-input/30"',
+    )
+    expect(rewrite('"border-input/30 bg-input/30"', 'src/components/ui/command.tsx').source).toBe('"border-input-border bg-input/30"')
+    // An outline button's or toggle's edge isn't a field edge.
+    expect(rewrite('"dark:border-input dark:bg-input/30"', 'src/components/ui/button.tsx').changes).toEqual([])
+    expect(rewrite('"border border-input bg-transparent"', 'src/components/ui/toggle.tsx').changes).toEqual([])
+  })
+  it("gives a switch's off track --input-border", () => {
+    expect(rewrite('"not-data-selected:bg-input dark:not-data-selected:bg-input/80 data-selected:bg-primary"', 'src/components/ui/switch.tsx').source).toBe(
+      '"not-data-selected:bg-input-border dark:not-data-selected:bg-input-border data-selected:bg-primary"',
+    )
+  })
+  it('leaves rewritten classes as they are', () => {
+    const done = '"border-input-border focus-visible:ring-ring not-data-selected:bg-input-border"'
+    for (const f of ['input', 'switch', 'button']) expect(rewrite(done, `src/components/ui/${f}.tsx`).changes, f).toEqual([])
+  })
 })
 
-describe.each(components.map((u) => [u.pathname.split('/components/')[1], u]))('%s', (_, file) => {
+/** A component's code without its comments, which name the classes they replaced ("not ring-ring/50"). */
+const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+
+describe.each(components.map((u) => [u.pathname.split('/components/')[1], u]))('%s', (path, file) => {
   it('uses only theme roles for colour', async () => {
     expect(await missingColours(readFileSync(file, 'utf8'))).toEqual([])
+  })
+  it("keeps ui:add's rewrites: focus rings at full strength (no ring-ring/50), field edges on --input-border", () => {
+    // What ui:add would still change here: a ring-ring/50 or a field edge on plain border-input that came back.
+    expect(rewrite(code(readFileSync(file, 'utf8')), path).changes).toEqual([])
   })
 })
