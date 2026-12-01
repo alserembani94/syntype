@@ -18,8 +18,8 @@ export class AdminError extends Error {
 async function body<T>(reply: Promise<Reply<T>>): Promise<T> {
   const r = await reply
   if (r.ok) return r.body
-  // Access's login page (an expired Access session) instead of our JSON.
-  if (r.status !== 0 && !r.body) throw new AdminError('Your Cloudflare Access session has ended. Reload the page to sign in again.', r.status)
+  // Access's login page (an expired Access session) instead of our JSON; a 5xx that isn't JSON (Cloudflare's own error page) is the server's.
+  if (r.status !== 0 && r.status < 500 && !r.body) throw new AdminError('Your Cloudflare Access session has ended. Reload the page to sign in again.', r.status)
   throw new AdminError(r.body?.error ?? (r.status ? `Request failed (${r.status})` : r.error), r.status)
 }
 
@@ -33,5 +33,5 @@ export const actionLog = (before?: string) => body(call('GET /api/admin/actions'
 /** Takes one of a player's runs off the boards (the player id lets the server find it without scanning every score). */
 export const removeRun = (runId: string, playerId: string) => body(call('POST /api/admin/runs/:runId/remove', { params: { runId }, body: { player: playerId } }))
 export const playerRuns = (id: string) => body(call('GET /api/admin/players/:id/runs', { params: { id } })).then((r) => r.entries)
-/** One page of a re-check of every kept run (worker/lib/recheck.ts): the first without `cursor` or `recheck`, then the last page's `next` and `recheck`. */
-export const recheckPage = (page: { cursor: string | null; recheck: string | null; limit?: number; skip?: boolean }) => body(call('POST /api/admin/recheck', { body: page }))
+/** One page of a re-check of every kept run (worker/lib/recheck.ts), under the id the admin page chose: the first without `cursor`, then the last page's `next`. */
+export const recheckPage = (page: { cursor: string | null; recheck: string; limit?: number; skip?: boolean }) => body(call('POST /api/admin/recheck', { body: page }))

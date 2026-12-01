@@ -510,7 +510,7 @@ function RenameDetail({ detail }: { detail: string }) {
 }
 
 function RecheckDetail({ detail }: { detail: string }) {
-  let d: { checked: number; failed: number; unchecked: number; done: boolean }
+  let d: { checked: number; failed: number; unchecked: number; skipped?: number; done: boolean }
   try {
     d = JSON.parse(detail) as typeof d
   } catch {
@@ -519,7 +519,8 @@ function RecheckDetail({ detail }: { detail: string }) {
   return (
     <Meta>
       {' '}
-      ({d.checked} replayed, {d.failed} failed, {d.unchecked} couldn’t be re-checked{d.done ? '' : '; stopped before the end'})
+      ({d.checked} replayed, {d.failed} failed, {d.unchecked} couldn’t be re-checked{d.skipped ? `, ${d.skipped} passed over as too costly` : ''}
+      {d.done ? '' : '; stopped before the end'})
     </Meta>
   )
 }
@@ -651,16 +652,20 @@ interface RecheckState {
   error: string | null
 }
 
-const serverTrouble = (err: unknown) => err instanceof AdminError && (err.status === 0 || err.status >= 500)
+/** Lost answers in a row (the server unreachable) before the re-check stops. */
+const LOST_MAX = 3
 
 /**
  * The re-check of every kept run, kept by the page itself so it goes on, and
- * keeps its results, while another tab is shown. It walks the route's pages.
- * A page the server fails (its CPU limit, say) is asked for again with half as
- * many logs, down to one; a single log that still fails is passed over
- * (`skip`) and listed as too costly. Any other failure (an expired Access
- * session, a bad request) stops it with its message. The page asks for fewer
- * logs only after a failure, and for more again after each success.
+ * keeps its results, while another tab is shown. It walks the route's pages
+ * under an id it chooses, so a first page asked for again is the same
+ * re-check. A lost answer (no reply at all) is asked for again exactly as it
+ * was, up to LOST_MAX times in a row: the server may already have counted it.
+ * A page the server fails (5xx: its CPU limit, say) is asked for again with
+ * half as many logs, down to one; a single log that still fails is passed over
+ * (`skip`) and listed as too costly. Anything else (an expired Access session,
+ * a bad request) stops it with its message. The page asks for fewer logs only
+ * after a failure, and for more again after each success.
  */
 function useRecheck() {
   const [state, setState] = useState<RecheckState | null>(null)
@@ -674,24 +679,28 @@ function useRecheck() {
 
   const start = useCallback(async () => {
     setState({ running: true, checked: 0, total: null, failed: [], unchecked: [], done: false, error: null })
+    const recheck = crypto.randomUUID()
     let cursor: string | null = null
-    let recheck: string | null = null
     let limit = RECHECK_MAX
+    let skip = false
+    let lost = 0
     try {
       while (live.current) {
-        let p: RecheckPage
+        let page: RecheckPage
         try {
-          p = await recheckPage({ cursor, recheck, ...(limit < RECHECK_MAX ? { limit } : {}) })
+          page = await recheckPage({ cursor, recheck, ...(skip ? { skip } : limit < RECHECK_MAX ? { limit } : {}) })
         } catch (err) {
-          if (!serverTrouble(err)) throw err
-          if (limit > 1) {
-            limit = Math.ceil(limit / 2)
+          const status = err instanceof AdminError ? err.status : -1
+          if (status === 0 && ++lost < LOST_MAX) continue
+          if (status >= 500 && !skip) {
+            if (limit > 1) limit = Math.ceil(limit / 2)
+            else skip = true
             continue
           }
-          p = await recheckPage({ cursor, recheck, skip: true })
+          throw err
         }
-        const page = p
-        recheck = page.recheck
+        lost = 0
+        skip = false
         cursor = page.next
         limit = Math.min(RECHECK_MAX, limit * 2)
         setState(
@@ -729,10 +738,8 @@ function Recheck({ state, start, removed, onNotice }: ReturnType<typeof useReche
   return (
     <section className="grid gap-3" aria-label="Re-check">
       <div className="flex flex-wrap items-center gap-3">
-        {/* Pending, not disabled, so focus stays on it while it runs. */}
-        <Button isPending={state?.running} onPress={() => void start()}>
-          {state?.running ? 'Re-checking…' : 'Re-check kept runs'}
-        </Button>
+        {/* Neither disabled nor pending while it runs: focus stays on it, and the status line alone announces the start. */}
+        <Button onPress={() => void (state?.running || start())}>{state?.running ? 'Re-checking…' : 'Re-check kept runs'}</Button>
         <Meta className="text-sm">Replays every kept run through today’s check. It changes nothing: act on what it lists.</Meta>
       </div>
       {/* Announced at the start and the end only; the count in between isn't. */}
