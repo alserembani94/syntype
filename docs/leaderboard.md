@@ -192,6 +192,9 @@ Indexes:
 
 Migration `0007_engine.sql` is an expansion: `logs.engine` (default 1), `logs.rules`, and `snippet_versions.pairs` and `word_char` (all nullable).
 
+- **Replacing an index** whose columns start the new one's (0008 drops `logs_by_fingerprint (fingerprint)` for `logs_by_fingerprint_run (fingerprint, run_id)`) is safe in one deploy: no code names an index, and every query that used the old one uses the new one by its prefix.
+- **Knowing it applied:** `/api/health` returns `migration`, the newest name in wrangler's `d1_migrations` table (only a `NNNN_name.sql`-shaped value, else `null`; uncached), and `npm run check:live` fails when it differs from the newest file in `migrations/`. So every release confirms its migration without Cloudflare credentials.
+
 **Costs and limits as built** (task 12):
 - Replays, run removal and the report queue find a run by its player's primary key, never by scanning `bests`. The admin's Remove run sends the player id with the run id.
 - "Your place" counts only the rows at or above your WPM, through the board index.
@@ -205,6 +208,12 @@ Migration `0007_engine.sql` is an expansion: `logs.engine` (default 1), `logs.ru
 ## Moderation
 
 **Automatic:** the submission checks above reject faked or impossible runs before they reach a board.
+
+**Re-checking kept runs** (1 December 2026, after three forged-run exploits were closed): the admin page's Re-check tab replays every kept top-20 log with today's `checkRun` (`POST /api/admin/recheck`, `worker/lib/recheck.ts`) and **only reports**; the moderator acts on what it lists with the existing tools.
+- Each log replays with its own engine version and aids, and its rules from the log, else its snippet version's, else today's snippet file (only ever the file with the same fingerprint). A finding says where its rules came from; one replayed without its own rules says so, and its replay should be watched before removing.
+- It lists runs that fail (with the reason), runs it couldn't check (`no-rules`, `no-snippet`, an unreadable log, `too-costly`), and bests over 250 WPM without a kept log.
+- Pages stay inside the Worker's CPU limit with a budget costed by each log's entries (unpacked first, so a crafted log that compresses well can't slip many into one page). A page that still fails is halved; a single log that fails is skipped (listed as `too-costly`, counted as `skipped`).
+- One `admin_actions` row per re-check (`recheck`, the id chosen by the admin page so a retried first page reuses it), its `detail` updated page by page (`checked`, `failed`, `unchecked`, `skipped`, `done`, `next`). A page counts only when it starts at the stored `next`, so nothing counts twice; after a lost answer the counts can come out slightly low.
 
 **Flagged for review** (the run stays up):
 - a result far above the player's own history, such as 60 WPM suddenly becoming 180

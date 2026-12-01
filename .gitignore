@@ -37,3 +37,6 @@ scripts/og/.render.html
 
 # Visual, accessibility and speed check output (scripts/visual/)
 .visual
+
+# Agents' worktrees (other checkouts of this repo)
+.claude/worktrees/

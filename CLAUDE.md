@@ -4,11 +4,11 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 
 ## Commands
 
-- `npm run verify`: lint (oxlint, type-aware), `format:check` (oxfmt), `lint:worker-types` (`wrangler types --check`), `tsc -b` and `npm test`. It must pass before anything reaches `main` (which deploys); never waived. A pre-push hook (`.githooks/`, set up by `npm install`) runs it before any push to `main`; CI (`.github/workflows/verify.yml`) runs it on every push, and only reports.
+- `npm run verify`: lint (oxlint, type-aware), `format:check` (oxfmt), `lint:worker-types` (`wrangler types --check`), `tsc -b` and `npm test`. It must pass before anything reaches `main` (which deploys); never waived. A pre-push hook (`.githooks/`, set up by `npm install`) runs it before any push to `main` and keeps its output in `.visual/pre-push/`; CI (`.github/workflows/verify.yml`) runs it on every push, and only reports.
 - `npm run format`: oxfmt (`.oxfmtrc.json`; CSS, Markdown, HTML and shadcn's components are left alone).
 - `npm test`: every test, the language conformance suite included, then `npm run check:unused` (knip, entry points in `knip.jsonc`). An export only its own file uses isn't exported.
 - `npm run check:changed`: the checks a change needs, from the files it touched; `-- --run` runs them. Slow page checks are one `npm run check:pages` (CSP, keyboard, then accessibility, on one build). Measurements (`measure:*`, `check:visual`) are listed with their condition and never gate.
-- `npm run check:live`: a smoke check of the deployed site.
+- `npm run check:live`: a smoke check of the deployed site, including that its database has every migration (`/api/health`'s `migration`).
 - `npm run build`: the site (the size budget fails it). `build:page`, `build:gallery` and `build:languages` build the single-page artifacts (`dist-page/`, `dist-gallery/`, `dist-languages/`).
 
 ## How we work
@@ -101,7 +101,7 @@ The site is https://syntype.vercel.my (`SITE_URL`, `src/seo/site.ts`). `npm run 
 - Every API route is a row in `ROUTES` (`worker/lib/api.ts`) with its `auth`, typed in `Routes` (`src/lib/apiTypes.ts`) and called through `call()` (`src/lib/http.ts`).
 - Admin routes (`auth: 'admin'`) check Cloudflare Access's token first (`accessEmail`, `worker/lib/access.ts`); every admin change is written to `admin_actions`.
 - Schema changes are expand first, contract one deploy later: migrations apply before the new code runs.
-- `checkRun` (`worker/lib/runcheck.ts`) turns away runs a person couldn't type; keep the fair-play page (`src/seo/policies.ts`) true when its rules change.
+- `checkRun` (`worker/lib/runcheck.ts`) turns away runs a person couldn't type; keep the fair-play page (`src/seo/policies.ts`) true when its rules change. After a rule change, re-check the kept runs (the admin page's Re-check tab, `worker/lib/recheck.ts`; it only reports).
 - Run logs replay with the engine that recorded them (`ENGINE_VERSION`, `src/lib/runcore.ts`). Bump it for any change that could replay a log differently, keep the old behaviour in `engineOptions`, and add a golden log (`npm run record:golden`).
 
 ## Performance
