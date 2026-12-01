@@ -1,17 +1,26 @@
 /** The admin page's calls to /api/admin (worker/lib/moderation.ts has the other side). */
-import type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, ReportGroup, RunInfo } from '../lib/apiTypes'
+import type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, RecheckPage, ReportGroup, RunInfo } from '../lib/apiTypes'
 
 import { call, type Reply } from '../lib/http'
 
-export type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, RunInfo, ReportGroup }
+export type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, RecheckPage, RunInfo, ReportGroup }
+
+/** A failed call, in words for the admin, with its HTTP status (0: the server couldn't be reached). */
+export class AdminError extends Error {
+  readonly status: number
+  constructor(text: string, status: number) {
+    super(text)
+    this.status = status
+  }
+}
 
 /** The answer, or throws with words for the admin. */
 async function body<T>(reply: Promise<Reply<T>>): Promise<T> {
   const r = await reply
   if (r.ok) return r.body
   // Access's login page (an expired Access session) instead of our JSON.
-  if (r.status !== 0 && !r.body) throw new Error('Your Cloudflare Access session has ended. Reload the page to sign in again.')
-  throw new Error(r.body?.error ?? (r.status ? `Request failed (${r.status})` : r.error))
+  if (r.status !== 0 && !r.body) throw new AdminError('Your Cloudflare Access session has ended. Reload the page to sign in again.', r.status)
+  throw new AdminError(r.body?.error ?? (r.status ? `Request failed (${r.status})` : r.error), r.status)
 }
 
 export const whoAmI = () => body(call('GET /api/admin/me'))
@@ -25,4 +34,4 @@ export const actionLog = (before?: string) => body(call('GET /api/admin/actions'
 export const removeRun = (runId: string, playerId: string) => body(call('POST /api/admin/runs/:runId/remove', { params: { runId }, body: { player: playerId } }))
 export const playerRuns = (id: string) => body(call('GET /api/admin/players/:id/runs', { params: { id } })).then((r) => r.entries)
 /** One page of a re-check of every kept run (worker/lib/recheck.ts): the first without `cursor` or `recheck`, then the last page's `next` and `recheck`. */
-export const recheckPage = (page: { cursor: string | null; limit: number; recheck: string | null }) => body(call('POST /api/admin/recheck', { body: page }))
+export const recheckPage = (page: { cursor: string | null; recheck: string | null; limit?: number; skip?: boolean }) => body(call('POST /api/admin/recheck', { body: page }))

@@ -36,7 +36,9 @@ import {
   type AdminPlayer,
   type PlayerAction,
   type RecheckFinding,
+  type RecheckPage,
   type ReportGroup,
+  AdminError,
 } from './api'
 
 type Tab = 'reports' | 'players' | 'activity' | 'recheck'
@@ -119,6 +121,8 @@ export function Admin() {
   const toast = useToast()
   // Stable, as the lists reload when it changes.
   const notify = useCallback<Notify>((text, tone) => toast.show(text, { tone }), [toast])
+  // Here, not in its tab, so it keeps going while another tab shows.
+  const recheck = useRecheck()
 
   useEffect(() => {
     whoAmI().then(
@@ -190,7 +194,7 @@ export function Admin() {
               <Activity />
             </TabsContent>
             <TabsContent id="recheck">
-              <Recheck onNotice={notify} />
+              <Recheck {...recheck} onNotice={notify} />
             </TabsContent>
           </Tabs>
         )}
@@ -630,11 +634,15 @@ function PlayerRuns({ player, onNotice }: { player: AdminPlayer; onNotice: Notif
   )
 }
 
-/** Runs a page asks for at first: well within the Worker's CPU limit (worker/lib/recheck.ts, RECHECK_PAGE). */
-const RECHECK_PAGE = 25
+/**
+ * Logs a page reads at most: the route's default and cap (worker/lib/recheck.ts, RECHECK_MAX),
+ * which also sizes each page by its estimated cost. Known here to halve it after a failed page.
+ */
+const RECHECK_MAX = 12
 
 interface RecheckState {
   running: boolean
+  /** Logs replayed. */
   checked: number
   total: number | null
   failed: RecheckFinding[]
@@ -643,15 +651,19 @@ interface RecheckState {
   error: string | null
 }
 
+const serverTrouble = (err: unknown) => err instanceof AdminError && (err.status === 0 || err.status >= 500)
+
 /**
- * Re-checks every kept run with today's server check, page by page, and lists
- * the ones that fail, each with its replay and a remove. It changes nothing by
- * itself. A page that fails is asked for again with half as many runs (the
- * Worker's CPU limit), down to one, before it gives up.
+ * The re-check of every kept run, kept by the page itself so it goes on, and
+ * keeps its results, while another tab is shown. It walks the route's pages.
+ * A page the server fails (its CPU limit, say) is asked for again with half as
+ * many logs, down to one; a single log that still fails is passed over
+ * (`skip`) and listed as too costly. Any other failure (an expired Access
+ * session, a bad request) stops it with its message. The page asks for fewer
+ * logs only after a failure, and for more again after each success.
  */
-function Recheck({ onNotice }: { onNotice: Notify }) {
+function useRecheck() {
   const [state, setState] = useState<RecheckState | null>(null)
-  // Leaving the tab stops it; the action log keeps how far it got.
   const live = useRef(true)
   useEffect(() => {
     live.current = true
@@ -660,53 +672,84 @@ function Recheck({ onNotice }: { onNotice: Notify }) {
     }
   }, [])
 
-  const start = async () => {
+  const start = useCallback(async () => {
     setState({ running: true, checked: 0, total: null, failed: [], unchecked: [], done: false, error: null })
     let cursor: string | null = null
     let recheck: string | null = null
-    let limit = RECHECK_PAGE
+    let limit = RECHECK_MAX
     try {
       while (live.current) {
-        let page
+        let p: RecheckPage
         try {
-          page = await recheckPage({ cursor, limit, recheck })
+          p = await recheckPage({ cursor, recheck, ...(limit < RECHECK_MAX ? { limit } : {}) })
         } catch (err) {
-          if (limit === 1) throw err
-          limit = Math.ceil(limit / 2)
-          continue
+          if (!serverTrouble(err)) throw err
+          if (limit > 1) {
+            limit = Math.ceil(limit / 2)
+            continue
+          }
+          p = await recheckPage({ cursor, recheck, skip: true })
         }
-        const p = page
-        recheck = p.recheck
-        cursor = p.next
-        setState((s) => s && { ...s, checked: s.checked + p.checked, total: p.total ?? s.total, failed: [...s.failed, ...p.failed], unchecked: [...s.unchecked, ...p.unchecked] })
-        if (!cursor) {
-          setState((s) => s && { ...s, running: false, done: true })
-          return
-        }
+        const page = p
+        recheck = page.recheck
+        cursor = page.next
+        limit = Math.min(RECHECK_MAX, limit * 2)
+        setState(
+          (s) =>
+            s && {
+              ...s,
+              checked: s.checked + page.checked,
+              total: page.total ?? s.total,
+              failed: [...s.failed, ...page.failed],
+              unchecked: [...s.unchecked, ...page.unchecked],
+              running: page.next !== null,
+              done: page.next === null,
+            },
+        )
+        if (!cursor) return
       }
     } catch (err) {
       setState((s) => s && { ...s, running: false, error: message(err) })
     }
-  }
-  const removed = (runId: string) => setState((s) => s && { ...s, failed: s.failed.filter((f) => f.runId !== runId), unchecked: s.unchecked.filter((f) => f.runId !== runId) })
+  }, [])
+  const removed = useCallback(
+    (runId: string) => setState((s) => s && { ...s, failed: s.failed.filter((f) => f.runId !== runId), unchecked: s.unchecked.filter((f) => f.runId !== runId) }),
+    [],
+  )
+  return { state, start, removed }
+}
 
+/**
+ * The Re-check tab: the button, progress, and the runs that fail today's
+ * check, each with its replay and a remove. It changes nothing by itself.
+ */
+function Recheck({ state, start, removed, onNotice }: ReturnType<typeof useRecheck> & { onNotice: Notify }) {
+  // Logs gone through so far: replayed, or passed over.
+  const seen = state ? state.checked + state.unchecked.length : 0
   return (
     <section className="grid gap-3" aria-label="Re-check">
       <div className="flex flex-wrap items-center gap-3">
-        <Button isDisabled={state?.running} onPress={() => void start()}>
+        {/* Pending, not disabled, so focus stays on it while it runs. */}
+        <Button isPending={state?.running} onPress={() => void start()}>
           {state?.running ? 'Re-checking…' : 'Re-check kept runs'}
         </Button>
         <Meta className="text-sm">Replays every kept run through today’s check. It changes nothing: act on what it lists.</Meta>
       </div>
-      {/* Progress and the outcome, announced politely. */}
+      {/* Announced at the start and the end only; the count in between isn't. */}
       <p role="status" className="m-0 text-sm">
         {state &&
           (state.running
-            ? `Replayed ${state.checked}${state.total === null ? '' : ` of ${state.total}`} runs…`
+            ? 'Re-check started.'
             : state.done
-              ? `Done: replayed ${state.checked} runs. ${state.failed.length} failed, ${state.unchecked.length} couldn’t be re-checked.`
-              : `Stopped after ${state.checked} runs.`)}
+              ? `Done: ${seen} runs. ${state.failed.length} failed, ${state.unchecked.length} couldn’t be re-checked.`
+              : `Stopped after ${seen} runs.`)}
       </p>
+      {state?.running && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {seen}
+          {state.total === null ? '' : ` of ${state.total}`} runs so far…
+        </p>
+      )}
       {state?.error && (
         <Note title="The re-check stopped" problem>
           {state.error}
@@ -717,6 +760,12 @@ function Recheck({ onNotice }: { onNotice: Notify }) {
       {state?.done && state.failed.length === 0 && state.unchecked.length === 0 && <Note>Every kept run passes today’s check.</Note>}
     </section>
   )
+}
+
+/** A log kept without its own rules (before migration 0007) may have been replayed with other rules than it was typed with. */
+const RULES_NOT_KEPT: Record<string, string> = {
+  snippet: 'Rules not kept with the log: replayed with the first ones kept for its snippet. Watch the replay before removing.',
+  today: 'Rules not kept with the log: replayed with today’s. Watch the replay before removing.',
 }
 
 /** Runs the re-check lists, each with its replay and a remove. */
@@ -752,7 +801,10 @@ function RecheckTable({ title, findings, onRemoved, onNotice }: { title: string;
               <DataTableCell className="font-mono text-xs text-muted-foreground">
                 <time dateTime={f.finishedAt}>{day(f.finishedAt)}</time>
               </DataTableCell>
-              <DataTableCell className="min-w-48 whitespace-normal">{f.why}</DataTableCell>
+              <DataTableCell className="min-w-48 whitespace-normal">
+                {f.why}
+                {f.rules && RULES_NOT_KEPT[f.rules] && <Meta className="mt-1 block font-medium">{RULES_NOT_KEPT[f.rules]}</Meta>}
+              </DataTableCell>
               <DataTableCell>
                 <RunTools
                   runId={f.runId}

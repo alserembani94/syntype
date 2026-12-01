@@ -162,7 +162,8 @@ export async function recheckPage(db: Db, assets: Assets, admin: string, body: u
   return { ok: true, recheck, checked, failed, unchecked, next, total: at ? null : await keptLogs(db) }
 }
 
-type Outcome = { reason: 'passed' | Unchecked | string; rules: RecheckRules | null }
+/** 'passed', one of UNCHECKED, or checkRun's Rejection. */
+type Outcome = { reason: string; rules: RecheckRules | null }
 
 /** A kept run through today's check: 'passed', or why not, and where its rules came from. */
 async function recheckOne(row: Row, snippets: ReturnType<typeof snippetSource>): Promise<Outcome> {
