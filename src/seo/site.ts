@@ -85,10 +85,10 @@ export function languagePage(lang: LanguageInfo): Page {
 
 /** The global leaderboards, at /leaderboard: public, so indexed and in the sitemap. */
 export const leaderboardPage = (languages: LanguageInfo[]): Page => ({
-  path: '/leaderboard',
-  file: 'leaderboard.html',
-  url: `${SITE_URL}/leaderboard`,
-  title: 'Code Typing Leaderboards by Language | Syntype',
+  path: VIEW_PAGES.board.path,
+  file: VIEW_PAGES.board.file,
+  url: `${SITE_URL}${VIEW_PAGES.board.path}`,
+  title: VIEW_PAGES.board.title,
   description: `The fastest typists of real code on every Syntype snippet, in ${languages.length} languages. Each board ranks players by WPM, with replays of the top runs.`,
   heading: 'Code typing leaderboards',
   intro: `Every snippet in Syntype has its own leaderboard: the fastest signed-in players, ranked by WPM with at least 75% accuracy, each run checked by replaying its keystrokes. Filter by typing aids, and watch replays of the top runs.`,
@@ -102,6 +102,9 @@ export function languageFromPath(pathname: string, languages: LanguageInfo[]): s
   return languages.some((l) => l.id === slug) ? slug : null
 }
 
+/** A path for /<slug>, as /<slug>, /<slug>.html or /<slug>/. */
+const pathOf = (slug: string) => (pathname: string) => new RegExp(`^/${slug}(\\.html)?/?$`).test(pathname)
+
 /**
  * The personal board, at /runs. Its content is personal and lives on the
  * device, so search engines are told not to index it, and it's left out of
@@ -109,18 +112,40 @@ export function languageFromPath(pathname: string, languages: LanguageInfo[]): s
  */
 export const RUNS_PAGE = { path: '/runs', file: 'runs.html', title: 'My runs | Syntype' }
 
-export const isRunsPath = (pathname: string) => /^\/runs(\.html)?\/?$/.test(pathname)
+export const isRunsPath = pathOf('runs')
 
 /** Settings, at /settings: the same app, not a page to find in search, so not indexed and not in the sitemap. */
 export const SETTINGS_PAGE = { path: '/settings', file: 'settings.html', title: 'Settings | Syntype' }
 
-export const isSettingsPath = (pathname: string) => /^\/settings(\.html)?\/?$/.test(pathname)
+export const isSettingsPath = pathOf('settings')
 
-export const isLeaderboardPath = (pathname: string) => /^\/leaderboard(\.html)?\/?$/.test(pathname)
+export const isLeaderboardPath = pathOf('leaderboard')
+
+/** A page of the app that has an address of its own. */
+export interface ViewPage {
+  path: string
+  file: string
+  title: string
+  /** Whether an address is this page (with or without .html or a trailing slash). */
+  isPath: (pathname: string) => boolean
+}
+
+/**
+ * The app's views that live at their own address, beside the home and language pages (which
+ * are the typing view). The app's route table (src/routes.ts) reads them; so does isSitePath.
+ */
+export const VIEW_PAGES = {
+  runs: { ...RUNS_PAGE, isPath: isRunsPath },
+  board: { path: '/leaderboard', file: 'leaderboard.html', title: 'Code Typing Leaderboards by Language | Syntype', isPath: isLeaderboardPath },
+  settings: { ...SETTINGS_PAGE, isPath: isSettingsPath },
+} satisfies Record<string, ViewPage>
+
+/** The home page or a language page: the typing view. */
+export const isTypingPath = (pathname: string, languages: LanguageInfo[]) => /^\/(index\.html)?$/.test(pathname) || languageFromPath(pathname, languages) !== null
 
 /** Whether this page is the site itself (home, a language page, /runs, /leaderboard or /settings), so it can keep the address in step with what's shown. */
 export function isSitePath(pathname: string, languages: LanguageInfo[]): boolean {
-  return /^\/(index\.html)?$/.test(pathname) || languageFromPath(pathname, languages) !== null || isRunsPath(pathname) || isLeaderboardPath(pathname) || isSettingsPath(pathname)
+  return isTypingPath(pathname, languages) || Object.values(VIEW_PAGES).some((p) => p.isPath(pathname))
 }
 
 export function sitemapXml(pages: Page[]): string {

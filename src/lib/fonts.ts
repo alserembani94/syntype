@@ -17,7 +17,8 @@
  * pixel font's size to whole pixels of its design (crisp on 2x screens).
  * A font with no italic shows comments upright (`italic: false`).
  */
-import { load, save } from './storage'
+import { save } from './storage'
+import { writeSetting } from './settings'
 import monocraft400 from '../assets/fonts/monocraft-400.woff2?url&no-inline'
 import monocraft400i from '../assets/fonts/monocraft-400-italic.woff2?url&no-inline'
 import monocraft600 from '../assets/fonts/monocraft-600.woff2?url&no-inline'
@@ -72,6 +73,8 @@ export const CODE_FONTS: CodeFont[] = [
 
 const DEFAULT_CODE_FONT = CODE_FONTS[0].id
 const codeFont = (id: string) => CODE_FONTS.find((f) => f.id === id) ?? CODE_FONTS[0]
+/** A saved code font's id, or the default's if it's no longer offered. */
+export const knownCodeFont = (id: string) => codeFont(id).id
 
 /** The CSS font-family for a code font, falling back to the default. */
 export const fontFamily = (f: CodeFont) => (f.id === DEFAULT_CODE_FONT ? `"${f.name}", ui-monospace, monospace` : `"${f.name}", "JetBrains Mono", ui-monospace, monospace`)
@@ -128,14 +131,9 @@ export function applyCodeFont(id: string, size: CodeSize) {
   set('--code-scale', scale === 1 ? undefined : String(scale))
   if (f.italic) root.removeAttribute('data-code-italic')
   else root.setAttribute('data-code-italic', 'no')
-  save('codeFont', f.id)
-  save('codeSize', size)
+  writeSetting('codeFont', f.id)
+  writeSetting('codeSize', size)
   const boot: Boot = { family: fontFamily(f), name: f.name, href: f.google && googleHref(f.google), faces: f.faces, fit: f.fit, grid: f.grid, italic: f.italic, scale }
   save('codeFontBoot', f.id === DEFAULT_CODE_FONT && scale === 1 ? null : boot)
 }
 
-export const savedCodeFont = () => codeFont(load('codeFont', DEFAULT_CODE_FONT)).id
-export const savedCodeSize = (): CodeSize => {
-  const s = load<string>('codeSize', 'medium')
-  return CODE_SIZES.some((x) => x.id === s) ? (s as CodeSize) : 'medium'
-}

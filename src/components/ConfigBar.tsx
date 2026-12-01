@@ -6,35 +6,27 @@
  */
 import { Choice, Toggles } from '@/components/composites/choices'
 import { LENGTHS as SNIPPET_LENGTHS, type SnippetLength } from '../languages/types'
+import { AIDS } from '../lib/aids'
+import type { TypingAids } from '../lib/runcore'
 
 // No "any": every run belongs to one length, so speeds are only compared like for like.
 const LENGTHS = SNIPPET_LENGTHS.map((l) => ({ id: l, label: l }))
 
-const AIDS = [
-  { id: 'indent', label: 'auto-indent', tip: 'Skip leading spaces after Enter, like an editor would' },
-  { id: 'close', label: 'auto-close', tip: 'Insert closing brackets and quotes as you type, like VS Code' },
-  { id: 'autocomplete', label: 'autocomplete', tip: 'Suggest keywords and words you’ve already typed, like VS Code' },
-] as const
+const AID_OPTIONS = AIDS.map((a) => ({ id: a.id, label: a.name, tip: a.tip }))
 
 interface Props {
   length: SnippetLength
-  autoIndent: boolean
-  autoClose: boolean
-  autocomplete: boolean
+  aids: TypingAids
   onLength: (l: SnippetLength) => void
-  onToggleIndent: () => void
-  onToggleClose: () => void
-  onToggleAutocomplete: () => void
+  onToggleAid: (id: keyof TypingAids) => void
 }
 
-export function ConfigBar({ length, autoIndent, autoClose, autocomplete, onLength, onToggleIndent, onToggleClose, onToggleAutocomplete }: Props) {
-  const on = { indent: autoIndent, close: autoClose, autocomplete }
-  const toggle = { indent: onToggleIndent, close: onToggleClose, autocomplete: onToggleAutocomplete }
+export function ConfigBar({ length, aids, onLength, onToggleAid }: Props) {
   return (
     // On phones, language and new snippet share the first line and these take the second.
     <div className="flex flex-wrap items-center gap-2 max-sm:order-2 max-sm:w-full">
       <Choice label="Length" options={LENGTHS} value={length} onChange={onLength} />
-      <Toggles label="Typing aids" options={AIDS} on={on} onToggle={(id) => toggle[id]()} />
+      <Toggles label="Typing aids" options={AID_OPTIONS} on={aids} onToggle={onToggleAid} />
     </div>
   )
 }

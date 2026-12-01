@@ -4,16 +4,14 @@
  * app, so typing never redraws it (CLAUDE.md, Performance).
  */
 import { memo } from 'react'
-import { ChartColumnIcon, CodeXmlIcon, ContrastIcon, InfoIcon, SettingsIcon, TrophyIcon } from 'lucide-react'
+import { ContrastIcon, InfoIcon, SettingsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/composites/tip'
 import { Account } from '../components/Account'
 import { RenderMark } from '../lib/renderMark'
 import type { Player } from '../lib/account'
 import type { History } from '../lib/history'
-
-/** Typing, the personal board (My runs, at /runs), the global leaderboards (/leaderboard) or Settings (/settings). */
-export type View = 'type' | 'runs' | 'board' | 'settings'
+import { NAV, type View } from '../routes'
 
 interface Props {
   view: View
@@ -31,12 +29,6 @@ interface Props {
   onTheme: () => void
   settingsShortcut: string
 }
-
-const NAV: { view: View; label: string; Icon: typeof CodeXmlIcon; siteOnly?: boolean }[] = [
-  { view: 'type', label: 'Type', Icon: CodeXmlIcon },
-  { view: 'runs', label: 'My runs', Icon: ChartColumnIcon },
-  { view: 'board', label: 'Leaderboard', Icon: TrophyIcon, siteOnly: true },
-]
 
 export const Header = memo(function Header({ view, onSite, onView, onAccountOpenChange, onPlayer, history, hasAbout, onAbout, themeName, themeShortcut, onTheme, settingsShortcut }: Props) {
   // Inside the memo: the mark only reports when this block itself renders.

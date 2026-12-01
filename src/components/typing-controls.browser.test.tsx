@@ -79,13 +79,9 @@ function Settings({ onLength = () => {}, onIndent = () => {} }: { onLength?: (l:
       languageShortcut="Ctrl+Shift+L"
       onLanguage={() => {}}
       length={length}
-      autoIndent={indent}
-      autoClose={false}
-      autocomplete={false}
+      aids={{ autoIndent: indent, autoClose: false, autocomplete: false }}
       onLength={setLength}
-      onToggleIndent={() => (setIndent((v) => !v), onIndent())}
-      onToggleClose={() => {}}
-      onToggleAutocomplete={() => {}}
+      onToggleAid={(id) => id === 'autoIndent' && (setIndent((v) => !v), onIndent())}
       newSnippetShortcut="Ctrl+Enter"
       onNewSnippet={() => {}}
     />
