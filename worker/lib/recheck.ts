@@ -23,9 +23,13 @@ import { SNIPPET_DATA_PATH, type CompactPairs, type SnippetFile, type SnippetInd
 import type { RecheckFinding, RecheckPage } from '../../src/lib/apiTypes'
 import type { SnippetLength } from '../../src/languages/types'
 
-/** Logs per page by default, and at most: well within the CPU limit at the worst replay's cost. */
-export const RECHECK_PAGE = 25
-export const RECHECK_MAX = 100
+/**
+ * Logs per page by default, and at most. 25 typical replays (0.07 ms) take about 2 ms; 25 of the
+ * worst (1 ms) would pass the free plan's 10 ms, so when a page fails the admin page asks again
+ * for half as many, down to one. Nothing is written until a page's replays are done.
+ */
+const RECHECK_PAGE = 25
+const RECHECK_MAX = 100
 /** The most bests over the speed cap without a log listed at once. */
 const OVER_CAP_MAX = 200
 
@@ -119,7 +123,7 @@ export async function recheckPage(db: Db, assets: Assets, admin: string, body: u
     })
     const outcome = await recheckOne(row, snippets)
     if (outcome === 'passed') checked++
-    else if (outcome.reason in UNCHECKED) unchecked.push(finding(outcome.reason, UNCHECKED[outcome.reason as keyof typeof UNCHECKED]))
+    else if (Object.hasOwn(UNCHECKED, outcome.reason)) unchecked.push(finding(outcome.reason, UNCHECKED[outcome.reason as keyof typeof UNCHECKED]))
     else {
       checked++
       failed.push(finding(outcome.reason, REJECTIONS[outcome.reason as keyof typeof REJECTIONS]))
