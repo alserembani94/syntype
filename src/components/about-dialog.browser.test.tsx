@@ -55,7 +55,19 @@ test('a language link switches in the app; other links are left alone', async ()
   go.dispatchEvent(click)
   expect(onLanguage).toHaveBeenCalledWith('/go')
   expect(click.defaultPrevented).toBe(true)
-  const other = new MouseEvent('click', { bubbles: true, cancelable: true })
-  section.querySelector('a[href^="https"]')!.dispatchEvent(other)
-  expect(other.defaultPrevented).toBe(false)
+  // The dialog must leave other links alone (not prevent them). Record that last, on window, then
+  // stop the navigation ourselves: a real one would take the test's frame away mid-run (it did, now
+  // and then, failing the whole browser suite with "Cannot connect to the iframe").
+  let leftAlone = false
+  const record = (e: Event) => {
+    leftAlone = !e.defaultPrevented
+    e.preventDefault()
+  }
+  window.addEventListener('click', record)
+  try {
+    section.querySelector('a[href^="https"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  } finally {
+    window.removeEventListener('click', record)
+  }
+  expect(leftAlone).toBe(true)
 })
