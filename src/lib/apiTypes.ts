@@ -225,7 +225,8 @@ type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstil
  * Sign-in's two routes redirect rather than answer, so they have no `res`.
  */
 interface Routes {
-  'GET /api/health': { res: { ok: true; database: boolean; tables: boolean } }
+  /** `migration`: the newest migration file applied to the database (wrangler's d1_migrations), null if none is recorded. */
+  'GET /api/health': { res: { ok: true; database: boolean; tables: boolean; migration: string | null } }
   'GET /api/auth/:provider/start': { params: { provider: Provider }; query: { return?: string }; res: never }
   'GET /api/auth/:provider/callback': { params: { provider: Provider }; query: { code?: string; state?: string; error?: string }; res: never }
   'POST /api/auth/signout': { res: { signedIn: false } }

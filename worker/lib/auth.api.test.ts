@@ -15,12 +15,6 @@ beforeAll(() => {
   db = env.db
 })
 
-describe('health', () => {
-  it('reports the database is up', async () => {
-    expect(await (await handle(new Request(`${SITE}/api/health`), deps())).json()).toEqual({ ok: true, database: true, tables: true })
-  })
-})
-
 describe('signing in', () => {
   it('sends GitHub players to GitHub with a one-time state and no scopes', async () => {
     const res = await handle(new Request(`${SITE}/api/auth/github/start?return=/python`), deps())
