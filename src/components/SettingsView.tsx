@@ -158,7 +158,7 @@ export function SettingsView(p: Props) {
   }, [p.history])
 
   return (
-    <section className="grid gap-6" aria-labelledby={`${ids}-title`}>
+    <section className="grid gap-6 pb-12" aria-labelledby={`${ids}-title`}>
       <ViewHead>
         <ViewTitle id={`${ids}-title`}>Settings</ViewTitle>
         <p className="m-0 text-sm text-muted-foreground">Saved on this device. Changes show in the preview at once.</p>
