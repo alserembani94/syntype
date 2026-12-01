@@ -17,15 +17,22 @@ done
 
 [ -n "$main_sha" ] || exit 0
 
+# Said with every refusal: the way around the hook, and why it doesn't change the rule.
+escape_hatch() {
+  echo "pre-push: \`git push --no-verify\` skips this hook, for an emergency only: verify must still pass on that commit before it reaches main (never waived)." >&2
+}
+
 head_sha=$(git rev-parse HEAD)
 if [ "$main_sha" != "$head_sha" ]; then
   echo "pre-push: this push sets main to $main_sha, but HEAD is $head_sha." >&2
   echo "pre-push: verify checks the working copy, so check out the commit you push to main, then push again." >&2
+  escape_hatch
   exit 1
 fi
 if [ -n "$(git status --porcelain)" ]; then
   echo "pre-push: the working copy has changes or untracked files, so verify wouldn't check the commit you push." >&2
   echo "pre-push: commit or stash them (git status shows them), then push again." >&2
+  escape_hatch
   exit 1
 fi
 
