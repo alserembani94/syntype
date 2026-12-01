@@ -22,8 +22,8 @@ import { flagIfUnusual } from './flags'
 import { myPlace } from './boards'
 import { ORDER, VISIBLE } from './sql'
 import { SNIPPET_DATA_PATH, type SnippetFile } from '../../src/lib/snippetfiles'
-import type { LogEntry, TypingAids } from '../../src/lib/runcore'
-import type { SubmittedRun } from '../../src/lib/apiTypes'
+import { ENGINE_VERSION, isEngineVersion, LEGACY_ENGINE, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import type { SubmitBody, SubmittedRun } from '../../src/lib/apiTypes'
 import { aidsKey } from '../../src/lib/aids'
 
 /** Reads one of the site's static files (the Worker's ASSETS binding). */
@@ -147,7 +147,8 @@ interface Deps {
 
 export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, now: Date): Promise<SubmitResult> {
   const { db, config } = deps
-  const b = (body ?? {}) as { token?: unknown; aids?: unknown; log?: unknown; result?: unknown; turnstile?: unknown }
+  // What the game sends (SubmitBody), every part checked before use.
+  const b = (body ?? {}) as { [K in keyof SubmitBody]?: unknown }
   const bad = (error: string): SubmitResult => ({ ok: false, status: 400, reason: 'bad-request', error })
   if (!player.name) return { ok: false, status: 403, reason: 'bad-request', error: 'Choose your leaderboard name first.' }
 
@@ -156,6 +157,12 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
   const aids: TypingAids = { autoIndent: a.autoIndent, autoClose: a.autoClose, autocomplete: a.autocomplete }
   const claim = b.result as Claim | undefined
   if (!claim || typeof claim !== 'object') return bad('Send the result.')
+  // The engine version the run was typed with; pages from before versions were sent typed with version 1.
+  const engine = b.engine === undefined ? LEGACY_ENGINE : b.engine
+  if (!isEngineVersion(engine)) {
+    const newer = typeof engine === 'number' && Number.isInteger(engine) && engine > ENGINE_VERSION
+    return bad(newer ? 'This version of the game is newer than the server. Reload the page.' : 'Send a valid engine version.')
+  }
 
   // The token: genuine, this player's, unused, and recent.
   const t = now.getTime()
@@ -168,7 +175,7 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
 
   // A person, then the run itself.
   if (!(await turnstilePasses(deps.fetch, config, b.turnstile, deps.ip))) return reject('turnstile', 403)
-  const checked = checkRun(snippet, aids, b.log, claim)
+  const checked = checkRun(snippet, aids, b.log, claim, engine)
   if (!checked.ok) return reject(checked.reason)
   const run = checked.run
   // The run began after the token was asked for, and finished at most 10 minutes ago.
@@ -195,9 +202,15 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
     results = (await db.batch([
       // Marks the token used; a second submission of it fails here, in the same transaction.
       db.prepare('INSERT INTO used_run_tokens (id, used_at) VALUES (?, ?)').bind(token.id, at),
+      // The version, with the first rules seen for it (migration 0007): the fallback for logs kept
+      // before logs had rules of their own. A row from before 0007 gets them here, once; never overwritten.
       db
-        .prepare('INSERT OR IGNORE INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(snippet.fingerprint, snippet.language, snippet.name, snippet.length, snippet.code, at),
+        .prepare(
+          `INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at, pairs, word_char) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (fingerprint) DO UPDATE SET pairs = excluded.pairs, word_char = excluded.word_char
+           WHERE snippet_versions.pairs IS NULL`,
+        )
+        .bind(snippet.fingerprint, snippet.language, snippet.name, snippet.length, snippet.code, at, JSON.stringify(snippet.pairs), snippet.wordChar),
       upsert(key),
       upsert('any'),
     ])) as { meta: { changes: number } }[]
@@ -217,7 +230,10 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
     const visible = player.hidden === 0 && player.moderator_hidden === 0
     if (rank <= LOGS_KEPT && visible) {
       writes.push(
-        db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(runId, player.id, snippet.fingerprint, await packLog(b.log as LogEntry[]), at),
+        db
+          // With the engine version and the rules it was checked against, so its replay uses exactly those.
+          .prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, engine, rules, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(runId, player.id, snippet.fingerprint, await packLog(b.log as LogEntry[]), engine, JSON.stringify({ pairs: snippet.pairs, wordChar: snippet.wordChar }), at),
         // The run pushed out of the top 20 loses its log.
         db
           .prepare(

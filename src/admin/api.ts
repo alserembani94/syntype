@@ -1,26 +1,26 @@
 /** The admin page's calls to /api/admin (worker/lib/moderation.ts has the other side). */
 import type { AdminAction, AdminPlayer, Entry, PlayerAction, ReportGroup, RunInfo } from '../lib/apiTypes'
 
-import { api } from '../lib/http'
+import { call, type Reply } from '../lib/http'
 
 export type { AdminAction, AdminPlayer, Entry, PlayerAction, RunInfo, ReportGroup }
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const r = await api<T>(`/api/admin${path}`, { body })
+/** The answer, or throws with words for the admin. */
+async function body<T>(reply: Promise<Reply<T>>): Promise<T> {
+  const r = await reply
   if (r.ok) return r.body
   // Access's login page (an expired Access session) instead of our JSON.
   if (r.status !== 0 && !r.body) throw new Error('Your Cloudflare Access session has ended. Reload the page to sign in again.')
   throw new Error(r.body?.error ?? (r.status ? `Request failed (${r.status})` : r.error))
 }
 
-export const whoAmI = () => call<{ email: string }>('/me')
-export const findPlayers = (q: string) => call<{ players: AdminPlayer[] }>(`/players?q=${encodeURIComponent(q)}`).then((r) => r.players)
-export const actOnPlayer = (id: string, action: PlayerAction, body: object = {}) =>
-  call<{ player: AdminPlayer }>(`/players/${encodeURIComponent(id)}/${action}`, body).then((r) => r.player)
-export const reportQueue = (status: 'open' | 'closed') => call<{ groups: ReportGroup[] }>(`/reports?status=${status}`).then((r) => r.groups)
-export const closeReports = (player: string, run: string | null, status: 'resolved' | 'dismissed') =>
-  call<{ closed: number }>('/reports/close', { player, run, status })
-export const actionLog = (before?: string) => call<{ actions: AdminAction[] }>(`/actions${before ? `?before=${encodeURIComponent(before)}` : ''}`).then((r) => r.actions)
+export const whoAmI = () => body(call('GET /api/admin/me'))
+export const findPlayers = (q: string) => body(call('GET /api/admin/players', { query: { q } })).then((r) => r.players)
+export const actOnPlayer = (id: string, action: PlayerAction, data: { name?: string } = {}) =>
+  body(call('POST /api/admin/players/:id/:action', { params: { id, action }, body: data })).then((r) => r.player)
+export const reportQueue = (status: 'open' | 'closed') => body(call('GET /api/admin/reports', { query: { status } })).then((r) => r.groups)
+export const closeReports = (player: string, run: string | null, status: 'resolved' | 'dismissed') => body(call('POST /api/admin/reports/close', { body: { player, run, status } }))
+export const actionLog = (before?: string) => body(call('GET /api/admin/actions', { query: { before } })).then((r) => r.actions)
 /** Takes one of a player's runs off the boards (the player id lets the server find it without scanning every score). */
-export const removeRun = (runId: string, playerId: string) => call<{ removed: number }>(`/runs/${encodeURIComponent(runId)}/remove`, { player: playerId })
-export const playerRuns = (id: string) => call<{ entries: Entry[] }>(`/players/${encodeURIComponent(id)}/runs`).then((r) => r.entries)
+export const removeRun = (runId: string, playerId: string) => body(call('POST /api/admin/runs/:runId/remove', { params: { runId }, body: { player: playerId } }))
+export const playerRuns = (id: string) => body(call('GET /api/admin/players/:id/runs', { params: { id } })).then((r) => r.entries)

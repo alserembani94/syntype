@@ -5,7 +5,7 @@
  */
 import type { Entry, Player, Provider } from './apiTypes'
 import { nameShapeProblem } from './nameRules'
-import { api, OFFLINE, TRY_AGAIN } from './http'
+import { call, OFFLINE, routePath, TRY_AGAIN } from './http'
 
 export type { Entry, Player, Provider }
 
@@ -13,10 +13,9 @@ export type Account = { state: 'loading' } | { state: 'unavailable' } | { state:
 
 export async function fetchAccount(): Promise<Account> {
   // The artifact has no server: its page answers instead, which isn't JSON.
-  const r = await api<{ signedIn: boolean; player?: Player; turnstileSiteKey?: string }>('/api/me')
+  const r = await call('GET /api/me')
   if (!r.ok) return { state: 'unavailable' }
-  const { player, turnstileSiteKey } = r.body
-  return r.body.signedIn && player ? { state: 'signed-in', player, turnstileSiteKey } : { state: 'signed-out' }
+  return r.body.signedIn && r.body.player ? { state: 'signed-in', player: r.body.player, turnstileSiteKey: r.body.turnstileSiteKey } : { state: 'signed-out' }
 }
 
 /** Remembered across the trip to GitHub or Google, so the name step opens on return. */
@@ -29,7 +28,7 @@ export function signIn(provider: Provider) {
   } catch {
     /* no storage: the name step can still be opened from the header */
   }
-  location.assign(`/api/auth/${provider}/start?return=${encodeURIComponent(location.pathname + location.search)}`)
+  location.assign(routePath('GET /api/auth/:provider/start', { provider }, { return: location.pathname + location.search }))
 }
 
 /** Whether this page load is the return from signing in (asked once). */
@@ -60,12 +59,12 @@ export function signInProblem(): string | null {
 }
 
 export async function saveName(name: string): Promise<{ player: Player } | { error: string }> {
-  const r = await api<{ player: Player }>('/api/me/name', { body: { name } })
+  const r = await call('POST /api/me/name', { body: { name } })
   return r.ok ? { player: r.body.player } : { error: r.error }
 }
 
 export async function signOut(): Promise<void> {
-  await api('/api/auth/signout', { method: 'POST' })
+  await call('POST /api/auth/signout')
 }
 
 /** The name's shape, checked as the player types for a quick hint; the server also turns away reserved and offensive names. */
@@ -73,19 +72,18 @@ export const nameHint = nameShapeProblem
 
 // ——— The player's own data (worker/lib/account.ts) ———
 
-const post = <T>(path: string, body: unknown) => api<T>(path, { body })
-
 /** Hides the player from every leaderboard, or shows them again. */
-export const setHidden = (hidden: boolean) => post<{ player: Player }>('/api/me/hide', { hidden })
+export const setHidden = (hidden: boolean) => call('POST /api/me/hide', { body: { hidden } })
 
-export const fetchEntries = (): Promise<Entry[] | null> => api<{ entries: Entry[] }>('/api/me/runs').then((r) => (r.ok ? r.body.entries : null))
+export const fetchEntries = (): Promise<Entry[] | null> => call('GET /api/me/runs').then((r) => (r.ok ? r.body.entries : null))
 
-export const deleteEntry = (runId: string) => post<{ ok: true }>(`/api/me/runs/${encodeURIComponent(runId)}/delete`, {})
+export const deleteEntry = (runId: string) => call('POST /api/me/runs/:runId/delete', { params: { runId }, body: {} })
 
 /** Saves everything the server keeps about the player as a file. */
 export async function downloadData(): Promise<string | null> {
   try {
-    const res = await fetch('/api/me/data', { credentials: 'same-origin' })
+    // Fetched as a file rather than through call(): the answer is saved, not read.
+    const res = await fetch(routePath('GET /api/me/data'), { credentials: 'same-origin' })
     if (!res.ok) return TRY_AGAIN
     const url = URL.createObjectURL(await res.blob())
     const a = document.createElement('a')
@@ -100,7 +98,7 @@ export async function downloadData(): Promise<string | null> {
 }
 
 /** Deletes the account; `confirm` is the player's name, typed to make sure. */
-export const deleteAccount = (confirm: string) => post<{ deleted: true }>('/api/me/delete', { confirm })
+export const deleteAccount = (confirm: string) => call('POST /api/me/delete', { body: { confirm } })
 
 /** Ends every session the player has, on every device, this one included. */
-export const signOutEverywhere = () => post<{ signedIn: false }>('/api/me/signout-everywhere', {})
+export const signOutEverywhere = () => call('POST /api/me/signout-everywhere', { body: {} })

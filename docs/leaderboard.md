@@ -1,6 +1,6 @@
 # Leaderboard and personal board: design
 
-Status: **agreed design, not built yet.** Written before any code, to settle what is stored, the rules, the screens, moderation, privacy and cost. Change this document when a decision changes.
+Status: **built** (tasks 1–13, November 2026). Written before any code as the agreed design, to settle what is stored, the rules, the screens, moderation, privacy and cost; each section's **As built** notes say how it was done where that differs or adds detail. Change this document when a decision changes.
 
 ## Goals
 
@@ -71,6 +71,8 @@ Works for everyone, costs nothing on the server, and never leaves the device unl
   - Safari may still delete a site's data after 7 days of browsing without a visit, which is why **export to a file** and **import** exist. They're also how history moves to another device.
   - Private windows keep nothing.
 - **Clear local history:** everything, or one language.
+- **Schema changes:** `history.ts` upgrades the database step by step from the version a browser has (`UPGRADES`, by the version each step creates), so a bump of `DB_VERSION` adds a step rather than breaking browsers on an older version. Fields added to stored runs are read with a default instead of rewritten (a run stored before engine versions reads as version 1), so no step has been needed since the first.
+- **Export file:** version 2 records each run's engine version (see [Replaying runs](#replaying-runs-engine-versions)); version 1 files still import, as version 1 runs. Runs from an engine version the page doesn't know are skipped.
 
 ## Sign-in and players
 
@@ -115,7 +117,7 @@ Built in task 6: the tables (`migrations/0001_init.sql`), sign-in and sessions (
 5. The submitter sees their new place at once. Others see it within the board's 60-second cache.
 
 **As built** (task 7):
-- **Snippets on the server:** the build writes each snippet's exact text and auto-close pairs to `dist/data/snippets/<fingerprint>.json`, plus an `index.json` of the current ones (`src/lib/snippetfiles.ts`). The Worker reads them through its static assets, so it never loads the language definitions, and a fingerprint without a file (an edited or removed snippet, or a made-up one) can't get a token or be submitted.
+- **Snippets on the server:** the build writes each snippet's exact text, auto-close pairs and its language's word characters to `dist/data/snippets/<fingerprint>.json`, plus an `index.json` of the current ones (`src/lib/snippetfiles.ts`). The Worker reads them through its static assets, so it never loads the language definitions, and a fingerprint without a file (an edited or removed snippet, or a made-up one) can't get a token or be submitted.
 - **The same code:** the typing reducer is `src/lib/typing.ts` and the log format and replay `src/lib/runcore.ts`, shared by the game and the Worker. `worker/lib/runcheck.ts` holds the checks, tested on every snippet (`runcheck.test.ts`): honest runs with and without every aid pass; forged logs, results and inhuman typing don't.
 - **Routes:** `POST /api/runs/start` (named players; a token signed with the session secret, valid 2 hours) and `POST /api/runs` (`worker/lib/runs.ts`). The game asks for the token at the first key, so the server allows 5 seconds for that request in the "no longer than since the token" check.
 - **Human checks:** 10 keys in a row under 15 ms apart; over 250 WPM across any 100 keys (or the whole run, from 50 keys); key-to-key variation under 8% across 40 or more keys. Pauses split the run. Accepted suggestions must be a single line of at most 80 characters, and only with autocomplete on.
@@ -123,7 +125,21 @@ Built in task 6: the tables (`migrations/0001_init.sql`), sign-in and sessions (
 - **Order:** the token, then Turnstile, then the replay, so a bot without a Turnstile token costs no replay. A token is marked used only when the run is accepted, in the same transaction as the bests (`used_run_tokens`, pruned after a day), so a failed Turnstile check can be retried.
 - **Places** count only players who show on boards (plus the submitter). Logs are gzipped; the top 20 counts visible players only.
 - **The game** (`src/hooks/useSubmission.ts`): only for signed-in players with a name; runs under 75% aren't sent. The results screen says what happened (new best and place, best unchanged, rejected and why, or couldn't send, with Try again), and My runs shows it per run, kept with the run on the device. Turnstile (`src/lib/turnstile.ts`) loads at the first submission and stays invisible unless it needs the player.
-- **Locally:** `npm run dev:api` uses Turnstile's always-pass test sitekey; `.dev.vars` needs its test secret.
+- **Locally:** `npm run dev:api` uses Turnstile's always-pass test sitekey; `.dev.vars` needs its test secret. Migration `0007_engine.sql` was changed before it shipped (it gained `logs.rules`): a local database that `dev:api` already migrated with the earlier 0007 lacks that column, so delete `.wrangler/state` before running `dev:api` again.
+- **Engine version:** the submission says which engine version the run was typed with (`engine`); the server replays it with that version's behaviour, keeps it with the log, and answers 400 to a version it doesn't know. A page from before engine versions sends none, which means version 1.
+
+## Replaying runs: engine versions
+
+A log is only a list of keys: what it adds up to depends on what the engine does with each key. So a log is always replayed with the behaviour it was typed with, and every log records its **engine version** (`ENGINE_VERSION` in `src/lib/runcore.ts`).
+
+- **When to bump it:** for any change that could make an existing log replay differently: what a key, Backspace, a move or an accepted suggestion does, how auto-close or auto-indent behaves, or what counts toward the result. The old behaviour stays, chosen by version (`engineOptions` in `runcore.ts`), because logs of every version are kept on devices and on the server. A change that can't alter a replay (the suggestion list, the editor's look) needs no bump.
+- **Versions:**
+  - **1:** every log until December 2026. Ctrl+Backspace deletes `[\w$]` characters, whatever the language.
+  - **2:** Ctrl+Backspace deletes the language's own word characters (its completion `wordChar`: Swift's `@`, COBOL's `-`, assembly's `.`), passed to the engine through `RunOptions.wordChar`.
+- **Where it's recorded:** with every run record (`RunRecord.engine`; runs stored before it read as version 1), in the export file (version 2), in the run submission, and in D1's `logs.engine` (migration `0007_engine.sql`, defaulting to 1 for the logs kept before).
+- **Where it's used:** the game plays with `ENGINE_VERSION` (`App.tsx`), and every replay uses the log's own version: My runs and board replays (`src/lib/replay.ts`, with the version from the run or from `GET /api/replays/:runId`) and the server's check (`worker/lib/runcheck.ts`).
+- **Golden logs:** `src/lib/golden-logs.json` holds a few runs recorded through the real reducer (typos, Backspace and word deletes, an accepted suggestion, auto-close moves, auto-indent, a pause), each with its own text and rules and exactly the run and result it replays to. `golden.test.ts` fails if any replays differently, so a behaviour change without a version bump can't ship. A new version adds a golden log of its own.
+- **The rules a replay needs** beyond the text, its auto-close pairs and word characters (`SnippetRules`), are kept with the run, not read from today's language: the snippet data files carry them for current snippets, and each kept log stores the ones its run was checked against (`logs.rules`, migration 0007; a long snippet's pairs are about 1–2 KB of JSON, at most 20 logs a board). A language's rules can change while a snippet's text, and so its board, stays the same; keeping them per log means every replay, current or archived, uses exactly what its run was typed with. Logs kept before 0007 have none: they replay with the first rules kept with their snippet version (`snippet_versions.pairs` and `word_char`, filled by the first submission after 0007 and never overwritten), or, where there are none, with the language's rules as they are.
 
 ## Leaderboards
 
@@ -142,7 +158,8 @@ Built in task 6: the tables (`migrations/0001_init.sql`), sign-in and sessions (
 
 **As built** (task 8):
 - **Pages:** `/leaderboard` (`src/components/LeaderboardView.tsx`, `dist/leaderboard.html`, indexed and in the sitemap): languages and lengths, then each snippet's top score and who holds it; a snippet's board with the typing-aid filter (**any**, or **exactly** a combination), "you" highlighted or added below the top 15; replays of kept runs; and a report flag on other players' rows (signed in with a name). Older versions of changed snippets are listed under the language, with their closed boards and replays.
-- **API** (`worker/lib/boards.ts`): `GET /api/boards?lang=` reads one top row per current snippet (not every score); `GET /api/boards/:fingerprint?aids=` the top 15 through `bests_board`; `GET /api/boards/:fingerprint/me` your place (never cached); `GET /api/replays/:runId` a kept run by a visible player, with the text it was typed on.
+- **API** (`worker/lib/boards.ts`): `GET /api/boards?lang=` reads one top row per current snippet (not every score); `GET /api/boards/:fingerprint?aids=` the top 15 through `bests_board`; `GET /api/boards/:fingerprint/me` your place (never cached); `GET /api/replays/:runId` a kept run by a visible player, with the text it was typed on, the rules it was checked against and the log's engine version.
+- **Routes** (code review, December 2026): every route of the API is one row of `ROUTES` in `worker/lib/api.ts`: its method and path, who may call it (`public`, `player` or `admin`) and, for answers that are the same for everyone, its edge-cache key. The router runs the checks the `auth` column names, in a fixed order (Access, then Origin, for admin routes; Origin, then the session, for player routes), so a new route can't forget one; `routes.test.ts` checks every admin route is 403 without Access and every player route 401 signed out. What each route takes and answers is the route map `Routes` in `src/lib/apiTypes.ts`: the router's replies and the clients' calls (`call` in `src/lib/http.ts`) are typed by it.
 - **Cache:** boards, language overviews and replays are kept in the Cache API of each Cloudflare data centre for 60 seconds (`worker/index.ts`). The submitter sees their place at once on the results screen, and in "you" on the board.
 - **Admin:** for a reported run, the queue offers **Watch replay** (`/leaderboard?replay=…&admin=1`, read through `/api/admin/replays`, so any kept run, hidden players' too) and **Remove run**: its best rows and log go, and if it was the player's overall best, their best with other typing aids takes its place.
 
@@ -152,8 +169,8 @@ Built in task 6: the tables (`migrations/0001_init.sql`), sign-in and sessions (
 |---|---|---|
 | `players` | player | id, provider, provider user id, display name, name changed at, hidden, created at, last seen at |
 | `bests` | player × snippet version × aid combination (plus one "any aids" row per snippet) | WPM, raw WPM, accuracy, time, aids, finished at |
-| `logs` | stored top-20 run | the best it belongs to, compressed log |
-| `snippet_versions` | snippet text ever played | fingerprint, language, name, length, code, first seen (a version is archived when the current snippet files no longer have it) |
+| `logs` | stored top-20 run | the best it belongs to, compressed log, the engine version it was typed with and the rules it was checked against |
+| `snippet_versions` | snippet text ever played | fingerprint, language, name, length, code, first seen, and the first auto-close pairs and word characters seen for it, for logs kept without their own (a version is archived when the current snippet files no longer have it) |
 | `reports` | report | reporter (or empty once anonymised), target run or player, reason, note, status, created at |
 | `admin_actions` | moderation action | what was done, to whom, when |
 
@@ -164,10 +181,21 @@ Indexes:
 
 **Why so few indexes** (code review, task 12): in D1 every index adds a written row whenever its columns change, and rows written are the first free limit reached. So an index is added only where reads would otherwise grow with the whole table on a common path. Small or rarely read tables are scanned instead: `logs` is capped at 20 per snippet; `admin_actions` grows only with moderation; the daily clean-up reads `players` once a day, which costs far less than an index on `last_seen_at` that every daily visit would write to. The unused `bests_by_language` index and `snippet_versions.archived_at` column were dropped (migration 0005).
 
+### Changing the schema
+
+`npm run deploy` (and Workers Builds) applies the migrations in `migrations/` to D1 **before** deploying the new code. So for a while the code already running meets the new schema, and pages players already have open keep sending the old requests. Every migration must therefore work with the code deployed before it:
+
+- **Expand first:** add tables, nullable columns or columns with a default, and indexes; the new code starts using them in the same deploy. Old code ignores them (it names its columns).
+- **Contract one deploy later:** drop or rename a column or table, tighten a CHECK, or make a column required only in a later deploy, once no deployed code reads or writes the old shape. Never in the same deploy as the code that stops using it.
+- **Requests keep their old shape for a while:** the API accepts what the previous deploy's pages send (a run submitted without `engine` is version 1).
+- **A column that names a player** needs a rule in `worker/lib/deletion.api.test.ts` (deleted, emptied or kept), which finds every such column from the schema itself and fails until it has one.
+
+Migration `0007_engine.sql` is an expansion: `logs.engine` (default 1), `logs.rules`, and `snippet_versions.pairs` and `word_char` (all nullable).
+
 **Costs and limits as built** (task 12):
 - Replays, run removal and the report queue find a run by its player's primary key, never by scanning `bests`. The admin's Remove run sends the player id with the run id.
 - "Your place" counts only the rows at or above your WPM, through the board index.
-- The edge cache key is built only from the parameters a route accepts (`worker/lib/cachekey.ts`), so extra query strings can't miss it. Answers served from that cache get `Cache-Control: public, max-age=60` set again, because the zone's Browser Cache TTL (4 hours by default) rewrites it on cached objects.
+- The edge cache key is built only from the parameters a route accepts (the `cache` column of the route table, read by `worker/lib/cachekey.ts`), so extra query strings can't miss it. Answers served from that cache get `Cache-Control: public, max-age=60` set again, because the zone's Browser Cache TTL (4 hours by default) rewrites it on cached objects.
 - The daily clean-up deletes every inactive account in one batch: one query against D1's 50-per-invocation limit on the free plan.
 - Request bodies are capped while reading (`worker/lib/body.ts`): 256 KB for a run, 8 KB for anything else.
 - Hiding from the boards is the one player write with no natural limit: it writes only on a change, at most twice a minute per player (the `HIDE_LIMITER` Rate Limiting binding). Run submissions need a Turnstile solve each, names change weekly, reports are capped at 10 a day.
@@ -262,7 +290,7 @@ Have the privacy page checked against the laws that apply: Malaysia's PDPA for a
 
 **As built** (task 9):
 - **Account & data** (`src/components/AccountSettings.tsx`, from the account menu): change name, a "Show me on the leaderboards" switch, the player's entries with a delete for each, **Download my data** (a JSON file of the player row, bests, kept logs decoded, and reports they sent), and **Delete my account** (type the name to confirm; optionally clear this device's history; then links to GitHub's and Google's connected-apps settings).
-- **Server** (`worker/lib/account.ts`): `POST /api/me/hide`, `GET /api/me/runs`, `POST /api/me/runs/:runId/delete` (as the admin's removal: the player's best with other aids takes its place), `GET /api/me/data`, `POST /api/me/delete`. Deleting an account, in one transaction: reports they sent lose their name, reports about them, their logs, bests and player row go, and renames in the moderation log lose their old and new names.
+- **Server** (`worker/lib/account.ts`): `POST /api/me/hide`, `GET /api/me/runs`, `POST /api/me/runs/:runId/delete` (as the admin's removal: the player's best with other aids takes its place), `GET /api/me/data`, `POST /api/me/delete`. Deleting an account, in one transaction: reports they sent lose their name, reports about them, their logs, bests and player row go, and renames in the moderation log lose their old and new names. `deletion.api.test.ts` checks this against every player-linked column the schema has.
 - **Inactive accounts:** a daily Cron Trigger (`triggers.crons` in `wrangler.jsonc`, `scheduled` in `worker/index.ts`) deletes accounts not seen for two years, 200 a day at most.
 - **Pages:** `/privacy` and `/fair-play` (`src/seo/policies.ts`, written by `scripts/build-pages.mjs` as plain pages without the app, in the sitemap). The privacy page is published only once `PRIVACY_CONTACT` is set, since data protection law expects a way to reach the site's operator; until then only fair play is live. The privacy text is a careful draft, not legal advice: have it checked against the PDPA and GDPR.
 

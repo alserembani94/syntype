@@ -107,6 +107,16 @@ describe('engine', () => {
     expect(run.pos).toBe(6)
   })
 
+  it('ctrl+backspace deletes the language’s own word characters, and only [\\w$] without them (engine version 1)', () => {
+    const cobol = 'MOVE WS-TOTAL TO X.'
+    const typed = (wordChar?: RegExp) => typeAll(createRun(cobol, { autoIndent: true, autoClose: false, wordChar }), 'MOVE WS-TOT')
+    expect(backspace(typed(/[\w-]/), true).pos).toBe(5)
+    expect(backspace(typed(), true).pos).toBe(8)
+    const swift = '@MainActor'
+    expect(backspace(typeAll(createRun(swift, { autoIndent: true, autoClose: false, wordChar: /[\w@]/ }), '@Main'), true).pos).toBe(0)
+    expect(backspace(typeAll(createRun(swift, { autoIndent: true, autoClose: false }), '@Main'), true).pos).toBe(1)
+  })
+
   it('reports line and column', () => {
     const run = typeAll(createRun(code, { autoIndent: true, autoClose: false }), 'if (a) {\ngo')
     expect(caretPosition(run)).toEqual({ line: 2, col: 5 })

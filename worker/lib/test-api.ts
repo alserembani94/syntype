@@ -5,14 +5,14 @@
  * data files as static assets, and simulated GitHub, Google and Turnstile.
  */
 import { readdirSync, readFileSync } from 'node:fs'
-import { afterAll, beforeAll, expect } from 'vitest'
+import { afterAll, beforeAll, expect, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { handle, SESSION_COOKIE, SIGNIN_COOKIE, type ApiConfig, type Deps } from './api'
 import type { Db } from './db'
 import { AUD, TEAM } from './test-access'
 import { LANGUAGES } from '../../src/languages'
 import { snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
-import type { TypingAids } from '../../src/lib/runcore'
+import { ENGINE_VERSION, type TypingAids } from '../../src/lib/runcore'
 import { honestRun } from '../../src/test/harness'
 import type { Language, Snippet } from '../../src/languages/types'
 
@@ -40,8 +40,17 @@ const assets = async (path: string) => {
   return f ? Response.json(f) : new Response('Not found', { status: 404 })
 }
 
-/** Sets up this test file's database: call once, at the top. */
+/**
+ * Every test in an API file talks to a local D1 through wrangler, and many sign
+ * players in through the whole OAuth flow, so under a loaded machine a test can
+ * take several seconds: past Vitest's default 5 s, which made these files fail
+ * now and then. They get 30 s instead.
+ */
+const API_TEST_TIMEOUT = 30_000
+
+/** Sets up this test file's database (and its timeout): call once, at the top. */
 export function setUpApi() {
+  vi.setConfig({ testTimeout: API_TEST_TIMEOUT, hookTimeout: 60_000 })
   let dispose: (() => Promise<void>) | undefined
   beforeAll(async () => {
     const proxy = await getPlatformProxy<{ DB: Db }>({ persist: false })
@@ -134,6 +143,25 @@ export async function named(login: string) {
   return { session: session!, id: (await me(session)).player!.id }
 }
 
+/**
+ * Players with confirmed names, written straight to the database in one batch:
+ * for tests that need many players on a board or to report, but never act as
+ * them (named() signs each one in through the whole OAuth flow, which is slow).
+ * Returns their ids, in order.
+ */
+export async function seedPlayers(names: string[]): Promise<string[]> {
+  const at = new Date().toISOString()
+  const playerIds = names.map(() => crypto.randomUUID())
+  await env.db.batch(
+    names.map((name, i) =>
+      env.db
+        .prepare("INSERT INTO players (id, provider, provider_id, name, name_key, suggested_name, created_at, last_seen_at) VALUES (?, 'github', ?, ?, ?, ?, ?, ?)")
+        .bind(playerIds[i], String(nextId()), name, name.toLowerCase(), name, at, at),
+    ),
+  )
+  return playerIds
+}
+
 export const reportAs = (session: string | null, body: unknown, origin: string | null = SITE) => req('/api/reports', { session, body, origin })
 
 // ——— Runs ———
@@ -170,10 +198,12 @@ export function runHelpers(current: () => { snippet: Snippet; fp: string }) {
   /** An honest run of the snippet; `speed` scales how fast it's typed. */
   const honestRunOf = (speed = 1, seed = 5) => honestRun(PYTHON, current().snippet, RUN_AIDS, { speed, seed, acceptSuggestions: false })
   /** Starts at t0 and submits right after finishing (or `late` ms later). */
-  async function submit(session: string, run: ReturnType<typeof honestRunOf>, opts: { t0?: number; late?: number; turnstileToken?: string; token?: string } = {}) {
+  async function submit(session: string, run: ReturnType<typeof honestRunOf>, opts: { t0?: number; late?: number; turnstileToken?: string; token?: string; engine?: number | null } = {}) {
     const t0 = opts.t0 ?? Date.now()
     const token = opts.token ?? (await start(session, new Date(t0)))
-    const res = await post('/api/runs', session, { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person' }, new Date(t0 + run.duration + (opts.late ?? 1500)))
+    // The engine version as the game sends it; null leaves it out, as pages from before engine versions did.
+    const engine = opts.engine === null ? undefined : (opts.engine ?? ENGINE_VERSION)
+    const res = await post('/api/runs', session, { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person', engine }, new Date(t0 + run.duration + (opts.late ?? 1500)))
     return { status: res.status, body: (await res.json()) as Answer, token }
   }
   return { post, start, honestRun: honestRunOf, submit }

@@ -23,6 +23,12 @@ export interface RunOptions {
   /** Needed for auto-close; see computePairs. */
   pairs?: Pairs
   /**
+   * The characters Ctrl+Backspace deletes as one word: the language's own (its
+   * suggestion config's `wordChar`, such as Swift's `@` or COBOL's `-`). Missing,
+   * it's engine version 1's rule for every language, `[\w$]` (runcore.ts, ENGINE_VERSION).
+   */
+  wordChar?: RegExp
+  /**
    * For replaying a log (runcore.ts's replayLog), where only the final state is read:
    * each step edits the run's arrays in place instead of copying them. Copying is O(n)
    * per key, so a replay was O(n²) in the snippet's length (23 ms for the longest,
@@ -59,12 +65,15 @@ export interface Run {
   missed: Record<string, number>
   /** See RunOptions. */
   inPlace: boolean
+  /** See RunOptions. */
+  wordChar: RegExp
 }
 
 const isSymbol = (ch: string) => /[^\w\s]/.test(ch)
 /** Indentation is spaces, or tabs in languages such as Go. */
 const isIndent = (ch: string) => ch === ' ' || ch === '\t'
-const isWordChar = (ch: string) => /[\w$]/.test(ch)
+/** Engine version 1's word characters, the same in every language (runcore.ts, ENGINE_VERSION). */
+export const V1_WORD_CHAR = /[\w$]/
 
 export function createRun(code: string, options: RunOptions): Run {
   const chars = [...code]
@@ -84,6 +93,7 @@ export function createRun(code: string, options: RunOptions): Run {
     symbolCorrect: 0,
     missed: {},
     inPlace: !!options.inPlace,
+    wordChar: options.wordChar ?? V1_WORD_CHAR,
   }
   skipIndent(run)
   return run
@@ -199,7 +209,7 @@ function clearAt(run: Run, i: number) {
   for (let j = i + 1; j <= c; j++) if (run.states[j] === 'pending') run.states[j] = undefined
 }
 
-/** Backspace; with `word`, deletes back to the start of the current word (Ctrl+Backspace). */
+/** Backspace; with `word`, deletes back to the start of the current word (Ctrl+Backspace), as the language's word characters count it. */
 export function backspace(prev: Run, word = false): Run {
   if (prev.pos === 0) return prev
   const run = copy(prev)
@@ -209,7 +219,7 @@ export function backspace(prev: Run, word = false): Run {
   }
   step()
   if (word) {
-    while (run.pos > 0 && isWordChar(run.chars[run.pos - 1]) && run.states[run.pos - 1] !== 'auto') step()
+    while (run.pos > 0 && run.wordChar.test(run.chars[run.pos - 1]) && run.states[run.pos - 1] !== 'auto') step()
   }
   // Never leave the caret inside indentation that auto-indent would skip.
   skipIndent(run)

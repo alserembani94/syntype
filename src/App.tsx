@@ -11,10 +11,10 @@ import { isTouch, usePageFocus } from './hooks/usePageFocus'
 import { summarize } from './lib/stats'
 import { atPending, caretPosition } from './lib/engine'
 import { buildSuggestConfig } from './lib/suggest'
-import { computePairs } from './lib/pairs'
 import { readSetting, useSetting, writeSetting } from './lib/settings'
 import { openHistory } from './lib/history'
-import type { TypingAids } from './lib/runcore'
+import { ENGINE_VERSION, engineOptions, type TypingAids } from './lib/runcore'
+import { snippetRules } from './lib/runlog'
 import { useSubmission } from './hooks/useSubmission'
 import { useRunOutcome } from './hooks/useRunOutcome'
 import type { Player } from './lib/account'
@@ -59,9 +59,8 @@ const runOptions = (snippet: Snippet, languageId: string, aids: TypingAids): Tes
   // The current language: loaded before the app starts, or before switching to it.
   const lang = loadedLanguage(languageId)
   return {
-    autoIndent: aids.autoIndent,
-    autoClose: aids.autoClose,
-    pairs: aids.autoClose ? computePairs(snippet.code, lang) : undefined,
+    // The engine as recordRun records it (ENGINE_VERSION), with the language's pairs and word characters.
+    ...engineOptions(aids, snippetRules(lang, snippet.code, aids.autoClose), ENGINE_VERSION),
     suggest: aids.autocomplete ? buildSuggestConfig(snippet.code, lang) : null,
   }
 }

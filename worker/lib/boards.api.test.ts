@@ -8,7 +8,7 @@ import { ACCESS_HEADER, clearAccessKeys } from './access'
 import type { Db, Statement } from './db'
 import { fakeAccess } from './test-access'
 import { myPlace, runForReplay, runRemoval } from './boards'
-import { type LogEntry } from '../../src/lib/runcore'
+import { ENGINE_VERSION, type LogEntry } from '../../src/lib/runcore'
 import { deps, env, fpOf, named, PYTHON, runHelpers, SITE, setUpApi } from './test-api'
 
 setUpApi()
@@ -77,10 +77,17 @@ describe('boards', () => {
       expect((await get<{ row: { rank: number } }>(`/api/boards/${fp}/me`, shy.session)).body.row.rank).toBe(1)
 
       // Replays of kept runs; a hidden player's only for the admin.
-      type Replay = { log: LogEntry[]; snippet: { code: string }; player: { name: string } }
+      type Replay = { log: LogEntry[]; snippet: { code: string; rules: { pairs: unknown; wordChar: string } | null }; player: { name: string }; engine: number }
       const replay = await get<Replay>(`/api/replays/${fastRun.body.runId}`)
       expect(replay.body.player.name).toBe('board-fast')
       expect(replay.body.snippet.code).toBe(snippet.code)
+      // With the engine version it was typed with, and the rules kept with the snippet version.
+      expect(replay.body.engine).toBe(ENGINE_VERSION)
+      expect(replay.body.snippet.rules).toMatchObject({ wordChar: '\\w', pairs: { close: expect.any(Array) } })
+      // A log kept before logs had rules of their own replays with the first rules kept with its snippet version.
+      await env.db.prepare("UPDATE snippet_versions SET word_char = 'kept-first' WHERE fingerprint = ?").bind(fp).run()
+      await env.db.prepare('UPDATE logs SET rules = NULL WHERE run_id = ?').bind(fastRun.body.runId).run()
+      expect((await get<Replay>(`/api/replays/${fastRun.body.runId}`)).body.snippet.rules).toMatchObject({ wordChar: 'kept-first' })
       expect(replay.body.log.length).toBeGreaterThan(10)
       expect((await get(`/api/replays/${shyRun.body.runId}`)).status).toBe(404)
       clearAccessKeys()

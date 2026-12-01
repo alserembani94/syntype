@@ -7,7 +7,8 @@ import { handle, SESSION_COOKIE } from './api'
 import type { Db } from './db'
 import { LOGS_KEPT } from './runs'
 import { unpackLog } from './logs'
-import { deps, env, fpOf, named, nextId, providers, PYTHON, RUN_AIDS, runHelpers, signIn, SITE, turnstile, setUpApi, type Answer } from './test-api'
+import { ENGINE_VERSION } from '../../src/lib/runcore'
+import { deps, env, fpOf, named, nextId, providers, PYTHON, RUN_AIDS, runHelpers, seedPlayers, signIn, SITE, turnstile, setUpApi, type Answer } from './test-api'
 
 setUpApi()
 let db: Db
@@ -64,6 +65,33 @@ describe('submitting runs', () => {
     expect(again.status).toBe(409)
   })
 
+  it('keeps the engine version with the log, and the rules with the snippet version', async () => {
+    const p = await named('versioned')
+    const run = await submit(p.session, honestRun(1.4, 71))
+    expect(run.body).toMatchObject({ accepted: true, best: true })
+    const kept = await db.prepare('SELECT engine, rules FROM logs WHERE run_id = ?').bind(run.body.runId).first<{ engine: number; rules: string }>()
+    const file = env.snippetData.get(fp)!
+    expect(kept!.engine).toBe(ENGINE_VERSION)
+    expect(JSON.parse(kept!.rules)).toEqual({ pairs: file.pairs, wordChar: file.wordChar })
+    const version = await db.prepare('SELECT pairs, word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first<{ pairs: string; word_char: string }>()
+    expect(JSON.parse(version!.pairs)).toEqual(file.pairs)
+    expect(version!.word_char).toBe(file.wordChar)
+    // The version's rules are the first ones seen, never overwritten by a later submission.
+    await db.prepare("UPDATE snippet_versions SET word_char = 'first' WHERE fingerprint = ?").bind(fp).run()
+    const later = await submit((await named('versioned-later')).session, honestRun(1.35, 74))
+    expect(later.body.accepted).toBe(true)
+    expect(await db.prepare('SELECT word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first()).toEqual({ word_char: 'first' })
+    await db.prepare('UPDATE snippet_versions SET word_char = ? WHERE fingerprint = ?').bind(file.wordChar, fp).run()
+
+    // A page from before engine versions sends none: its run is version 1 (honest runs never word-delete, so both replay alike).
+    const q = await named('unversioned')
+    const old = await submit(q.session, honestRun(1.45, 72), { engine: null })
+    expect(old.body).toMatchObject({ accepted: true })
+    expect(await db.prepare('SELECT engine FROM logs WHERE run_id = ?').bind(old.body.runId).first()).toEqual({ engine: 1 })
+    // An engine this server doesn't know is turned away before any replay.
+    for (const engine of [ENGINE_VERSION + 1, 0, 1.5]) expect((await submit(q.session, honestRun(1, 73), { engine })).status).toBe(400)
+  })
+
   it('a slower run keeps the best; a faster one replaces it and its log', async () => {
     const p = await named('improver')
     const first = await submit(p.session, honestRun(1))
@@ -102,13 +130,14 @@ describe('submitting runs', () => {
       // A top 20 faster than any honest run here, each with a log.
       const at = new Date().toISOString()
       await db.prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', ?, ?)").bind(fp, snippet.name, snippet.code, at).run()
-      for (let i = 0; i < LOGS_KEPT; i++) {
-        const p = await named(`top-${i}`)
-        await db.batch([
-          db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)").bind(p.id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
-          db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`top-run-${i}`, p.id, fp, new Uint8Array([1]), at),
-        ])
-      }
+      // Seeded in one batch: they never act, so they needn't sign in (named() 20 times was slow).
+      const top = await seedPlayers(Array.from({ length: LOGS_KEPT }, (_, i) => `top-${i}`))
+      await db.batch(
+        top.flatMap((id, i) => [
+          db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)").bind(id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
+          db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`top-run-${i}`, id, fp, new Uint8Array([1]), at),
+        ]),
+      )
       const outside = await submit((await named('outside-top')).session, honestRun(1, 31))
       expect(outside.body).toMatchObject({ best: true, rank: LOGS_KEPT + 1 })
       expect(await db.prepare('SELECT 1 AS x FROM logs WHERE run_id = ?').bind(outside.body.runId).first()).toBeNull()

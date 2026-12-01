@@ -1,22 +1,19 @@
 /**
  * The edge cache's key for answers that are the same for everyone: boards,
- * language overviews and replays (worker/index.ts). Built only from the
- * parameters the routes accept, so extra or reordered query strings can't
- * miss the cache and reach the database.
+ * language overviews and replays (worker/index.ts). Which routes those are,
+ * and what their keys are built from, is the `cache` column of the API's
+ * route table (ROUTES in api.ts): only the parameters the route reads, so
+ * extra or reordered query strings can't miss the cache and reach the database.
  */
-import { BOARD_CACHE_SECONDS, validAids } from './boards'
+import { BOARD_CACHE_SECONDS } from './boards'
+import { matchRoute } from './api'
 
 export function sharedCacheKey(request: Request): string | null {
   if (request.method !== 'GET') return null
   const url = new URL(request.url)
-  const base = `${url.origin}${url.pathname}`
-  if (url.pathname === '/api/boards') {
-    const lang = url.searchParams.get('lang') ?? ''
-    return /^[a-z0-9-]{1,40}$/.test(lang) ? `${base}?lang=${lang}` : null
-  }
-  if (/^\/api\/boards\/[0-9a-f]{64}$/.test(url.pathname)) return `${base}?aids=${validAids(url.searchParams.get('aids'))}`
-  if (/^\/api\/replays\/[\w-]{1,64}$/.test(url.pathname)) return base
-  return null
+  const found = matchRoute(request.method, url.pathname)
+  const query = found?.route.cache?.(url) ?? null
+  return query === null ? null : `${url.origin}${url.pathname}${query}`
 }
 
 /**

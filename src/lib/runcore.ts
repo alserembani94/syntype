@@ -6,9 +6,41 @@
  */
 import { activeSeconds, init, reducer, type LoggedAction, type TestState } from './typing'
 import { summarize, type Result } from './stats'
-import type { Move } from './engine'
+import { V1_WORD_CHAR, type Move, type RunOptions } from './engine'
 import type { Pairs } from './pairs'
 import type { Snippet } from '../languages/types'
+
+/**
+ * The version of the engine's behaviour a log was typed with, recorded with
+ * every log (RunRecord, the export file, the run submission and the server's
+ * `logs` table). A log only means something replayed with the behaviour it was
+ * typed with, so a change that could make an existing log replay differently
+ * (a rule about what a key does) bumps this, and keeps the old behaviour for
+ * the old versions (engineOptions). The golden logs (src/lib/golden.test.ts)
+ * fail on a behaviour change without a bump.
+ *
+ *   1  the first logs, until December 2026: Ctrl+Backspace deletes `[\w$]` in every language
+ *   2  Ctrl+Backspace deletes the language's own word characters (Swift's `@`, COBOL's `-`)
+ */
+export const ENGINE_VERSION = 2
+
+/** Logs from before versions were recorded (old local history, export files of version 1, older clients) are version 1. */
+export const LEGACY_ENGINE = 1
+
+export const isEngineVersion = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= ENGINE_VERSION
+
+/**
+ * What a run needs from its snippet's language, beyond the text: worked out
+ * from the language in the game (runlog.ts, snippetRules), and kept with the
+ * snippet for the server (the snippet data files, and snippet_versions for
+ * archived boards), so a replay never depends on today's language rules.
+ */
+export interface SnippetRules {
+  /** computePairs for the snippet's language; needed when auto-close is on. */
+  pairs?: Pairs
+  /** The language's word characters (its suggestion config's `wordChar`), as a RegExp source. */
+  wordChar: string
+}
 
 /**
  * One log entry: a code, its data, then the time in whole milliseconds since
@@ -90,13 +122,29 @@ export function decodeLog(log: LogEntry[]): LoggedAction[] {
 }
 
 /**
- * The state a run's log leads to, typed into `snippet` with the given aids and
- * no suggestions. `pairs` (computePairs for the snippet's language) is needed
- * when auto-close is on.
+ * The engine's options for a run with these aids and rules, behaving as engine
+ * `version` did: the game plays with ENGINE_VERSION, and a replay with the
+ * version its log was typed with.
  */
-export function replayLog(snippet: Snippet, aids: TypingAids, pairs: Pairs | undefined, log: LogEntry[]): TestState {
+export function engineOptions(aids: Pick<TypingAids, 'autoIndent' | 'autoClose'>, rules: SnippetRules, version: number): RunOptions {
+  if (!isEngineVersion(version)) throw new Error(`Unknown engine version ${version}`)
+  return {
+    autoIndent: aids.autoIndent,
+    autoClose: aids.autoClose,
+    pairs: aids.autoClose ? rules.pairs : undefined,
+    // Version 1 deleted the same word characters in every language.
+    wordChar: version >= 2 ? new RegExp(rules.wordChar) : V1_WORD_CHAR,
+  }
+}
+
+/**
+ * The state a run's log leads to, typed into `snippet` with the given aids,
+ * rules and no suggestions, with the behaviour of the engine version it was
+ * typed with.
+ */
+export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], version: number): TestState {
   // Only the final state is read, so every step edits it in place (RunOptions.inPlace).
-  const options = { autoIndent: aids.autoIndent, autoClose: aids.autoClose, pairs: aids.autoClose ? pairs : undefined, suggest: null, inPlace: true }
+  const options = { ...engineOptions(aids, rules, version), suggest: null, inPlace: true }
   let s = init(snippet, options, 0)
   for (const a of decodeLog(log)) s = reducer(s, a)
   return s

@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
 import { play } from '../test/harness'
-import { encodeLog, resultOf } from './runcore'
-import { replay as replayRun } from './runlog'
+import { ENGINE_VERSION, encodeLog, resultOf } from './runcore'
+import { replay as replayRun, snippetRules } from './runlog'
 import { buildReplay, CHECKPOINT_EVERY, frameAt, type Frame } from './replay'
 import { replayLog } from './runcore'
-import { computePairs } from './pairs'
 
 const lang = LANGUAGES.find((l) => l.id === 'typescript')!
 const snippet = lang.snippets.find((s) => s.length === 'medium')!
 const aids = { autoIndent: true, autoClose: true, autocomplete: true }
 const original = play(lang, snippet, { acceptSuggestions: true, service: true, typist: { seed: 4, typos: 0.04 } })
 const log = encodeLog(original.log)
-const r = buildReplay(lang, snippet, aids, log)
+const r = buildReplay(lang, snippet, aids, log, { engine: ENGINE_VERSION })
 
 describe('replay timeline', () => {
   it('starts untyped and ends on exactly the finished run', () => {
     expect(r.frame(0).run.pos).toBe(0)
     const last = r.frame(r.times.length - 1).run
-    const replayed = replayRun(lang, snippet, aids, log).run
+    const replayed = replayRun(lang, snippet, aids, log, ENGINE_VERSION).run
     expect(last.typed).toEqual(replayed.typed)
     expect(last.states).toEqual(replayed.states)
   })
@@ -39,16 +38,16 @@ describe('replay timeline', () => {
 
   it('shows the same run at every change, whether played through, jumped to or stepped back to', () => {
     // The run after each change, from a single straight replay of the log.
-    const pairs = computePairs(snippet.code, lang)
+    const rules = snippetRules(lang, snippet.code)
     const truth = (index: number) => {
       let count = 0
-      let found: Frame['run'] | null = index === 0 ? replayLog(snippet, aids, pairs, []).run : null
+      let found: Frame['run'] | null = index === 0 ? replayLog(snippet, aids, rules, [], ENGINE_VERSION).run : null
       const entries = log.slice()
       for (let n = 1; n <= entries.length && !found; n++) {
-        const st = replayLog(snippet, aids, pairs, entries.slice(0, n))
+        const st = replayLog(snippet, aids, rules, entries.slice(0, n), ENGINE_VERSION)
         const last = entries[n - 1][0]
         if (last === 't' || last === 'p' || last === 'r') continue
-        const before = replayLog(snippet, aids, pairs, entries.slice(0, n - 1)).run
+        const before = replayLog(snippet, aids, rules, entries.slice(0, n - 1), ENGINE_VERSION).run
         if (JSON.stringify(st.run.states) !== JSON.stringify(before.states) || st.run.pos !== before.pos || JSON.stringify(st.run.typed) !== JSON.stringify(before.typed)) count++
         if (count === index) found = st.run
       }

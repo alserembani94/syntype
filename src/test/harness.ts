@@ -5,12 +5,12 @@
  */
 import { enterAccepts, init, reducer, type Action, type TestState } from '../lib/typing'
 import { buildSuggestConfig } from '../lib/suggest'
-import { computePairs } from '../lib/pairs'
+import { snippetRules } from '../lib/runlog'
 import type { CompletionService } from '../lib/service'
 import type { Completer } from '../lib/ts/completer'
 import { LENGTHS, type Language, type Snippet } from '../languages/types'
 import { tsCompleter } from './tsCompleter'
-import { encodeLog, replayLog, resultOf, type LogEntry } from '../lib/runcore'
+import { ENGINE_VERSION, encodeLog, engineOptions, replayLog, resultOf, type LogEntry } from '../lib/runcore'
 
 /** Node-side completers for languages that have a service, by language id. */
 export const TEST_COMPLETERS: Record<string, Completer> = {
@@ -43,8 +43,8 @@ const ALL_AIDS: Aids = { autoIndent: true, autoClose: true, autocomplete: true }
 function start(lang: Language, snippet: Snippet, service: boolean, aids: Aids): TestState {
   const suggest = aids.autocomplete ? buildSuggestConfig(snippet.code, lang, false) : null
   if (suggest && service) suggest.service = syncService
-  const pairs = aids.autoClose ? computePairs(snippet.code, lang) : undefined
-  return init(snippet, { autoIndent: aids.autoIndent, autoClose: aids.autoClose, pairs, suggest }, 0)
+  // The engine the game plays with (App.tsx's runOptions).
+  return init(snippet, { ...engineOptions(aids, snippetRules(lang, snippet.code, aids.autoClose), ENGINE_VERSION), suggest }, 0)
 }
 
 /**
@@ -168,8 +168,7 @@ export function honestRun(lang: Language, snippet: Snippet, aids: Aids, opts: { 
     copy[copy.length - 1] = Math.round((e[e.length - 1] as number) / speed)
     return copy
   })
-  const pairs = computePairs(snippet.code, lang)
-  const r = resultOf(replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, pairs, log))
+  const r = resultOf(replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, snippetRules(lang, snippet.code), log, ENGINE_VERSION))
   const duration = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)
   return { log, result: { wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, seconds: r.seconds }, duration }
 }

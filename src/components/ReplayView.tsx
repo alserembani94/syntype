@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { settingsOf, type Language, type Snippet } from '../languages/types'
-import type { LogEntry, TypingAids } from '../lib/runcore'
+import { isEngineVersion, type LogEntry, type SnippetRules, type TypingAids } from '../lib/runcore'
 import { buildReplay, frameAt, type Replay } from '../lib/replay'
 import { duration, speed as runSpeed } from '../lib/format'
 import { PauseIcon, PlayIcon, XIcon } from 'lucide-react'
@@ -15,8 +15,10 @@ import { Note, ViewHead } from './ViewParts'
 interface Props {
   lang: Language
   snippet: Snippet
-  /** The run's numbers, as shown above the replay. */
-  run: { wpm: number; accuracy: number; finishedAt: string; aids: TypingAids }
+  /** The run's numbers, as shown above the replay, and the engine version it was typed with. */
+  run: { wpm: number; accuracy: number; finishedAt: string; aids: TypingAids; engine: number }
+  /** The rules kept with the snippet (an archived board's); missing, the language's as they are today. */
+  rules?: SnippetRules
   /** Its keystrokes, if they were kept. */
   loadLog: () => Promise<LogEntry[] | undefined>
   crumbs: string[]
@@ -28,20 +30,32 @@ interface Props {
 const SPEEDS = (['0.5', '1', '2', '4'] as const).map((s) => ({ id: s, label: `${s}×` }))
 
 /** Plays a run back in the editor at its own pace, mistakes and all. */
-export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }: Props) {
-  const [replay, setReplay] = useState<Replay | null | 'missing'>(null)
+export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onClose }: Props) {
+  const [replay, setReplay] = useState<Replay | null | 'missing' | 'newer'>(null)
   const loadRef = useRef(loadLog)
-  const { aids } = run
+  const { aids, engine } = run
   useEffect(() => {
     let live = true
     loadRef
       .current()
       .catch(() => undefined)
-      .then((log) => live && setReplay(log ? buildReplay(lang, snippet, aids, log) : 'missing'))
+      .then((log) => {
+        if (!live) return
+        if (!log) return setReplay('missing')
+        // Typed with an engine version this page doesn't know: a newer page's run.
+        if (!isEngineVersion(engine)) return setReplay('newer')
+        try {
+          setReplay(buildReplay(lang, snippet, aids, log, { engine, rules }))
+        } catch (err) {
+          // A log that doesn't replay (damaged in storage, say) can't be shown either.
+          console.warn('Replay failed:', err)
+          setReplay('missing')
+        }
+      })
     return () => {
       live = false
     }
-  }, [lang, snippet, aids])
+  }, [lang, snippet, aids, engine, rules])
 
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -50,7 +64,7 @@ export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }:
   const last = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!playing || !replay || replay === 'missing') return
+    if (!playing || !replay || replay === 'missing' || replay === 'newer') return
     let id = 0
     const step = (now: number) => {
       const dt = last.current === null ? 0 : now - last.current
@@ -76,7 +90,7 @@ export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }:
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const frame = useMemo(() => (replay && replay !== 'missing' ? frameAt(replay, t) : null), [replay, t])
+  const frame = useMemo(() => (replay && replay !== 'missing' && replay !== 'newer' ? frameAt(replay, t) : null), [replay, t])
 
   return (
     <section className="grid min-w-0 gap-4" aria-labelledby="replay-title">
@@ -109,6 +123,20 @@ export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }:
         {replay === 'missing' ? (
           <div className="p-4">
             <Note title="No replay">This run’s keystrokes weren’t kept, so it can’t be replayed.</Note>
+          </div>
+        ) : replay === 'newer' ? (
+          <div className="p-4">
+            <Note
+              title="Reload to watch this run"
+              problem
+              action={
+                <Button variant="outline" onPress={() => location.reload()}>
+                  Reload
+                </Button>
+              }
+            >
+              This run was typed on a newer version of Syntype. Reload the page to replay it.
+            </Note>
           </div>
         ) : frame && replay ? (
           <>

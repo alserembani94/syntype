@@ -16,6 +16,7 @@
     "build:languages": "node scripts/build-languages.mjs",
     "deploy": "wrangler d1 migrations apply syntype --remote && wrangler deploy",
     "dev:api": "npm run build && wrangler d1 migrations apply syntype --local && wrangler dev --var ADMIN_DEV_EMAIL:admin@localhost --var TURNSTILE_SITE_KEY:1x00000000000000000000BB",
+    "record:golden": "node scripts/visual/run.mjs scripts/record-golden-logs.ts --append",
     "visual:fixtures": "node scripts/visual/run.mjs scripts/visual/make-fixtures.ts",
     "check:visual": "node scripts/visual/run.mjs scripts/visual/capture.ts",
     "check:a11y": "node scripts/visual/run.mjs scripts/visual/a11y.ts",

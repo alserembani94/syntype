@@ -1,11 +1,14 @@
 /**
  * The shapes the API sends, shared by the Worker (worker/lib/*), the game
  * (src/lib/account.ts, boards.ts, submit.ts) and the admin page
- * (src/admin/api.ts). Types only. The Worker's functions declare these as
- * their return types, so a change on either side that the other doesn't
- * expect fails the type check instead of showing up as a bug.
+ * (src/admin/api.ts). Types only. `Routes` maps every route to what it takes
+ * and answers: the Worker's router answers through it (worker/lib/api.ts) and
+ * the clients call through it (`call` in src/lib/http.ts), so a change on
+ * either side that the other doesn't expect fails the type check instead of
+ * showing up as a bug.
  */
-import type { LogEntry } from './runcore'
+import type { LogEntry, TypingAids } from './runcore'
+import type { CompactPairs } from './snippetfiles'
 import type { SnippetLength } from '../languages/types'
 
 export type Provider = 'github' | 'google'
@@ -61,7 +64,24 @@ export interface BoardReplay {
   accuracy: number
   aids: string
   finishedAt: string
-  snippet: { fingerprint: string; language: string; name: string; length: SnippetLength; code: string }
+  snippet: {
+    fingerprint: string
+    language: string
+    name: string
+    length: SnippetLength
+    code: string
+    /**
+     * The rules the run was checked against, its snippet's auto-close pairs and word characters:
+     * kept with its log, or for a log kept before that, the first ones kept with its snippet
+     * version. Null when neither has them; its replay uses the language's rules as they are today.
+     */
+    rules: { pairs: CompactPairs; wordChar: string } | null
+  }
+  /**
+   * The engine version the log was typed with (src/lib/runcore.ts, ENGINE_VERSION). Answers
+   * cached at the edge before engine versions lack it: read a missing one as version 1.
+   */
+  engine: number
   log: LogEntry[]
 }
 
@@ -144,4 +164,110 @@ export interface AdminAction {
   detail: string | null
   admin: string | null
   createdAt: string
+}
+
+// ——— Requests ———
+
+/** A finished run, as the game submits it (POST /api/runs; worker/lib/runs.ts). */
+export interface SubmitBody {
+  token: string
+  aids: TypingAids
+  log: LogEntry[]
+  result: { wpm: number; rawWpm: number; accuracy: number; seconds: number }
+  turnstile: string
+  /**
+   * The engine version the run was typed with (src/lib/runcore.ts, ENGINE_VERSION).
+   * Pages from before engine versions don't send it; the server reads them as version 1.
+   */
+  engine: number
+}
+
+export interface ReportBody {
+  player: string
+  run?: string
+  reason: ReportReason
+  note: string
+}
+
+/** Everything the server keeps about a player, as GET /api/me/data downloads it (worker/lib/account.ts, myData). */
+export interface AccountData {
+  format: 'syntype-account-data'
+  version: 1
+  exportedAt: string
+  player: {
+    id: string
+    provider: Provider
+    providerId: string
+    name: string | null
+    suggestedName: string
+    nameChangedAt: string | null
+    hidden: boolean
+    hiddenByModerator: boolean
+    createdAt: string
+    lastSeenAt: string
+  }
+  bests: Record<string, unknown>[]
+  logs: { runId: string; fingerprint: string; createdAt: string; engine: number; log: LogEntry[] }[]
+  reportsMade: Record<string, unknown>[]
+  reportsAboutYou: Record<string, unknown>[]
+  moderatorActions: Record<string, unknown>[]
+  withheld: string
+}
+
+type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstileSiteKey: string }
+
+// ——— Routes ———
+
+/**
+ * Every route of the API (worker/lib/api.ts): `params` in its path, its
+ * `query`, the JSON `body` it takes, and the JSON it answers with when it
+ * succeeds (`res`). Failures answer `{ error }` with their status (ErrorAnswer).
+ * Sign-in's two routes redirect rather than answer, so they have no `res`.
+ */
+export interface Routes {
+  'GET /api/health': { res: { ok: true; database: boolean; tables: boolean } }
+  'GET /api/auth/:provider/start': { params: { provider: Provider }; query: { return?: string }; res: never }
+  'GET /api/auth/:provider/callback': { params: { provider: Provider }; query: { code?: string; state?: string; error?: string }; res: never }
+  'POST /api/auth/signout': { res: { signedIn: false } }
+  'GET /api/me': { res: MeAnswer }
+  'POST /api/me/name': { body: { name: string }; res: { signedIn: true; player: Player } }
+  'POST /api/me/hide': { body: { hidden: boolean }; res: { signedIn: true; player: Player } }
+  'GET /api/me/runs': { res: { entries: Entry[] } }
+  'POST /api/me/runs/:runId/delete': { params: { runId: string }; body: Record<string, never>; res: { ok: true } }
+  'GET /api/me/data': { res: AccountData }
+  'POST /api/me/delete': { body: { confirm: string }; res: { deleted: true } }
+  'POST /api/me/signout-everywhere': { body: Record<string, never>; res: { signedIn: false } }
+  'POST /api/reports': { body: ReportBody; res: { ok: true } }
+  'POST /api/runs/start': { body: { fingerprint: string }; res: { token: string } }
+  /** A run turned away answers ErrorAnswer with `accepted: false` and its `reason`. */
+  'POST /api/runs': { body: SubmitBody; res: { accepted: true } & SubmittedRun }
+  'GET /api/boards': { query: { lang: string }; res: LanguageBoards }
+  'GET /api/boards/:fingerprint': { params: { fingerprint: string }; query: { aids: string }; res: Board }
+  'GET /api/boards/:fingerprint/me': { params: { fingerprint: string }; query: { aids: string }; res: { signedIn: false } | { signedIn: true; row: BoardRow | null } }
+  'GET /api/replays/:runId': { params: { runId: string }; res: BoardReplay }
+
+  'GET /api/admin/me': { res: { email: string } }
+  'GET /api/admin/players': { query: { q: string }; res: { players: AdminPlayer[] } }
+  'GET /api/admin/players/:id/runs': { params: { id: string }; res: { entries: Entry[] } }
+  'POST /api/admin/players/:id/:action': { params: { id: string; action: PlayerAction }; body: { name?: string }; res: { ok: true; player: AdminPlayer } }
+  'GET /api/admin/reports': { query: { status: 'open' | 'closed' }; res: { groups: ReportGroup[] } }
+  'POST /api/admin/reports/close': { body: { player: string; run: string | null; status: 'resolved' | 'dismissed' }; res: { ok: true; closed: number } }
+  'GET /api/admin/actions': { query: { before?: string }; res: { actions: AdminAction[] } }
+  'GET /api/admin/replays/:runId': { params: { runId: string }; res: BoardReplay }
+  'POST /api/admin/runs/:runId/remove': { params: { runId: string }; body: { player: string }; res: { ok: true; removed: number } }
+}
+
+export type RouteKey = keyof Routes
+/** What a route answers when it succeeds. */
+export type Res<K extends RouteKey> = Routes[K]['res']
+/** The JSON body a route takes; `never` for a route without one. */
+export type Body<K extends RouteKey> = Routes[K] extends { body: infer B } ? B : never
+export type Params<K extends RouteKey> = Routes[K] extends { params: infer P } ? P : never
+export type Query<K extends RouteKey> = Routes[K] extends { query: infer Q } ? Q : never
+/** What every route answers when it fails. */
+export interface ErrorAnswer {
+  error: string
+  /** A run turned away (POST /api/runs): `accepted: false`, and why. */
+  accepted?: false
+  reason?: string
 }

@@ -8,13 +8,17 @@
  * Storage can be missing or refused (private windows, sandboxed pages, a full
  * disk). openHistory() then resolves to null and the game carries on without it.
  */
-import type { LogEntry } from './runcore'
+import { isEngineVersion, LEGACY_ENGINE, type LogEntry } from './runcore'
 import type { RunRecord } from './runlog'
 import type { Submission } from './submit'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
 import { isSnippetLength } from '../languages/types'
 
 const DB_NAME = 'syntype'
+/**
+ * The database's schema version. To change the schema, bump it and add a step
+ * to UPGRADES; a browser upgrades through every step it hasn't had yet.
+ */
 const DB_VERSION = 1
 /** Logs kept per snippet, best first. */
 export const BEST_LOGS_PER_SNIPPET = 3
@@ -29,6 +33,38 @@ export interface StoredRun extends Omit<RunRecord, 'log'> {
   /** What happened when it was sent to the leaderboard; missing if it wasn't. */
   submission?: Submission
 }
+
+/**
+ * The schema's upgrade steps, by the version each one creates: a browser with
+ * an older database runs every step after its version, in order (a new one runs
+ * them all). Steps only ever add: a run stored before a field existed is read
+ * with a default (`engine`, see normalise), so there's no data to rewrite.
+ */
+export const UPGRADES: Record<number, (db: IDBDatabase, tx: IDBTransaction) => void> = {
+  1: (db) => {
+    const runs = db.createObjectStore('runs', { keyPath: 'id' })
+    runs.createIndex('snippetKey', 'snippetKey')
+    runs.createIndex('language', 'language')
+    runs.createIndex('finishedAt', 'finishedAt')
+    db.createObjectStore('logs')
+  },
+}
+
+/** Runs the upgrade steps from `oldVersion` (0 for a new database) to `target` (DB_VERSION; tests pass their own steps). */
+export function upgrade(db: IDBDatabase, tx: IDBTransaction, oldVersion: number, steps = UPGRADES, target = DB_VERSION) {
+  for (let v = oldVersion + 1; v <= target; v++) {
+    const step = steps[v]
+    if (!step) throw new Error(`No upgrade step for history version ${v}`)
+    step(db, tx)
+  }
+}
+
+/**
+ * A run as read: runs stored before engine versions were recorded were typed
+ * with version 1. Only a missing version is filled: one this page doesn't know
+ * (stored by a newer page in another tab) is kept as it is, never rewritten.
+ */
+const normalise = (r: StoredRun): StoredRun => (typeof r.engine === 'number' ? r : { ...r, engine: LEGACY_ENGINE })
 
 export const snippetKey = (r: Pick<RunRecord, 'language' | 'snippet' | 'fingerprint'>) => `${r.language}/${r.snippet}/${r.fingerprint}`
 
@@ -69,10 +105,14 @@ export interface History {
   close(): void
 }
 
-/** An exported history file. */
+/**
+ * An exported history file. Version 2 records each run's engine version;
+ * version 1 files (before engine versions) still import, as version 1 runs.
+ */
+const FILE_VERSION = 2
 interface HistoryFile {
   format: 'syntype-history'
-  version: 1
+  version: typeof FILE_VERSION
   exportedAt: string
   runs: StoredRun[]
   logs: { id: string; log: LogEntry[] }[]
@@ -116,14 +156,7 @@ export async function openHistory(factory?: IDBFactory | null): Promise<History 
     const idb = factory === undefined ? globalThis.indexedDB : factory
     if (!idb) return null
     const open = idb.open(DB_NAME, DB_VERSION)
-    open.onupgradeneeded = () => {
-      const db = open.result
-      const runs = db.createObjectStore('runs', { keyPath: 'id' })
-      runs.createIndex('snippetKey', 'snippetKey')
-      runs.createIndex('language', 'language')
-      runs.createIndex('finishedAt', 'finishedAt')
-      db.createObjectStore('logs')
-    }
+    open.onupgradeneeded = (e) => upgrade(open.result, open.transaction!, e.oldVersion)
     const db = await request(open)
     return makeHistory(db)
   } catch {
@@ -187,7 +220,7 @@ function makeHistory(db: IDBDatabase): History {
             ? store.index('language').getAll(filter.language)
             : store.getAll(),
       )) as StoredRun[]
-      return all.sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
+      return all.map(normalise).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
     },
 
     async log(id) {
@@ -201,18 +234,20 @@ function makeHistory(db: IDBDatabase): History {
       const logs = (await request(tx.objectStore('logs').getAll())) as LogEntry[][]
       return {
         format: 'syntype-history',
-        version: 1,
+        version: FILE_VERSION,
         exportedAt: new Date().toISOString(),
-        runs: runs.sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)),
+        runs: runs.map(normalise).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)),
         logs: ids.map((id, i) => ({ id, log: logs[i] })),
       }
     },
 
     async importAll(file) {
-      const f = file as Partial<HistoryFile>
-      if (!f || f.format !== 'syntype-history' || f.version !== 1 || !Array.isArray(f.runs)) {
+      const f = file as Partial<Omit<HistoryFile, 'version'>> & { version?: unknown }
+      if (!f || f.format !== 'syntype-history' || (f.version !== 1 && f.version !== FILE_VERSION) || !Array.isArray(f.runs)) {
         throw new Error('This is not a Syntype history file.')
       }
+      // Version 1 files have no engine versions: their runs were all typed with version 1.
+      const legacy = f.version === 1
       const logs = new Map((Array.isArray(f.logs) ? f.logs : []).filter((l) => l && typeof l.id === 'string' && Array.isArray(l.log)).map((l) => [l.id, l.log]))
       const tx = db.transaction(['runs', 'logs'], 'readwrite')
       const runs = tx.objectStore('runs')
@@ -220,8 +255,10 @@ function makeHistory(db: IDBDatabase): History {
       const existing = new Set((await request(runs.getAllKeys())) as string[])
       let added = 0
       let skipped = 0
-      for (const r of f.runs) {
-        if (!validRun(r) || existing.has(r.id)) {
+      for (const raw of f.runs) {
+        const r = legacy && raw && typeof raw === 'object' ? { ...(raw as StoredRun), engine: LEGACY_ENGINE } : raw
+        // A run from an engine this page doesn't know (a newer page's file) couldn't be replayed.
+        if (!validRun(r) || !isEngineVersion(r.engine) || existing.has(r.id)) {
           skipped++
           continue
         }
@@ -234,7 +271,7 @@ function makeHistory(db: IDBDatabase): History {
         added++
       }
       // The same log rules as for runs typed here.
-      const all = (await request(runs.getAll())) as StoredRun[]
+      const all = ((await request(runs.getAll())) as StoredRun[]).map(normalise)
       const keep = logsToKeep(all)
       for (const r of all) {
         if (r.hasLog && !keep.has(r.id)) {

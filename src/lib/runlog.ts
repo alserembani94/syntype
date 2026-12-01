@@ -13,7 +13,8 @@
  */
 import { type TestState } from './typing'
 import { computePairs } from './pairs'
-import { encodeLog, fingerprint, replayLog, resultOf, type LogEntry, type TypingAids } from './runcore'
+import { wordCharOf } from './suggest'
+import { ENGINE_VERSION, encodeLog, fingerprint, replayLog, resultOf, type LogEntry, type SnippetRules, type TypingAids } from './runcore'
 import type { Language, Snippet, SnippetLength } from '../languages/types'
 
 export interface RunRecord {
@@ -34,12 +35,20 @@ export interface RunRecord {
   seconds: number
   /** When the run finished, as an ISO date. */
   finishedAt: string
+  /** The engine version the log was typed with (runcore.ts, ENGINE_VERSION); replays use its behaviour. */
+  engine: number
   log: LogEntry[]
 }
 
-/** The state a run's log leads to, typed into `snippet` with the given aids and no suggestions. */
-export function replay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[]): TestState {
-  return replayLog(snippet, aids, aids.autoClose ? computePairs(snippet.code, lang) : undefined, log)
+/** What the engine needs from the snippet's language, as today's language rules give it. */
+export const snippetRules = (lang: Language, code: string, autoClose = true): SnippetRules => ({
+  pairs: autoClose ? computePairs(code, lang) : undefined,
+  wordChar: wordCharOf(lang).source,
+})
+
+/** The state a run's log leads to, typed into `snippet` with the given aids and no suggestions, as engine `engine` behaved. */
+export function replay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[], engine: number): TestState {
+  return replayLog(snippet, aids, snippetRules(lang, snippet.code, aids.autoClose), log, engine)
 }
 
 /** A unique run id: a UUID where the browser offers one (secure pages), random hex otherwise. */
@@ -65,6 +74,7 @@ export async function recordRun(lang: Language, s: TestState, aids: TypingAids, 
     consistency: r.consistency,
     seconds: r.seconds,
     finishedAt: finishedAt.toISOString(),
+    engine: ENGINE_VERSION,
     log: encodeLog(s.log),
   }
 }
