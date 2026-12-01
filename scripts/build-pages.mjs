@@ -15,6 +15,7 @@ import { createServer } from 'vite'
 
 // `--out <dir>` writes into another build's folder (the visual checks build into .visual/dist-<variant>/).
 const outArg = process.argv.indexOf('--out')
+if (outArg > 0 && !process.argv[outArg + 1]) throw new Error('Usage: node scripts/build-pages.mjs [--out <dir>]')
 const dist = outArg > 0 ? process.argv[outArg + 1] : 'dist'
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
 let seo, LANGUAGES, snippetData, policies

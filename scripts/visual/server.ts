@@ -11,7 +11,7 @@
  * share a build or the port by accident.
  */
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { BASE, OUT_DIR, PORT, TEST_VARS } from './config'
 
@@ -48,23 +48,55 @@ function lock(root: string) {
   mkdirSync(join(root, OUT_DIR), { recursive: true })
   // run.mjs puts the script being run in argv[1].
   const script = basename(process.argv[1] ?? 'a visual check', '.ts')
-  for (let tries = 0; ; tries++) {
-    try {
-      writeFileSync(file, JSON.stringify({ pid: process.pid, script }), { flag: 'wx' })
-      break
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST' || tries > 2) throw e
+  const code = (e: unknown) => (e as NodeJS.ErrnoException).code
+  // The lock appears whole or not at all: written to a file of our own, then hard-linked into place (fails if it exists).
+  const mine = `${file}.${process.pid}`
+  writeFileSync(mine, JSON.stringify({ pid: process.pid, script }))
+  try {
+    for (let tries = 0; ; tries++) {
+      if (tries > 10) throw new Error(`Couldn't take ${file}; delete it if no visual check is running.`)
+      try {
+        linkSync(mine, file)
+        break
+      } catch (e) {
+        if (code(e) !== 'EEXIST') throw e
+      }
+      let text: string
+      try {
+        text = readFileSync(file, 'utf8')
+      } catch (e) {
+        if (code(e) === 'ENOENT') continue // released meanwhile: try again
+        throw e
+      }
       let held: { pid?: number; script?: string } = {}
       try {
-        held = JSON.parse(readFileSync(file, 'utf8'))
+        held = JSON.parse(text)
       } catch {
-        /* half-written or unreadable: treated as stale */
+        /* unreadable: stale */
       }
       if (held.pid && held.pid !== process.pid && alive(held.pid)) {
         throw new Error(`${held.script ?? 'Another visual check'} is already running (pid ${held.pid}); wait for it or stop it. (Lock: ${file})`)
       }
-      rmSync(file, { force: true })
+      // Stale. Move it aside rather than deleting it, and check it's still the stale one: another process
+      // may have taken it over meanwhile, and its fresh lock then goes back into place.
+      const aside = `${file}.stale-${process.pid}`
+      try {
+        renameSync(file, aside)
+      } catch (e) {
+        if (code(e) === 'ENOENT') continue
+        throw e
+      }
+      if (readFileSync(aside, 'utf8') !== text) {
+        try {
+          linkSync(aside, file)
+        } catch (e) {
+          if (code(e) !== 'EEXIST') throw e
+        }
+      }
+      rmSync(aside, { force: true })
     }
+  } finally {
+    rmSync(mine, { force: true })
   }
   locked.add(file)
   process.once('exit', () => rmSync(file, { force: true }))
