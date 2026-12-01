@@ -65,7 +65,9 @@ export function setUpApi() {
     env.snippetData = new Map((await snippetFiles(LANGUAGES)).map((f) => [f.fingerprint, f]))
     // The real migrations, in order, one statement at a time, each recorded in the table
     // `wrangler d1 migrations apply` keeps (its own CREATE TABLE), as /api/health reads it.
-    await env.db.prepare('CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)').run()
+    await env.db
+      .prepare('CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)')
+      .run()
     for (const file of MIGRATION_FILES) {
       const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8').replace(/--[^\n]*/g, '')
       for (const stmt of sql

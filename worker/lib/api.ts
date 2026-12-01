@@ -30,6 +30,7 @@ import { deleteAccount, deleteMyRun, myData, myEntries, setHidden, type RateLimi
 import { readJson } from './body'
 import { MAX_BODY, rejectionMessage, startRun, submitRun, type Assets } from './runs'
 import { unpackLog } from './logs'
+import { recheckPage } from './recheck'
 import type { Result } from './result'
 import { getPlayer, playerFor, publicPlayer, setName, touch, type PlayerRow } from './players'
 import type { BoardReplay, ErrorAnswer, Params, Res, RouteKey } from '../../src/lib/apiTypes'
@@ -229,9 +230,7 @@ export const ROUTES: Route[] = [
       // Up, with its tables, and the newest migration applied (npm run check:live compares it with migrations/).
       // Not cached: a check right after a deploy must see the migration it just applied.
       const [row, migration] = await Promise.all([
-        ctx.db
-          .prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')")
-          .first<{ tables: number }>(),
+        ctx.db.prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')").first<{ tables: number }>(),
         latestMigration(ctx.db),
       ])
       return ctx.reply({ ok: true, database: row !== null, tables: row?.tables === 4, migration })
@@ -487,6 +486,12 @@ export const ROUTES: Route[] = [
   route('POST /api/admin/runs/:runId/remove', {
     auth: 'admin',
     handle: async (ctx) => ctx.result(await removeRun(ctx.db, ctx.email, ctx.params.runId, ctx.body, ctx.now), (r) => ctx.reply(r)),
+  }),
+
+  // Re-checks kept runs with today's checkRun, a page at a time (recheck.ts). Reports only; changes no run.
+  route('POST /api/admin/recheck', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.result(await recheckPage(ctx.db, ctx.deps.assets, ctx.email, ctx.body, ctx.now), (r) => ctx.reply(r)),
   }),
 ]
 

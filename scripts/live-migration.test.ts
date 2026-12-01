@@ -21,7 +21,9 @@ describe('the live check’s migration', () => {
 
   it('passes only when the database has the newest migration', () => {
     expect(migrationProblem('0007_engine.sql', '0007_engine.sql', false)).toBeNull()
-    expect(migrationProblem('0006_extended.sql', '0007_engine.sql', false)).toMatch(/behind: last migration applied 0006_extended\.sql, newest in migrations\/ 0007_engine\.sql\. .*--remote/)
+    expect(migrationProblem('0006_extended.sql', '0007_engine.sql', false)).toMatch(
+      /behind: last migration applied 0006_extended\.sql, newest in migrations\/ 0007_engine\.sql\. .*--remote/,
+    )
     expect(migrationProblem('0006_extended.sql', '0007_engine.sql', true)).toMatch(/--local$/)
     expect(migrationProblem(null, '0007_engine.sql', false)).toMatch(/no migration recorded/)
     expect(migrationProblem(undefined, '0007_engine.sql', false)).toMatch(/doesn’t report its migration/)
