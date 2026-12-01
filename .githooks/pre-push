@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs `npm run verify` before a push that updates main (a push to main deploys), and
+# nothing otherwise. `npm install` installs it: package.json's prepare script points
+# core.hooksPath at .githooks. It checks the working copy, so push from a clean one.
+#
+# git passes one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>.
+# Deleting a ref sends a local sha of zeros, which needs no check.
+updates_main=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in
+    *[!0]*) [ "$remote_ref" = refs/heads/main ] && updates_main=true ;;
+  esac
+done
+
+$updates_main || exit 0
+echo "pre-push: this push updates main, so npm run verify runs first." >&2
+exec npm run verify

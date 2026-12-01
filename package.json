@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prepare": "[ -z \"$CI\" ] && git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "build": "tsc -b && vite build && vite build --config vite.admin.config.ts && node scripts/build-pages.mjs",
     "lint": "oxlint --type-aware",
     "check:unused": "knip",
