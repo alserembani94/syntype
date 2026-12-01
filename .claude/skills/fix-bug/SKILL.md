@@ -41,6 +41,8 @@ Tell Atif in one line: the cause, the fix, and the test that fails now. Sized as
 
 Change the least that fixes the cause, not the symptom.
 
+**A server bug** (in `worker/**`, `src/lib/runcore.ts`, `src/lib/runlog.ts` or `checkRun`) is often a security bug, and its fix can open another (the last forged-run fix added a regex that could pin the Worker's CPU). Before step 5, go through the **security lens** in [review-brief.md](../fix-round/review-brief.md) on your diff (forged input, expensive patterns, limits, auth order, privacy), add a property test when the bug was a forged log getting through, and run the `security-review` skill on the changed files. Say what each found in the report.
+
 A fix in the engine, typing, suggestions or `runcore` usually could replay an existing run log differently; `src/lib/golden.test.ts` failing after the fix is the signal. Then, as CLAUDE.md's Leaderboard section says:
 
 - bump `ENGINE_VERSION` (`src/lib/runcore.ts`);
@@ -59,4 +61,4 @@ Run the `release` skill. A changelog entry only if players notice the fix.
 
 ## Report to Atif
 
-The bug and its cause (`file:line`); the test that reproduced it, and its failure before the fix; the fix; the checks and their results; or, for a bug that couldn't be tested, why and how it was checked instead; what shipped.
+The bug and its cause (`file:line`); the test that reproduced it, and its failure before the fix; the fix; for a server bug, what the security lens and `security-review` found; the checks and their results; or, for a bug that couldn't be tested, why and how it was checked instead; what shipped.
