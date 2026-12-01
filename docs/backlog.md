@@ -13,6 +13,7 @@ Each item has a title, then `added <date> · impact · effort`, then why it matt
 - **Fix `shop.lol`.** added 2026-11-29 · low · S. `IM IN YR shop WILE …` isn't valid LOLCODE 1.2: a loop with a condition needs an operation and a variable (`IM IN YR shop UPPIN YR i WILE …`). Found while checking the extended snippets.
 - **A best still loading when the account menu opens is lost.** added 2026-12-01 · low · S. On a very short first run with a slow history read, opening the account menu at once drops that run's "New personal best" and the cat's cheer (`useRunOutcome`'s early return on `recorded.current`); the run itself is recorded. Keep the early return only once that run's best is known.
 - **A blocked Google Fonts request on /admin.** added 2026-12-01 · low · S. A reviewer saw a CSP `connect-src` block of a fonts.googleapis.com request on the local /admin page. Find what makes it (a code font loaded through fetch?) and either allow it or stop it; `check:pages` should then cover /admin's console.
+- **A hovered primary button falls below AA in Syntype Light.** added 2026-12-01 · medium · S. White on `bg-primary/80` (shadcn Button's hover) measures 3.97:1, under 4.5:1 for its text; found by axe during the re-check work. `pairs.ts` has no hover pairs, so T6 never saw it. Add hover states of the button variants to `pairs.ts`, then fix the hover in the Button component (a `Local edit:`) or the role.
 
 ## Waiting on something
 
