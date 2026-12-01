@@ -5,7 +5,7 @@
  * data files as static assets, and simulated GitHub, Google and Turnstile.
  */
 import { readdirSync, readFileSync } from 'node:fs'
-import { afterAll, beforeAll, expect } from 'vitest'
+import { afterAll, beforeAll, expect, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { handle, SESSION_COOKIE, SIGNIN_COOKIE, type ApiConfig, type Deps } from './api'
 import type { Db } from './db'
@@ -40,8 +40,17 @@ const assets = async (path: string) => {
   return f ? Response.json(f) : new Response('Not found', { status: 404 })
 }
 
-/** Sets up this test file's database: call once, at the top. */
+/**
+ * Every test in an API file talks to a local D1 through wrangler, and many sign
+ * players in through the whole OAuth flow, so under a loaded machine a test can
+ * take several seconds: past Vitest's default 5 s, which made these files fail
+ * now and then. They get 30 s instead.
+ */
+const API_TEST_TIMEOUT = 30_000
+
+/** Sets up this test file's database (and its timeout): call once, at the top. */
 export function setUpApi() {
+  vi.setConfig({ testTimeout: API_TEST_TIMEOUT })
   let dispose: (() => Promise<void>) | undefined
   beforeAll(async () => {
     const proxy = await getPlatformProxy<{ DB: Db }>({ persist: false })
@@ -132,6 +141,25 @@ export async function named(login: string) {
   const { session } = await signIn('github', providers({ github: { id: nextId(), login } }).fetchImpl)
   expect((await rename(session!, login)).status).toBe(200)
   return { session: session!, id: (await me(session)).player!.id }
+}
+
+/**
+ * Players with confirmed names, written straight to the database in one batch:
+ * for tests that need many players on a board or to report, but never act as
+ * them (named() signs each one in through the whole OAuth flow, which is slow).
+ * Returns their ids, in order.
+ */
+export async function seedPlayers(names: string[]): Promise<string[]> {
+  const at = new Date().toISOString()
+  const playerIds = names.map(() => crypto.randomUUID())
+  await env.db.batch(
+    names.map((name, i) =>
+      env.db
+        .prepare("INSERT INTO players (id, provider, provider_id, name, name_key, suggested_name, created_at, last_seen_at) VALUES (?, 'github', ?, ?, ?, ?, ?, ?)")
+        .bind(playerIds[i], String(nextId()), name, name.toLowerCase(), name, at, at),
+    ),
+  )
+  return playerIds
 }
 
 export const reportAs = (session: string | null, body: unknown, origin: string | null = SITE) => req('/api/reports', { session, body, origin })

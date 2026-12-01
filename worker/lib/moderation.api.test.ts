@@ -7,7 +7,7 @@ import { handle } from './api'
 import { ACCESS_HEADER, clearAccessKeys } from './access'
 import type { Db } from './db'
 import { fakeAccess } from './test-access'
-import { deps, env, me, named, nextId, providers, rename, reportAs, signIn, SITE, setUpApi } from './test-api'
+import { deps, env, me, named, nextId, providers, rename, reportAs, seedPlayers, signIn, SITE, setUpApi } from './test-api'
 
 setUpApi()
 let db: Db
@@ -37,9 +37,9 @@ describe('reports', () => {
     const target = await named('target-c')
     expect((await reportAs(session!, { player: target.id, reason: 'name' })).status).toBe(403)
     const busy = await named('busy-reporter')
-    for (let i = 0; i < 10; i++) {
-      const t = await named(`target-d${i}`)
-      expect((await reportAs(busy.session, { player: t.id, reason: 'other' })).status).toBe(201)
+    // Targets only: seeded in one batch rather than signed in one by one.
+    for (const id of await seedPlayers(Array.from({ length: 10 }, (_, i) => `target-d${i}`))) {
+      expect((await reportAs(busy.session, { player: id, reason: 'other' })).status).toBe(201)
     }
     const res = await reportAs(busy.session, { player: target.id, reason: 'other' })
     expect(res.status).toBe(429)

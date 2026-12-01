@@ -8,7 +8,7 @@ import type { Db } from './db'
 import { LOGS_KEPT } from './runs'
 import { unpackLog } from './logs'
 import { ENGINE_VERSION } from '../../src/lib/runcore'
-import { deps, env, fpOf, named, nextId, providers, PYTHON, RUN_AIDS, runHelpers, signIn, SITE, turnstile, setUpApi, type Answer } from './test-api'
+import { deps, env, fpOf, named, nextId, providers, PYTHON, RUN_AIDS, runHelpers, seedPlayers, signIn, SITE, turnstile, setUpApi, type Answer } from './test-api'
 
 setUpApi()
 let db: Db
@@ -122,13 +122,14 @@ describe('submitting runs', () => {
       // A top 20 faster than any honest run here, each with a log.
       const at = new Date().toISOString()
       await db.prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', ?, ?)").bind(fp, snippet.name, snippet.code, at).run()
-      for (let i = 0; i < LOGS_KEPT; i++) {
-        const p = await named(`top-${i}`)
-        await db.batch([
-          db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)").bind(p.id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
-          db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`top-run-${i}`, p.id, fp, new Uint8Array([1]), at),
-        ])
-      }
+      // Seeded in one batch: they never act, so they needn't sign in (named() 20 times was slow).
+      const top = await seedPlayers(Array.from({ length: LOGS_KEPT }, (_, i) => `top-${i}`))
+      await db.batch(
+        top.flatMap((id, i) => [
+          db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)").bind(id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
+          db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`top-run-${i}`, id, fp, new Uint8Array([1]), at),
+        ]),
+      )
       const outside = await submit((await named('outside-top')).session, honestRun(1, 31))
       expect(outside.body).toMatchObject({ best: true, rank: LOGS_KEPT + 1 })
       expect(await db.prepare('SELECT 1 AS x FROM logs WHERE run_id = ?').bind(outside.body.runId).first()).toBeNull()
