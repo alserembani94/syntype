@@ -48,6 +48,12 @@ const assets = async (path: string) => {
  */
 const API_TEST_TIMEOUT = 30_000
 
+const MIGRATIONS = new URL('../../migrations/', import.meta.url)
+/** The migration files, in the order wrangler applies them. */
+export const MIGRATION_FILES = readdirSync(MIGRATIONS)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+
 /** Sets up this test file's database (and its timeout): call once, at the top. */
 export function setUpApi() {
   vi.setConfig({ testTimeout: API_TEST_TIMEOUT, hookTimeout: 60_000 })
@@ -57,17 +63,19 @@ export function setUpApi() {
     env.db = proxy.env.DB
     dispose = proxy.dispose
     env.snippetData = new Map((await snippetFiles(LANGUAGES)).map((f) => [f.fingerprint, f]))
-    // The real migrations, in order, one statement at a time.
-    const dir = new URL('../../migrations/', import.meta.url)
-    for (const file of readdirSync(dir)
-      .filter((f) => f.endsWith('.sql'))
-      .sort()) {
-      const sql = readFileSync(new URL(file, dir), 'utf8').replace(/--[^\n]*/g, '')
+    // The real migrations, in order, one statement at a time, each recorded in the table
+    // `wrangler d1 migrations apply` keeps (its own CREATE TABLE), as /api/health reads it.
+    await env.db
+      .prepare('CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)')
+      .run()
+    for (const file of MIGRATION_FILES) {
+      const sql = readFileSync(new URL(file, MIGRATIONS), 'utf8').replace(/--[^\n]*/g, '')
       for (const stmt of sql
         .split(';')
         .map((s) => s.trim())
         .filter(Boolean))
         await env.db.prepare(stmt).run()
+      await env.db.prepare('INSERT INTO d1_migrations (name) VALUES (?)').bind(file).run()
     }
   }, 60_000)
   afterAll(() => dispose?.())

@@ -166,6 +166,45 @@ export interface AdminAction {
   createdAt: string
 }
 
+/** A kept run the re-check lists (worker/lib/recheck.ts): one that fails today's check, or couldn't be re-checked. */
+export interface RecheckFinding {
+  runId: string
+  player: { id: string; name: string | null }
+  language: string
+  snippet: string
+  wpm: number
+  finishedAt: string
+  /** checkRun's reason ('too-fast', 'skipped-text' …), or why it couldn't be re-checked ('no-rules' …). */
+  reason: string
+  /** The reason in words. */
+  why: string
+  /** False for a best over the speed cap without a kept log (listed on the first page). */
+  hasLog: boolean
+  /** Where the rules it was replayed with came from; null when it wasn't replayed. */
+  rules: RecheckRules | null
+}
+
+/**
+ * The rules a re-checked log was replayed with: its own ('log', kept since migration 0007), or,
+ * for an older log, its snippet version's first ('snippet') or today's snippet file ('today'),
+ * which may not be the ones it was typed with.
+ */
+export type RecheckRules = 'log' | 'snippet' | 'today'
+
+/** One page of a re-check of the kept runs (POST /api/admin/recheck). */
+export interface RecheckPage {
+  /** The re-check's id (its admin_actions row): send it with every later page. */
+  recheck: string
+  /** Logs replayed on this page. */
+  checked: number
+  failed: RecheckFinding[]
+  unchecked: RecheckFinding[]
+  /** The cursor for the next page; null when this was the last. */
+  next: string | null
+  /** On the first page, how many logs are kept in all; null on later pages. */
+  total: number | null
+}
+
 // ——— Requests ———
 
 /** A finished run, as the game submits it (POST /api/runs; worker/lib/runs.ts). */
@@ -225,7 +264,8 @@ type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstil
  * Sign-in's two routes redirect rather than answer, so they have no `res`.
  */
 interface Routes {
-  'GET /api/health': { res: { ok: true; database: boolean; tables: boolean } }
+  /** `migration`: the newest migration file applied to the database (wrangler's d1_migrations), null if none is recorded. */
+  'GET /api/health': { res: { ok: true; database: boolean; tables: boolean; migration: string | null } }
   'GET /api/auth/:provider/start': { params: { provider: Provider }; query: { return?: string }; res: never }
   'GET /api/auth/:provider/callback': { params: { provider: Provider }; query: { code?: string; state?: string; error?: string }; res: never }
   'POST /api/auth/signout': { res: { signedIn: false } }
@@ -255,6 +295,8 @@ interface Routes {
   'GET /api/admin/actions': { query: { before?: string }; res: { actions: AdminAction[] } }
   'GET /api/admin/replays/:runId': { params: { runId: string }; res: BoardReplay }
   'POST /api/admin/runs/:runId/remove': { params: { runId: string }; body: { player: string }; res: { ok: true; removed: number } }
+  /** A page of the re-check: no cursor or id for the first page, then the last page's `next` and `recheck`; `skip` passes over the next log unreplayed. */
+  'POST /api/admin/recheck': { body: { cursor?: string | null; limit?: number; recheck?: string | null; skip?: boolean }; res: { ok: true } & RecheckPage }
 }
 
 export type RouteKey = keyof Routes

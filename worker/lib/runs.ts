@@ -69,7 +69,7 @@ const snippetCache = new Map<string, SnippetFile | null>()
 const FINGERPRINT = /^[0-9a-f]{64}$/
 
 /** The snippet with this fingerprint, if the game offers it today. */
-async function snippetFor(assets: Assets, fingerprint: string): Promise<SnippetFile | null> {
+export async function snippetFor(assets: Assets, fingerprint: string): Promise<SnippetFile | null> {
   if (!FINGERPRINT.test(fingerprint)) return null
   if (snippetCache.has(fingerprint)) return snippetCache.get(fingerprint)!
   const res = await assets(`${SNIPPET_DATA_PATH}/${fingerprint}.json`)

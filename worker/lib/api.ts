@@ -30,6 +30,7 @@ import { deleteAccount, deleteMyRun, myData, myEntries, setHidden, type RateLimi
 import { readJson } from './body'
 import { MAX_BODY, rejectionMessage, startRun, submitRun, type Assets } from './runs'
 import { unpackLog } from './logs'
+import { recheckPage } from './recheck'
 import type { Result } from './result'
 import { getPlayer, playerFor, publicPlayer, setName, touch, type PlayerRow } from './players'
 import type { BoardReplay, ErrorAnswer, Params, Res, RouteKey } from '../../src/lib/apiTypes'
@@ -132,6 +133,24 @@ async function replayOf(db: Db, runId: string, admin: boolean): Promise<BoardRep
   return run && { ...run, log: await unpackLog(run.log) }
 }
 
+/** A migration file's name (migrations/), and nothing else: all /api/health may show. */
+const MIGRATION_FILE = /^\d{4}_[a-z0-9_-]{1,60}\.sql$/
+
+/**
+ * The newest migration applied to the database, from the table that
+ * `wrangler d1 migrations apply` keeps (d1_migrations); null if none is
+ * recorded or the table is missing. A handful of rows, so as cheap as the
+ * table check beside it. Public, so only a name shaped like a migration file.
+ */
+async function latestMigration(db: Db): Promise<string | null> {
+  try {
+    const row = await db.prepare('SELECT max(name) AS name FROM d1_migrations').first<{ name: string | null }>()
+    return typeof row?.name === 'string' && MIGRATION_FILE.test(row.name) ? row.name : null
+  } catch {
+    return null
+  }
+}
+
 // ——— The router ———
 
 type Auth = 'public' | 'player' | 'admin'
@@ -208,11 +227,13 @@ export const ROUTES: Route[] = [
   route('GET /api/health', {
     auth: 'public',
     async handle(ctx) {
-      // Up, and with its tables: the migrations in migrations/ have been applied.
-      const row = await ctx.db
-        .prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')")
-        .first<{ tables: number }>()
-      return ctx.reply({ ok: true, database: row !== null, tables: row?.tables === 4 })
+      // Up, with its tables, and the newest migration applied (npm run check:live compares it with migrations/).
+      // Not cached: a check right after a deploy must see the migration it just applied.
+      const [row, migration] = await Promise.all([
+        ctx.db.prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')").first<{ tables: number }>(),
+        latestMigration(ctx.db),
+      ])
+      return ctx.reply({ ok: true, database: row !== null, tables: row?.tables === 4, migration })
     },
   }),
 
@@ -465,6 +486,12 @@ export const ROUTES: Route[] = [
   route('POST /api/admin/runs/:runId/remove', {
     auth: 'admin',
     handle: async (ctx) => ctx.result(await removeRun(ctx.db, ctx.email, ctx.params.runId, ctx.body, ctx.now), (r) => ctx.reply(r)),
+  }),
+
+  // Re-checks kept runs with today's checkRun, a page at a time (recheck.ts). Reports only; changes no run.
+  route('POST /api/admin/recheck', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.result(await recheckPage(ctx.db, ctx.deps.assets, ctx.email, ctx.body, ctx.now), (r) => ctx.reply(r)),
   }),
 ]
 

@@ -5,8 +5,10 @@
  * language page, the leaderboard, Settings and My runs in Chromium, and calls
  * the API's public read-only routes a visitor's page uses. Each page must
  * answer 200 with its own title, mount the app, and log no console errors or
- * Content Security Policy violations. Prints a pass/fail table; exits 1 on
- * any failure.
+ * Content Security Policy violations; /api/health must name the newest
+ * migration in migrations/ as applied (live-migration.ts), so a deploy whose
+ * migrations didn't run fails here. Prints a pass/fail table; exits 1 on any
+ * failure.
  *
  * The site is SITE_URL (src/seo/site.ts) unless --url names another origin.
  * --local checks the local build instead, served the way the visual checks
@@ -20,6 +22,7 @@ import { join } from 'node:path'
 import { chromium, type Browser, type ConsoleMessage, type Page } from 'playwright'
 import { LANGUAGES } from '../src/languages'
 import { allPages, SITE_URL, VIEW_PAGES } from '../src/seo/site'
+import { migrationProblem, newestMigration } from './live-migration'
 
 const args = process.argv.slice(2)
 /** A flag's value; a flag given without one is an error, not a silent default. */
@@ -35,7 +38,8 @@ if (args.includes('--help')) {
   console.log(`npm run check:live [-- --url <origin>] [--local [--no-build]]
 
 Smoke-checks the deployed site (${SITE_URL}): five pages load with their titles,
-mount, and log no errors or CSP violations; the public read-only API answers.
+mount, and log no errors or CSP violations; the public read-only API answers,
+and its database has the newest migration in migrations/.
   --url <origin>  check another deployment
   --local         check the local build on the visual checks' server instead
   --no-build      with --local, reuse the last build in .visual/dist-app/`)
@@ -121,7 +125,13 @@ async function checkApi(browser: Browser, base: string) {
   type Board = { rows: { runId: string; hasLog: boolean }[] }
   const page = await browser.newPage()
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' }).catch(() => {})
-  await api<{ ok: boolean; database: boolean; tables: boolean }>(page, '/api/health', (b) => (b.ok && b.database && b.tables ? [] : [`unhealthy: ${JSON.stringify(b)}`]))
+  // Healthy, and migrated to the newest file in migrations/ (a deploy applies them first).
+  const newest = newestMigration(join(process.cwd(), 'migrations'))
+  await api<{ ok: boolean; database: boolean; tables: boolean; migration?: unknown }>(page, '/api/health', (b) => {
+    const problems = b.ok && b.database && b.tables ? [] : [`unhealthy: ${JSON.stringify(b)}`]
+    const migration = migrationProblem(b.migration, newest, local)
+    return migration ? [...problems, migration] : problems
+  })
   await api<{ signedIn: boolean }>(page, '/api/me', (b) => (b.signedIn === false ? [] : ['signed in without a cookie?']))
   const boards = await api<Boards>(page, '/api/boards?lang=python', (b) => (b.language === 'python' && b.snippets?.length ? [] : ['no python snippets']))
   const fingerprint = boards?.snippets[0]?.fingerprint

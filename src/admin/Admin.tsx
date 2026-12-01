@@ -1,12 +1,12 @@
 /**
  * The admin page (/admin, behind Cloudflare Access): the report queue, player
- * search and the action log. docs/leaderboard.md, "Moderation", has the rules.
+ * search, the action log, and the re-check of every kept run. docs/leaderboard.md, "Moderation", has the rules.
  */
 import { date, dateTime } from '../lib/format'
 import { useToast, type ToastTone } from '@/components/composites/use-toast'
 import { PROVIDER_NAMES, REPORT_REASON_LABELS } from '../lib/labels'
 import { aidNames, aidsOf } from '../lib/aids'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Choice } from '@/components/composites/choices'
 import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/composites/data-table'
@@ -26,6 +26,7 @@ import {
   closeReports,
   findPlayers,
   playerRuns,
+  recheckPage,
   removeRun,
   reportQueue,
   whoAmI,
@@ -34,14 +35,18 @@ import {
   type RunInfo,
   type AdminPlayer,
   type PlayerAction,
+  type RecheckFinding,
+  type RecheckPage,
   type ReportGroup,
+  AdminError,
 } from './api'
 
-type Tab = 'reports' | 'players' | 'activity'
+type Tab = 'reports' | 'players' | 'activity' | 'recheck'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'reports', label: 'Reports' },
   { id: 'players', label: 'Players' },
   { id: 'activity', label: 'Activity' },
+  { id: 'recheck', label: 'Re-check' },
 ]
 
 const REASONS = REPORT_REASON_LABELS
@@ -54,6 +59,7 @@ const ACTIONS: Record<string, string> = {
   'resolve-reports': 'Resolved reports about',
   'dismiss-reports': 'Dismissed reports about',
   'remove-run': 'Removed a run by',
+  recheck: 'Re-checked the kept runs',
 }
 
 const when = dateTime
@@ -115,6 +121,8 @@ export function Admin() {
   const toast = useToast()
   // Stable, as the lists reload when it changes.
   const notify = useCallback<Notify>((text, tone) => toast.show(text, { tone }), [toast])
+  // Here, not in its tab, so it keeps going while another tab shows.
+  const recheck = useRecheck()
 
   useEffect(() => {
     whoAmI().then(
@@ -184,6 +192,9 @@ export function Admin() {
             </TabsContent>
             <TabsContent id="activity">
               <Activity />
+            </TabsContent>
+            <TabsContent id="recheck">
+              <Recheck {...recheck} onNotice={notify} />
             </TabsContent>
           </Tabs>
         )}
@@ -469,6 +480,7 @@ function Activity() {
                   {ACTIONS[a.action] ?? a.action} <strong>{a.playerName ?? (a.player ? 'a deleted player' : '')}</strong>
                   {a.run && ` (run ${a.run.slice(0, 8)})`}
                   {a.action === 'rename' && a.detail && <RenameDetail detail={a.detail} />}
+                  {a.action === 'recheck' && a.detail && <RecheckDetail detail={a.detail} />}
                 </DataTableCell>
                 <DataTableCell>
                   <Meta>{a.admin}</Meta>
@@ -497,14 +509,44 @@ function RenameDetail({ detail }: { detail: string }) {
   return <Meta> (was {from ?? 'unnamed'})</Meta>
 }
 
-/** For a reported run: watch its replay (if its keystrokes are kept), or take it off the boards. */
-function RunTools({ runId, playerId, hasLog, onRemoved, onNotice }: { runId: string; playerId: string; hasLog: boolean; onRemoved: () => void; onNotice: Notify }) {
+function RecheckDetail({ detail }: { detail: string }) {
+  let d: { checked: number; failed: number; unchecked: number; skipped?: number; done: boolean }
+  try {
+    d = JSON.parse(detail) as typeof d
+  } catch {
+    return null
+  }
+  return (
+    <Meta>
+      {' '}
+      ({d.checked} replayed, {d.failed} failed, {d.unchecked} couldn’t be re-checked{d.skipped ? `, ${d.skipped} passed over as too costly` : ''}
+      {d.done ? '' : '; stopped before the end'})
+    </Meta>
+  )
+}
+
+/** For a reported or re-checked run: watch its replay (if its keystrokes are kept), or take it off the boards. */
+function RunTools({
+  runId,
+  playerId,
+  hasLog,
+  onRemoved,
+  onNotice,
+  removedMessage = 'The run is off the leaderboards. Resolve the reports when you’re done.',
+}: {
+  runId: string
+  playerId: string
+  hasLog: boolean
+  onRemoved: () => void
+  onNotice: Notify
+  removedMessage?: string
+}) {
   const [busy, setBusy] = useState(false)
   const remove = async () => {
     setBusy(true)
     try {
       await removeRun(runId, playerId)
-      onNotice('The run is off the leaderboards. Resolve the reports when you’re done.')
+      onNotice(removedMessage)
       onRemoved()
     } catch (err) {
       onNotice(message(err), 'error')
@@ -590,5 +632,200 @@ function PlayerRuns({ player, onNotice }: { player: AdminPlayer; onNotice: Notif
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * Logs a page reads at most: the route's default and cap (worker/lib/recheck.ts, RECHECK_MAX),
+ * which also sizes each page by its estimated cost. Known here to halve it after a failed page.
+ */
+const RECHECK_MAX = 12
+
+interface RecheckState {
+  running: boolean
+  /** Logs replayed. */
+  checked: number
+  total: number | null
+  failed: RecheckFinding[]
+  unchecked: RecheckFinding[]
+  done: boolean
+  error: string | null
+}
+
+/** Lost answers in a row (the server unreachable) before the re-check stops. */
+const LOST_MAX = 3
+
+/**
+ * The re-check of every kept run, kept by the page itself so it goes on, and
+ * keeps its results, while another tab is shown. It walks the route's pages
+ * under an id it chooses, so a first page asked for again is the same
+ * re-check. A lost answer (no reply at all) is asked for again exactly as it
+ * was, up to LOST_MAX times in a row: the server may already have counted it.
+ * A page the server fails (5xx: its CPU limit, say) is asked for again with
+ * half as many logs, down to one; a single log that still fails is passed over
+ * (`skip`) and listed as too costly. Anything else (an expired Access session,
+ * a bad request) stops it with its message. The page asks for fewer logs only
+ * after a failure, and for more again after each success.
+ */
+function useRecheck() {
+  const [state, setState] = useState<RecheckState | null>(null)
+  const live = useRef(true)
+  useEffect(() => {
+    live.current = true
+    return () => {
+      live.current = false
+    }
+  }, [])
+
+  const start = useCallback(async () => {
+    setState({ running: true, checked: 0, total: null, failed: [], unchecked: [], done: false, error: null })
+    const recheck = crypto.randomUUID()
+    let cursor: string | null = null
+    let limit = RECHECK_MAX
+    let skip = false
+    let lost = 0
+    try {
+      while (live.current) {
+        let page: RecheckPage
+        try {
+          page = await recheckPage({ cursor, recheck, ...(skip ? { skip } : limit < RECHECK_MAX ? { limit } : {}) })
+        } catch (err) {
+          const status = err instanceof AdminError ? err.status : -1
+          if (status === 0 && ++lost < LOST_MAX) continue
+          if (status >= 500 && !skip) {
+            if (limit > 1) limit = Math.ceil(limit / 2)
+            else skip = true
+            continue
+          }
+          throw err
+        }
+        lost = 0
+        skip = false
+        cursor = page.next
+        limit = Math.min(RECHECK_MAX, limit * 2)
+        setState(
+          (s) =>
+            s && {
+              ...s,
+              checked: s.checked + page.checked,
+              total: page.total ?? s.total,
+              failed: [...s.failed, ...page.failed],
+              unchecked: [...s.unchecked, ...page.unchecked],
+              running: page.next !== null,
+              done: page.next === null,
+            },
+        )
+        if (!cursor) return
+      }
+    } catch (err) {
+      setState((s) => s && { ...s, running: false, error: message(err) })
+    }
+  }, [])
+  const removed = useCallback(
+    (runId: string) => setState((s) => s && { ...s, failed: s.failed.filter((f) => f.runId !== runId), unchecked: s.unchecked.filter((f) => f.runId !== runId) }),
+    [],
+  )
+  return { state, start, removed }
+}
+
+/**
+ * The Re-check tab: the button, progress, and the runs that fail today's
+ * check, each with its replay and a remove. It changes nothing by itself.
+ */
+function Recheck({ state, start, removed, onNotice }: ReturnType<typeof useRecheck> & { onNotice: Notify }) {
+  // Logs gone through so far: replayed, or passed over.
+  const seen = state ? state.checked + state.unchecked.length : 0
+  return (
+    <section className="grid gap-3" aria-label="Re-check">
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Neither disabled nor pending while it runs: focus stays on it, and the status line alone announces the start. */}
+        <Button onPress={() => void (state?.running || start())}>{state?.running ? 'Re-checking…' : 'Re-check kept runs'}</Button>
+        <Meta className="text-sm">Replays every kept run through today’s check. It changes nothing: act on what it lists.</Meta>
+      </div>
+      {/* Announced at the start and the end only; the count in between isn't. */}
+      <p role="status" className="m-0 text-sm">
+        {state &&
+          (state.running
+            ? 'Re-check started.'
+            : state.done
+              ? `Done: ${seen} runs. ${state.failed.length} failed, ${state.unchecked.length} couldn’t be re-checked.`
+              : `Stopped after ${seen} runs.`)}
+      </p>
+      {state?.running && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {seen}
+          {state.total === null ? '' : ` of ${state.total}`} runs so far…
+        </p>
+      )}
+      {state?.error && (
+        <Note title="The re-check stopped" problem>
+          {state.error}
+        </Note>
+      )}
+      {state && state.failed.length > 0 && <RecheckTable title="Failed today’s check" findings={state.failed} onRemoved={removed} onNotice={onNotice} />}
+      {state && state.unchecked.length > 0 && <RecheckTable title="Couldn’t be re-checked: watch the replay" findings={state.unchecked} onRemoved={removed} onNotice={onNotice} />}
+      {state?.done && state.failed.length === 0 && state.unchecked.length === 0 && <Note>Every kept run passes today’s check.</Note>}
+    </section>
+  )
+}
+
+/** A log kept without its own rules (before migration 0007) may have been replayed with other rules than it was typed with. */
+const RULES_NOT_KEPT: Record<string, string> = {
+  snippet: 'Rules not kept with the log: replayed with the first ones kept for its snippet. Watch the replay before removing.',
+  today: 'Rules not kept with the log: replayed with today’s. Watch the replay before removing.',
+}
+
+/** Runs the re-check lists, each with its replay and a remove. */
+function RecheckTable({ title, findings, onRemoved, onNotice }: { title: string; findings: RecheckFinding[]; onRemoved: (runId: string) => void; onNotice: Notify }) {
+  return (
+    <Card className="gap-0 py-0">
+      <h2 className="m-0 px-3 pt-3 pb-1 text-base font-semibold">
+        {title} ({findings.length})
+      </h2>
+      <DataTable>
+        <DataTableHeader>
+          <tr>
+            <DataTableHead>Player</DataTableHead>
+            <DataTableHead>Snippet</DataTableHead>
+            <DataTableHead numeric>WPM</DataTableHead>
+            <DataTableHead>Date</DataTableHead>
+            <DataTableHead>Why</DataTableHead>
+            <DataTableHead>Run</DataTableHead>
+          </tr>
+        </DataTableHeader>
+        <DataTableBody>
+          {findings.map((f) => (
+            <DataTableRow key={f.runId}>
+              <DataTableCell>
+                <strong>{f.player.name ?? 'No name'}</strong>
+              </DataTableCell>
+              <DataTableCell>
+                <span className={SNIPPET}>
+                  {f.language} · {f.snippet}
+                </span>
+              </DataTableCell>
+              <DataTableCell numeric>{Math.round(f.wpm)}</DataTableCell>
+              <DataTableCell className="font-mono text-xs text-muted-foreground">
+                <time dateTime={f.finishedAt}>{day(f.finishedAt)}</time>
+              </DataTableCell>
+              <DataTableCell className="min-w-48 whitespace-normal">
+                {f.why}
+                {f.rules && RULES_NOT_KEPT[f.rules] && <Meta className="mt-1 block font-medium">{RULES_NOT_KEPT[f.rules]}</Meta>}
+              </DataTableCell>
+              <DataTableCell>
+                <RunTools
+                  runId={f.runId}
+                  playerId={f.player.id}
+                  hasLog={f.hasLog}
+                  onRemoved={() => onRemoved(f.runId)}
+                  onNotice={onNotice}
+                  removedMessage="The run is off the leaderboards."
+                />
+              </DataTableCell>
+            </DataTableRow>
+          ))}
+        </DataTableBody>
+      </DataTable>
+    </Card>
   )
 }
