@@ -90,6 +90,10 @@ function lock(root: string) {
         try {
           linkSync(aside, file)
         } catch (e) {
+          // A third process took the empty slot before the fresh lock went back: both it and the lock's
+          // owner then run. Keeping the moved file wouldn't stop that (the owner's lock is no longer at
+          // `file`), so it's accepted: it needs three starts at once over a stale lock, and startServer's
+          // port check still stops the second server.
           if (code(e) !== 'EEXIST') throw e
         }
       }
