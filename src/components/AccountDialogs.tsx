@@ -94,7 +94,7 @@ export function NameDialog({ player, onClose, onSaved }: { player: Player; onClo
       description={player.name ? 'This is the name shown next to your runs on the leaderboards.' : 'Shown next to your runs on the leaderboards. Until you confirm one, your runs aren’t submitted.'}
       onClose={onClose}
     >
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={(e) => void submit(e)} className="grid gap-4">
         <Field data-invalid={problem || undefined}>
           <FieldLabel htmlFor="name-input">Name</FieldLabel>
           <Input

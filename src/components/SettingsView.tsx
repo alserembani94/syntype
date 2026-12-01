@@ -151,7 +151,8 @@ export function SettingsView(p: Props) {
   const [store, setStore] = useState<History | null | undefined>(undefined)
   useEffect(() => {
     let live = true
-    p.history.then((h) => live && setStore(h))
+    // history resolves to null where the browser keeps nothing; it doesn't reject.
+    void p.history.then((h) => live && setStore(h))
     return () => {
       live = false
     }

@@ -62,7 +62,8 @@ export function RunsView({ history, language, length, onLanguage, onLength, inAd
 
   useEffect(() => {
     let live = true
-    history.then(async (h) => {
+    // history resolves to null where the browser keeps nothing; reading runs from a store that opened doesn't fail.
+    void history.then(async (h) => {
       if (!live) return
       setStore(h)
       setRuns(h ? await h.runs() : [])
@@ -80,7 +81,8 @@ export function RunsView({ history, language, length, onLanguage, onLength, inAd
   useEffect(() => {
     if (!lang) return
     let live = true
-    Promise.all(lang.snippets.map(async (s) => [s.name, await fingerprint(s.code)] as const)).then(
+    // fingerprint() rejects only without crypto.subtle (an insecure page): no runs are recorded there either.
+    void Promise.all(lang.snippets.map(async (s) => [s.name, await fingerprint(s.code)] as const)).then(
       (pairs) => live && setPrints(Object.fromEntries(pairs)),
     )
     return () => {

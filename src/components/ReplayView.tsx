@@ -36,7 +36,8 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
   const { aids, engine } = run
   useEffect(() => {
     let live = true
-    loadRef
+    // Nothing below throws: a log that doesn't replay is caught and shown as missing.
+    void loadRef
       .current()
       .catch(() => undefined)
       .then((log) => {

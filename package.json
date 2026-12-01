@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --config vite.admin.config.ts && node scripts/build-pages.mjs",
-    "lint": "oxlint",
+    "lint": "oxlint --type-aware",
     "check:unused": "knip",
     "preview": "vite preview",
     "test": "vitest run && knip",
@@ -55,6 +55,7 @@
     "fake-indexeddb": "^6.2.8",
     "knip": "6.48.0",
     "oxlint": "^1.90.0",
+    "oxlint-tsgolint": "7.0.2009",
     "pixelmatch": "8.0.0",
     "playwright": "1.63.0",
     "pngjs": "7.0.0",

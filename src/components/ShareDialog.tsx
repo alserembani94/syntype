@@ -111,13 +111,13 @@ export function ShareDialog({ score, onClose, image: given, failure: givenFailur
       ) : (
       <DialogFooter className="sm:justify-center">
         {shareable && (
-          <Button ref={first} onPress={share}>
+          <Button ref={first} onPress={() => void share()}>
             <Share2Icon />
             Share
           </Button>
         )}
         {canCopyImages() && (
-          <Button ref={shareable ? undefined : first} variant={shareable ? 'outline' : 'default'} onPress={copy} isDisabled={!image}>
+          <Button ref={shareable ? undefined : first} variant={shareable ? 'outline' : 'default'} onPress={() => void copy()} isDisabled={!image}>
             <CopyIcon />
             Copy image
           </Button>

@@ -23,7 +23,21 @@
     // Asks for a type parameter on every vi.fn(); the inferred types are enough.
     "vitest/require-mock-type-parameters": "off",
 
-    "import/no-cycle": "error"
+    "import/no-cycle": "error",
+
+    // Type-aware (oxlint --type-aware, through oxlint-tsgolint). A promise nobody awaits or
+    // catches loses its error; where firing and forgetting is meant, \`void\` it and say why.
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": "warn",
+    // Type-aware mode turns on its other correctness rules too; these aren't adopted yet (each
+    // has findings to look at first: 49, 17, 4, 3, 2, 2 and 1 on 1 Dec 2026).
+    "typescript/unbound-method": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-implied-eval": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/await-thenable": "off"
   },
   "overrides": [
     {

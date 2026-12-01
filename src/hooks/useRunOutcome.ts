@@ -54,7 +54,8 @@ export function useRunOutcome({ state, result, language, length, aids, history, 
   useEffect(() => {
     if (!active || recorded.current === runId) return
     let live = true
-    source.before(of).then((b) => {
+    // before() reads bests from history, and answers "no best" when it can't.
+    void source.before(of).then((b) => {
       if (live) setBefore((now) => (now?.runId === runId && now.best === b.best && now.usual === b.usual ? now : { runId, ...b }))
     })
     return () => {

@@ -47,9 +47,56 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
   const [hiddenNow, setHiddenNow] = useState<boolean | null>(null)
   const hidden = hiddenNow ?? player.hidden
 
+  // The handlers below call the API through call(), which never rejects, so firing them and
+  // forgetting (void) loses nothing: each shows its own failure (downloadData answers in words too).
+  const showOnBoards = async (shown: boolean) => {
+    // Moves at once; moves back if the server says no.
+    const hide = !shown
+    setHiddenNow(hide)
+    const r = await setHidden(hide)
+    if (r.ok) onPlayer(r.body.player)
+    else {
+      setHiddenNow(null)
+      setProblem(r.error)
+    }
+  }
+  const removeEntry = async (runId: string) => {
+    setBusy(true)
+    const r = await deleteEntry(runId)
+    setBusy(false)
+    setConfirming(null)
+    if (!r.ok) return setProblem(r.error)
+    setEntries(await fetchEntries().then((x) => x ?? 'error'))
+  }
+  const endSessions = async () => {
+    setBusy(true)
+    const r = await signOutEverywhere()
+    setBusy(false)
+    if (r.ok) onSignedOut()
+    else setProblem(r.error)
+  }
+  const download = async () => {
+    const r = await downloadData()
+    if (r) setProblem(r)
+  }
+  const removeAccount = async () => {
+    setBusy(true)
+    const r = await deleteAccount(typed)
+    if (!r.ok) {
+      setBusy(false)
+      return setProblem(r.error)
+    }
+    // The account is gone either way. If this device's history won't clear (IndexedDB failing),
+    // it stays, and the player can clear it from My runs.
+    await onDeleted(clearLocal).catch(() => undefined)
+    setBusy(false)
+    setDeleted(true)
+  }
+
   useEffect(() => {
     let live = true
-    fetchEntries().then((e) => live && setEntries(e ?? 'error'))
+    // fetchEntries() never rejects: call() turns failures into a reply.
+    void fetchEntries().then((e) => live && setEntries(e ?? 'error'))
     return () => {
       live = false
     }
@@ -100,17 +147,7 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
           label="Show me on the leaderboards"
           aria-describedby="acct-boards-hint"
           isSelected={!hidden}
-          onChange={async (shown) => {
-              // Moves at once; moves back if the server says no.
-              const hide = !shown
-              setHiddenNow(hide)
-              const r = await setHidden(hide)
-              if (r.ok) onPlayer(r.body.player)
-              else {
-                setHiddenNow(null)
-                setProblem(r.error)
-              }
-            }}
+          onChange={(shown) => void showOnBoards(shown)}
         />
         <p id="acct-boards-hint" className={NOTE}>
           {hidden ? 'Hidden: nobody else sees your runs or name. Your runs are still kept, and you still see your own place.' : 'Your name and best runs are public on each snippet’s board.'}
@@ -142,14 +179,7 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
                       variant="destructive"
                       size="xs"
                       isDisabled={busy}
-                      onPress={async () => {
-                        setBusy(true)
-                        const r = await deleteEntry(e.runId)
-                        setBusy(false)
-                        setConfirming(null)
-                        if (!r.ok) return setProblem(r.error)
-                        setEntries(await fetchEntries().then((x) => x ?? 'error'))
-                      }}
+                      onPress={() => void removeEntry(e.runId)}
                     >
                       Delete
                     </Button>
@@ -176,13 +206,7 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
           <Button
             variant="outline"
             isDisabled={busy}
-            onPress={async () => {
-              setBusy(true)
-              const r = await signOutEverywhere()
-              setBusy(false)
-              if (r.ok) onSignedOut()
-              else setProblem(r.error)
-            }}
+            onPress={() => void endSessions()}
           >
             Sign out everywhere
           </Button>
@@ -195,10 +219,7 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
         <div>
           <Button
             variant="outline"
-            onPress={async () => {
-              const r = await downloadData()
-              if (r) setProblem(r)
-            }}
+            onPress={() => void download()}
           >
             Download my data
           </Button>
@@ -219,17 +240,9 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
         ) : (
           <form
             className="grid gap-2.5"
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault()
-              setBusy(true)
-              const r = await deleteAccount(typed)
-              if (!r.ok) {
-                setBusy(false)
-                return setProblem(r.error)
-              }
-              await onDeleted(clearLocal)
-              setBusy(false)
-              setDeleted(true)
+              void removeAccount()
             }}
           >
             <Field>
