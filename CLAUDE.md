@@ -12,8 +12,8 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 
 ## How we work
 
-- Every step is a **small change**, a **feature** or a **round**. Analyse, ask what's unclear, plan in chat, and wait for Atif's go before building; "proceed" includes deploying.
-- Skills hold the repeatable processes: `evaluate-codebase`, `fix-round` (parallel agents, the review loop, merging), `release` (deploy, live check, artifacts, changelog, cleanup), `promo`, `add-language`, `add-theme`, and `review-screen` after any UI change.
+- Every step is a **small change**, a **feature** or a **round**. Analyse, ask what's unclear, plan in chat, and wait for Atif's go before building; "proceed" includes deploying. A feature that touches more than one area also gets the senior review loop.
+- Skills hold the repeatable processes: `evaluate-codebase`, `fix-round` (parallel agents, the review loop, merging), `release` (deploy, live check, artifacts, changelog, cleanup), `fix-bug` (a failing test first), `promo`, `add-language`, `add-theme`, and `review-screen` after any UI change.
 - `docs/backlog.md` is the one list of open work; a round's to-do list lives in `docs/rounds/` while it runs. Product decisions go into the doc that owns the subject, dated. Changes players notice go into `docs/changelog.md`.
 
 ## Language rules
