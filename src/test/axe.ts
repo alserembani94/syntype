@@ -1,12 +1,9 @@
-/** Runs axe-core in the browser test page and returns WCAG 2.2 A/AA violations (the bar in scripts/visual/a11y.ts). */
+/**
+ * Runs axe-core in a browser test's page and returns WCAG 2.2 A/AA violations
+ * (the same bar as npm run check:a11y). Exemptions come from ./axeExemptions.
+ */
 import axe from 'axe-core'
-
-/** A rule switched off for some elements, with the reason it doesn't apply there. */
-export interface Exemption {
-  rule: string
-  selector: string
-  why: string
-}
+import type { Exemption } from './axeExemptions'
 
 /**
  * The colour pairs axe finds too low in contrast, as "foreground on background: ratio

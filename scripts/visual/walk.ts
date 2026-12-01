@@ -4,6 +4,11 @@
  * state is opened once per viewport and the theme switched in place, as the
  * app does; the theme picker, whose highlighted item depends on the saved
  * theme, is reopened per theme.
+ *
+ * After a theme switch the page is settled again (fonts, network, layout),
+ * unless `quickThemes`: then `visit` gets the page straight after the switch
+ * and finishes the theme's cross-fade itself (as check:a11y does; themes
+ * change only colours, so nothing else needs to settle).
  */
 import { chromium, type Browser, type Page } from 'playwright'
 import { BASE, FIXED_NOW, THEME_IDS, VIEWPORTS, type ViewportName } from './config'
@@ -16,7 +21,13 @@ export interface Filter {
   viewports?: ViewportName[]
 }
 
-export type Visit = (page: Page, s: { state: State; theme: string; viewport: ViewportName }) => Promise<void>
+/** `first`: the first theme shown for this state and viewport. */
+export type Visit = (page: Page, s: { state: State; theme: string; viewport: ViewportName; first: boolean }) => Promise<void>
+
+interface WalkOptions {
+  /** Skip the full settle() after a theme switch; `visit` finishes the cross-fade. */
+  quickThemes?: boolean
+}
 
 async function openState(browser: Browser, state: State, viewport: ViewportName, theme: string) {
   const ctx = await browser.newContext({
@@ -88,7 +99,7 @@ async function settle(page: Page) {
   await page.waitForTimeout(100)
 }
 
-export async function walk(visit: Visit, filter: Filter = {}) {
+export async function walk(visit: Visit, filter: Filter = {}, { quickThemes = false }: WalkOptions = {}) {
   // Rendering that doesn't vary between runs: one colour profile, no font hinting or LCD text, software raster.
   const browser = await chromium.launch({
     args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text', '--disable-gpu', '--disable-skia-runtime-opts', '--disable-partial-raster'],
@@ -100,18 +111,19 @@ export async function walk(visit: Visit, filter: Filter = {}) {
     for (const state of states) {
       for (const viewport of viewports) {
         if (state.id === 'picker-theme') {
-          for (const theme of themes) {
+          for (const [i, theme] of themes.entries()) {
             const { ctx, page } = await openState(browser, state, viewport, theme)
-            await visit(page, { state, theme, viewport })
+            await visit(page, { state, theme, viewport, first: i === 0 })
             await ctx.close()
           }
           continue
         }
         const { ctx, page } = await openState(browser, state, viewport, themes[0])
-        for (const theme of themes) {
+        for (const [i, theme] of themes.entries()) {
           await page.evaluate((id) => document.documentElement.setAttribute('data-syntype-theme', id), theme)
-          await settle(page)
-          await visit(page, { state, theme, viewport })
+          // With quickThemes, the first theme (the one the state opened in) was settled by openState.
+          if (!quickThemes) await settle(page)
+          await visit(page, { state, theme, viewport, first: i === 0 })
         }
         await ctx.close()
       }

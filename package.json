@@ -10,6 +10,7 @@
     "check:unused": "knip",
     "preview": "vite preview",
     "test": "vitest run && knip",
+    "verify": "npm run lint && tsc -b && npm test",
     "build:page": "node scripts/build-page.mjs",
     "build:gallery": "node scripts/build-gallery.mjs",
     "build:languages": "node scripts/build-languages.mjs",

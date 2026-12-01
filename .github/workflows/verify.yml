@@ -1,0 +1,41 @@
+# npm run verify (lint, type check, every test including the browser tests, and
+# knip) on pushes to main and on every pull request. It reports only: Cloudflare (Workers
+# Builds) deploys from its own build of main, so a failure here shows on the
+# commit or pull request but never blocks a deploy. Don't make it a required
+# check without deciding that on purpose.
+#
+# Nothing here needs a secret: the API tests run a local D1 through wrangler's
+# platform proxy with the test values in worker/lib/test-api.ts, and no step
+# talks to Cloudflare.
+name: Verify
+
+# Pushes to main, and every pull request (a pushed branch with a pull request would otherwise run twice).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Vitest's browser tests run in Playwright's Chromium: this installs the build matching
+      # the Playwright version in package-lock.json, with its system libraries.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify

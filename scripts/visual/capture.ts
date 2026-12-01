@@ -7,7 +7,7 @@
  *   --compare <ref>   also capture <ref> (a tag or commit) in a git worktree,
  *                     with that commit's own scripts, and report every image
  *                     that differs, in .visual/compare-<ref>/
- *   --no-build        use the existing dist/ (this checkout only)
+ *   --no-build        use the existing build in .visual/dist-app/ (this checkout only)
  *   --states a,b  --themes a,b  --viewports phone,desktop   capture a subset
  */
 import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'

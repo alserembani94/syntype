@@ -80,8 +80,8 @@ export const SIGNIN_COOKIE = 'syntype_signin'
 const SESSION_DAYS = 30
 const SIGNIN_MINUTES = 10
 
-/** Development servers allowed alongside the site itself. */
-const DEV_ORIGINS = ['http://localhost:8787', 'http://127.0.0.1:8787']
+/** Development servers allowed alongside the site itself: local, on any port (the visual checks' VISUAL_PORT). */
+const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/
 
 /**
  * The origin to build links on: this request's, if it's the site or a local
@@ -89,7 +89,7 @@ const DEV_ORIGINS = ['http://localhost:8787', 'http://127.0.0.1:8787']
  */
 export function originOf(request: Request, config: ApiConfig): string {
   const origin = new URL(request.url).origin
-  return origin === config.SITE_URL || DEV_ORIGINS.includes(origin) ? origin : config.SITE_URL
+  return origin === config.SITE_URL || DEV_ORIGIN.test(origin) ? origin : config.SITE_URL
 }
 
 /** A path on this site to go back to after signing in; anything else becomes "/". */

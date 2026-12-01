@@ -40,7 +40,10 @@ Pro's own colours, and three of them fall short:
 | A mistake on its tint (and red buttons) | 3.97:1 | `#e06c75` on `#3f2e36` |
 
 `check:a11y` exempts colour contrast in One Dark Pro with that reason
-(`EXEMPTIONS` in `scripts/visual/a11y.ts`); every other theme must be clean.
+(`AXE_EXEMPTIONS` in `src/test/axeExemptions.ts`, the list it shares with the
+browser tests, which record those failures instead); every other theme must be
+clean. It checks Syntype Light and Dark by default; run it with
+`-- --themes all` to check a new or changed theme.
 T3's known list keeps One Dark Pro's mistake tint and Green Phosphor's chart
 colours (closer than 12 ΔE, a distinctness floor rather than WCAG).
 

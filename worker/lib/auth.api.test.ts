@@ -103,6 +103,10 @@ describe('signing in', () => {
     for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', 'runs', null, '/a b']) expect(safeReturn(bad)).toBe('/')
     expect(originOf(new Request('https://evil.example/api/auth/github/start'), config)).toBe(SITE)
     expect(originOf(new Request('http://localhost:8787/api/me'), config)).toBe('http://localhost:8787')
+    // Local development on any port (the visual checks' VISUAL_PORT), but nothing that only looks local.
+    expect(originOf(new Request('http://localhost:8790/api/me'), config)).toBe('http://localhost:8790')
+    expect(originOf(new Request('http://127.0.0.1:5173/api/me'), config)).toBe('http://127.0.0.1:5173')
+    for (const bad of ['https://localhost:8787/api/me', 'http://localhost.evil.example/api/me', 'http://localhost.evil.example:8787/api/me']) expect(originOf(new Request(bad), config)).toBe(SITE)
   })
 })
 
