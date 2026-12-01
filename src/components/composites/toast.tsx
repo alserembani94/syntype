@@ -26,8 +26,9 @@ export function Toaster({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Always present, so assistive tech is listening before the first message. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+      {/* Always present, so assistive tech is listening before the first message. Marked as React
+          Aria's top layer, so an open dialog doesn't hide it from assistive tech (ariaHideOutside). */}
+      <div data-react-aria-top-layer="true" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
         <div role="status" aria-live="polite" className="contents">
           {toast?.tone === 'info' && <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />}
         </div>

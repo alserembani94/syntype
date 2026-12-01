@@ -21,8 +21,8 @@ The API's database is D1 (`DB`); its tables are migrations in `migrations/`. The
 
 **The admin page** (`/admin`, built from `admin.html` and `src/admin/` by `vite.admin.config.ts` into its own `admin-assets/`, so the game's bundle never includes it) is the report queue, player search (rename, hide, sign out everywhere) and the action log. Cloudflare Access guards `/admin` and `/api/admin`, and the API also checks Access's signed token on every admin request (`worker/lib/access.ts`, against `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc`), so the API refuses anything that didn't come through Access. With `npm run dev:api`, http://localhost:8787/admin works without Access, as `admin@localhost`.
 
-- **From GitHub (recommended):** in the Cloudflare dashboard, Workers & Pages → Create → import this repository. Build command `npm run build`, deploy command `npx wrangler deploy`. Every push to `main` then deploys.
-- **From your computer:** `npx wrangler login` once, then `npm run build && npx wrangler deploy`.
+- **From GitHub (recommended):** in the Cloudflare dashboard, Workers & Pages → Create → import this repository. Build command `npm run build`, deploy command `npm run deploy` (it applies new D1 migrations, then deploys; plain `npx wrangler deploy` would skip the migrations). Every push to `main` then deploys.
+- **From your computer:** `npx wrangler login` once, then `npm run build && npm run deploy`.
 
 ## How it plays
 

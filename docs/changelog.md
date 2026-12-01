@@ -6,7 +6,7 @@ What changed for players, newest first, in their words rather than the code's. T
 
 - **Settings.** A page of its own at `/settings` (Ctrl/⌘ + ,): theme, code font and size, the smooth caret, Syncat, and your data on this device, with a live preview of the editor.
 - **Twelve code fonts.** Type in JetBrains Mono, Fira Code, Intel One Mono, Geist Mono, Space Mono, Inconsolata, Kode Mono, Share Tech Mono, Press Start 2P, Monocraft, Maple Mono or Monaspace Neon, in three sizes. Only the one you pick is downloaded.
-- **Fairer leaderboards.** Runs that skip part of a snippet, accept a suggestion the game couldn't have offered, or score above 250 WPM are now turned away, as the fair-play page says. Runs already on the boards are being re-checked.
+- **Fairer leaderboards.** Runs that skip part of a snippet, accept a suggestion the game couldn't have offered, or score above 250 WPM are now turned away, as the fair-play page says. Runs already on the boards will be re-checked against these rules.
 - **Word delete follows the language.** Ctrl+Backspace (⌥ on a Mac) deletes words by each language's own word characters, so a COBOL name like `WS-TOTAL` or Swift's `@State` goes in one press, and `$` no longer joins words in languages that don't use it. Runs recorded before replay exactly as they were.
 - **Personal bests come from your run history**, so clearing your runs clears their bests too.
 - **Smaller fixes.** Back restores the language and length you were on; the autocomplete status wraps on narrow phones and no longer takes the keyboard away from the editor; deleting your account always signs you out; clearing or exporting your runs says so if the browser's storage fails.

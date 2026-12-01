@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Dialog, Modal } from 'react-aria-components'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { mount } from '@/test/mount'
@@ -58,5 +59,21 @@ describe('Toast', () => {
     await open('Saved.')
     const box = page.getByRole('button', { name: 'Dismiss' }).element().getBoundingClientRect()
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+  })
+
+  // A dialog hides the page behind it from assistive tech; the toast must still be heard
+  // (an error while deleting an account, or clearing runs, comes from inside one).
+  test('an error shown while a dialog is open is still announced', async () => {
+    await mount(
+      <Toaster>
+        <Modal isOpen>
+          <Dialog aria-label="Delete account">
+            <Show message="Couldn’t clear your runs." tone="error" />
+          </Dialog>
+        </Modal>
+      </Toaster>,
+    )
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Couldn’t clear your runs.')
+    expect(document.querySelector('[role="alert"]')!.closest('[aria-hidden="true"], [inert]')).toBeNull()
   })
 })

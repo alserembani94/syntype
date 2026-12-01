@@ -1,7 +1,7 @@
 // Cloudflare deployment: the built site (npm run build -> dist/) served as
 // static assets, with a Worker (worker/index.ts) answering /api/*. Static
 // files never reach the Worker, so they stay free and unlimited.
-// Deploy with `npx wrangler deploy` after `npm run build`, or connect the
+// Deploy with `npm run deploy` (D1 migrations, then the Worker) after `npm run build`, or connect the
 // GitHub repository in the Cloudflare dashboard (Workers Builds) to deploy on
 // every push to main.
 {

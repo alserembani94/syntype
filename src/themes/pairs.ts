@@ -75,6 +75,22 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Text', name: 'Secondary text on cards', fg: 'muted-foreground', bg: 'card', kind: 'text', where: 'stat labels, table cells, the tab bar' },
   { group: 'Text', name: 'Secondary text in dialogs', fg: 'muted-foreground', bg: 'popover', kind: 'text', where: 'dialog descriptions, picker details' },
   { group: 'Text', name: 'Secondary text on muted', fg: 'muted-foreground', bg: 'muted', kind: 'text', where: 'the status bar, Kbd keys, the tab bar' },
+  {
+    group: 'Text',
+    name: 'Service status starting, on the status bar',
+    fg: 'primary',
+    bg: 'muted',
+    kind: 'text',
+    where: 'the autocomplete status while the language service starts (ServiceStatus)',
+  },
+  {
+    group: 'Text',
+    name: 'Service status failed, on the status bar',
+    fg: 'destructive',
+    bg: 'muted',
+    kind: 'text',
+    where: 'the autocomplete status when the language service failed (ServiceStatus)',
+  },
   { group: 'Text', name: 'Secondary text on a dialog footer', fg: 'muted-foreground', bg: m('muted', 0.5, 'popover'), kind: 'text', where: 'dialog footers (bg-muted/50)' },
   { group: 'Text', name: 'Text in a tooltip', fg: 'background', bg: 'foreground', kind: 'text', where: 'tooltips (inverted)' },
   {

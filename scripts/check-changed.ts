@@ -293,13 +293,13 @@ export function blockOwners(css: string): (string[] | 'all' | undefined)[] {
   return owners
 }
 
-/** A command line as a person would type it: arguments quoted where a shell would need it. */
 /** The environment for a check: ours without NODE_ENV, which Vite (running this script) sets to development, so a build would bundle React's development runtime. */
 export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const { NODE_ENV: _, ...rest } = env
   return rest
 }
 
+/** A command line as a person would type it: arguments quoted where a shell would need it. */
 export const shown = (argv: string[]) => argv.map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ')
 
 /** The checks for these changed files, in the order --run runs them. */
