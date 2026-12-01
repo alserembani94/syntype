@@ -17,7 +17,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { missingColours, rewrite } from './design/palette.ts'
+import { fieldEdgeUndecided, missingColours, rewrite } from './design/palette.ts'
 
 const args = process.argv.slice(2)
 if (!args.length) {
@@ -77,6 +77,8 @@ for (const file of touched) {
     console.log(`\n${file}: rewrote ${changes.join(', ')}`)
   }
   for (const cls of await missingColours(source)) problems.push(`${file}: ${cls}`)
+  if (fieldEdgeUndecided(source, file))
+    console.warn(`\n${file} uses border-input. If it's a field's edge (text, choice, switch), add it to FIELDS in scripts/design/palette.ts so it gets --input-border; otherwise to NOT_FIELDS.`)
 }
 if (problems.length) {
   console.error(`\nThese colours aren't theme roles, so Tailwind draws nothing for them. Replace each with a role,\nor add a reviewed entry to REWRITES in scripts/design/palette.ts:\n${problems.map((p) => `  ${p}`).join('\n')}`)

@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { missingColours, rewrite } from '../../../scripts/design/palette.ts'
+import { fieldEdgeUndecided, missingColours, NOT_FIELDS, rewrite } from '../../../scripts/design/palette.ts'
 
 const dir = new URL('./', import.meta.url)
 const composites = new URL('../composites/', import.meta.url)
@@ -59,6 +59,17 @@ describe('the palette guard', () => {
 
 /** A component's code without its comments, which name the classes they replaced ("not ring-ring/50"). */
 const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+
+describe('field edges', () => {
+  it('every component with a plain border-input edge is decided: a field (FIELDS) or not (NOT_FIELDS)', () => {
+    const undecided = components.filter((u) => fieldEdgeUndecided(code(readFileSync(u, 'utf8')), u.pathname)).map((u) => u.pathname.split('/').pop())
+    expect(undecided).toEqual([])
+  })
+  it('NOT_FIELDS names only components that still use border-input', () => {
+    const uses = (name: string) => /(?<![\w-])border-input(?![\w-])/.test(code(readFileSync(new URL(`${name}.tsx`, dir), 'utf8')))
+    for (const name of NOT_FIELDS) expect(uses(name), name).toBe(true)
+  })
+})
 
 describe.each(components.map((u) => [u.pathname.split('/components/')[1], u]))('%s', (path, file) => {
   it('uses only theme roles for colour', async () => {

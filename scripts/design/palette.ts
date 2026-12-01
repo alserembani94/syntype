@@ -17,6 +17,22 @@ import { compile } from '@tailwindcss/node'
  * has its own entry; outline buttons, toggles and tabs keep --input.
  */
 const FIELDS = ['input', 'textarea', 'input-group', 'checkbox', 'radio-group', 'command']
+/**
+ * Components that keep border-input because their edge isn't a field's: an
+ * outline button, a selected tab in dark themes, an outline toggle. A new
+ * component with border-input goes in FIELDS or here: ui:add warns until it
+ * does, and ui.test.ts fails.
+ */
+export const NOT_FIELDS = ['button', 'tabs', 'toggle']
+
+/** A plain border-input (not border-input-border) edge, as REWRITES' field entry matches it. */
+const PLAIN_INPUT_EDGE = /(?<![\w-])border-input(?:\/\d+)?(?![\w/-])/
+
+/** Whether a component uses border-input without a decision on whether it's a field edge (FIELDS or NOT_FIELDS). */
+export function fieldEdgeUndecided(source: string, file: string) {
+  const name = file.split('/').pop()!.replace(/\.tsx?$/, '')
+  return !FIELDS.includes(name) && !NOT_FIELDS.includes(name) && PLAIN_INPUT_EDGE.test(source)
+}
 
 /**
  * Classes in shadcn's Nova style that we replace, each with its replacement:
