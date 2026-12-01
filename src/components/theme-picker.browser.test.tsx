@@ -10,7 +10,7 @@ import { THEMES } from '../themes'
 import { ThemePicker } from './ThemePicker'
 
 const noop = () => {}
-const picker = () => <ThemePicker currentId="light" onPreview={noop} onSelect={noop} onClose={noop} smoothCaret={false} onSmoothCaret={noop} cat={true} onCat={noop} />
+const picker = () => <ThemePicker currentId="light" onPreview={noop} onSelect={noop} onClose={noop} onSettings={noop} />
 const AA = THEMES.filter((t) => t.wcag === 'AA').map((t) => t.name)
 const others = THEMES.filter((t) => !t.wcag).map((t) => t.name)
 

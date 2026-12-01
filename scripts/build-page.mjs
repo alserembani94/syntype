@@ -31,7 +31,14 @@ const read = (pick) => {
 const safe = (js) => js.replace(/<\/script/gi, '<\\/script')
 
 const css = read((f) => f.endsWith('.css'))
-const app = safe(read((f) => f.startsWith('index-') && f.endsWith('.js')))
+// The self-hosted code fonts (src/lib/fonts.ts) are separate files on the site; a single page carries them as data URLs.
+const fontFiles = files.filter((f) => f.endsWith('.woff2'))
+const app = safe(
+  fontFiles.reduce(
+    (js, f) => js.split(`/assets/${f}`).join(`data:font/woff2;base64,${fs.readFileSync(path.join(dist, f)).toString('base64')}`),
+    read((f) => f.startsWith('index-') && f.endsWith('.js')),
+  ),
+)
 const worker = zlib.gzipSync(read((f) => f.startsWith('worker-') && f.endsWith('.js')), { level: 9 }).toString('base64')
 // index.html's theme script, which applies the saved theme before the first paint.
 const themeBoot = fs.readFileSync('index.html', 'utf8').match(/<script id="theme-boot">[\s\S]*?<\/script>/)?.[0]

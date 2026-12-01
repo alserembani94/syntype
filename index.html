@@ -18,6 +18,28 @@
         var theme = JSON.parse(localStorage.getItem('syntype:theme'))
         if (theme && theme !== 'system') document.documentElement.setAttribute('data-syntype-theme', theme)
       } catch (e) {}
+      // The saved code font and size (src/lib/fonts.ts, applyCodeFont): requested now, so the code doesn't switch fonts after it shows.
+      try {
+        var font = JSON.parse(localStorage.getItem('syntype:codeFontBoot'))
+        if (font && font.family) {
+          var root = document.documentElement
+          root.style.setProperty('--code-font', font.family)
+          if (font.fit) root.style.setProperty('--code-fit', String(font.fit))
+          if (font.grid) root.style.setProperty('--code-grid', font.grid)
+          if (font.scale && font.scale !== 1) root.style.setProperty('--code-scale', String(font.scale))
+          if (font.italic === false) root.setAttribute('data-code-italic', 'no')
+          if (typeof font.href === 'string' && font.href.indexOf('https://fonts.googleapis.com/') === 0) {
+            var link = document.createElement('link')
+            link.rel = 'stylesheet'
+            link.href = font.href
+            document.head.appendChild(link)
+          }
+          if (font.faces && window.FontFace)
+            font.faces.forEach(function (f) {
+              if (typeof f.url === 'string' && f.url.charAt(0) === '/') document.fonts.add(new FontFace(font.name, 'url(' + f.url + ')', { weight: String(f.weight), style: f.style }))
+            })
+        }
+      } catch (e) {}
     </script>
     <!-- The current language's file (rules and snippets), fetched alongside the app's script: written per page by scripts/build-pages.mjs. -->
     <!-- language:start -->

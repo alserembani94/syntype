@@ -11,6 +11,12 @@ const press = (key: string, mods: Partial<Omit<KeyLike, 'key'>> = {}): KeyLike =
 })
 
 describe('shortcuts', () => {
+  it('Ctrl/⌘+, opens Settings, as in VS Code', () => {
+    expect(shortcut(press(',', { ctrlKey: true }), false)).toBe('settings')
+    expect(shortcut(press(',', { metaKey: true }), false)).toBe('settings')
+    expect(shortcut(press(','), false)).toBeNull()
+  })
+
   it('Ctrl or ⌘ + Enter loads a new snippet; Enter alone is typing', () => {
     expect(shortcut(press('Enter', { ctrlKey: true }), false)).toBe('newSnippet')
     expect(shortcut(press('Enter', { metaKey: true }), false)).toBe('newSnippet')

@@ -12,7 +12,7 @@ import type { LogEntry } from '../../src/lib/runcore'
 
 export interface State {
   id: string
-  area: 'Typing' | 'Overlays' | 'My runs' | 'Leaderboards' | 'Pages' | 'Admin' | 'Gallery'
+  area: 'Typing' | 'Overlays' | 'My runs' | 'Leaderboards' | 'Settings' | 'Pages' | 'Admin' | 'Gallery'
   title: string
   signedIn?: boolean
   /** Import the run history fixture before opening. */
@@ -304,6 +304,23 @@ export const STATES: State[] = [
   },
 
   // ——— Pages ———
+  {
+    id: 'settings',
+    area: 'Settings',
+    title: 'Settings: theme, code font, editor, data',
+    history: true,
+    open: (p) => p.goto('/settings').then(() => p.getByRole('heading', { name: 'Data on this device' }).waitFor()),
+  },
+  {
+    id: 'settings-font',
+    area: 'Settings',
+    title: 'Settings with a pixel code font (Monocraft)',
+    open: (p) =>
+      p.goto('/settings').then(async () => {
+        await p.getByText('Monocraft', { exact: true }).click()
+        await p.evaluate(() => document.fonts.ready)
+      }),
+  },
   { id: 'privacy', area: 'Pages', title: 'Privacy', open: (p) => p.goto('/privacy').then(() => undefined) },
   { id: 'fair-play', area: 'Pages', title: 'Fair play', open: (p) => p.goto('/fair-play').then(() => undefined) },
 

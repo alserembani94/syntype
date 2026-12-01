@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PlayIcon } from 'lucide-react'
 import { Choice, Toggles } from '@/components/composites/choices'
 import { Crumbs } from '@/components/composites/crumbs'
 import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/composites/data-table'
 import { Tip } from '@/components/composites/tip'
-import { useToast } from '@/components/composites/use-toast'
-import { AlertDialog, AlertDialogCancel, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -15,7 +13,8 @@ import { LanguageButton, Mark, Muted, Note, Stat, TableSkeleton, ViewHead, ViewT
 import { LENGTHS as SNIPPET_LENGTHS, type Language, type LanguageInfo, type SnippetLength } from '../languages/types'
 import { useLanguage } from '../hooks/useLanguage'
 import { AIDS } from '../lib/aids'
-import { keepSafe, snippetKey, storageInfo, type History, type StoredRun } from '../lib/history'
+import { snippetKey, type History, type StoredRun } from '../lib/history'
+import { DeviceDataLine } from './DeviceData'
 import { fingerprint } from '../lib/runcore'
 import { matchesAids, overview, snippetStats, type AidsFilter } from '../lib/board'
 import { duration, runTime, speed, whenPlayed } from '../lib/format'
@@ -38,6 +37,8 @@ interface Props {
   inAddress: boolean
   /** "Type this snippet": switch to the game with it loaded. */
   onType: (language: string, snippet: string) => void
+  /** Opens Settings, where the rest of the data controls are. */
+  onSettings?: () => void
 }
 
 const ADDRESS: AddressSpec<{ snippet: string | null; replay: string | null }> = {
@@ -51,7 +52,7 @@ const ADDRESS: AddressSpec<{ snippet: string | null; replay: string | null }> = 
 }
 
 /** The personal board: every run kept on this device (docs/leaderboard.md). */
-export function RunsView({ languages, history, language, length, onLanguage, onLength, inAddress, onType }: Props) {
+export function RunsView({ languages, history, language, length, onLanguage, onLength, inAddress, onType, onSettings }: Props) {
   const [place, go] = useAddressPlace(ADDRESS, { language, length, onLanguage, onLength, inAddress })
   const [runs, setRuns] = useState<StoredRun[] | null>(null)
   const [store, setStore] = useState<History | null | undefined>(undefined)
@@ -166,6 +167,7 @@ export function RunsView({ languages, history, language, length, onLanguage, onL
       onOpen={(name) => go({ snippet: name }, true)}
       onType={(name) => onType(lang.id, name)}
       onChanged={() => setReload((n) => n + 1)}
+      onSettings={onSettings}
     />
   )
 }
@@ -228,9 +230,10 @@ interface OverviewProps {
   onOpen: (snippet: string) => void
   onType: (snippet: string) => void
   onChanged: () => void
+  onSettings?: () => void
 }
 
-function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguage, onLength, onOpen, onType, onChanged }: OverviewProps) {
+function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguage, onLength, onOpen, onType, onChanged, onSettings }: OverviewProps) {
   const [aids, setAids] = useState<AidsFilter>('any')
   const [picking, setPicking] = useState(false)
   const o = overview(runs, length, languages)
@@ -361,107 +364,8 @@ function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguag
         </DataTable>
       </Card>
 
-      <StorageRow store={store} language={lang} onChanged={onChanged} />
+      <DeviceDataLine store={store} language={lang} onChanged={onChanged} onSettings={onSettings} />
     </section>
-  )
-}
-
-function StorageRow({ store, language, onChanged }: { store: History; language: Language; onChanged: () => void }) {
-  const [info, setInfo] = useState<{ bytes: number | null; persisted: boolean } | null>(null)
-  const [confirming, setConfirming] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const toast = useToast()
-  useEffect(() => {
-    storageInfo().then(setInfo)
-  }, [])
-
-  const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
-
-  const exportFile = async () => {
-    const data = await store.exportAll()
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `syntype-history-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    toast.show(`Exported ${data.runs.length} runs.`)
-  }
-
-  const importFile = async (file: File) => {
-    try {
-      const { added, skipped } = await store.importAll(JSON.parse(await file.text()))
-      toast.show(`Imported ${added} ${added === 1 ? 'run' : 'runs'}${skipped ? `; ${skipped} already here or unreadable` : ''}.`)
-      onChanged()
-    } catch (err) {
-      toast.show(err instanceof SyntaxError ? 'That file isn’t a Syntype history file.' : (err as Error).message, { tone: 'error' })
-    }
-  }
-
-  const clear = async (lang?: string) => {
-    await store.clear(lang)
-    setConfirming(false)
-    toast.show(lang ? `Cleared your ${language.name} runs.` : 'Cleared all runs on this device.')
-    onChanged()
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <span className="mr-1">
-        Saved in this browser{info?.bytes != null && ` · ${size(info.bytes)}`}
-        {info?.persisted && ' · kept safe ✓'}
-      </span>
-      {info && !info.persisted && (
-        <Tip label="Ask the browser not to delete this site’s data when the disk fills up">
-          <Button
-            variant="outline"
-            size="sm"
-            onPress={async () => {
-              const kept = await keepSafe()
-              setInfo({ ...info, persisted: kept })
-              toast.show(kept ? 'Your browser will keep your history.' : 'Your browser didn’t agree this time. Export a copy to be sure.')
-            }}
-          >
-            Keep my history safe
-          </Button>
-        </Tip>
-      )}
-      <Button variant="outline" size="sm" onPress={exportFile}>
-        Export
-      </Button>
-      <Button variant="outline" size="sm" onPress={() => fileRef.current?.click()}>
-        Import
-      </Button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) importFile(f)
-          e.target.value = ''
-        }}
-      />
-      <Button variant="destructive" size="sm" onPress={() => setConfirming(true)}>
-        Clear…
-      </Button>
-      <AlertDialog isOpen={confirming} onOpenChange={setConfirming} isDismissable>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Clear runs on this device?</AlertDialogTitle>
-          <AlertDialogDescription>Runs, their replays and your bests here are deleted. Runs on the leaderboards stay. Export a copy first if you want to keep them.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter className="sm:flex-wrap">
-          <AlertDialogCancel autoFocus>Cancel</AlertDialogCancel>
-          <Button variant="destructive" onPress={() => clear(language.id)}>
-            Clear {language.name} runs
-          </Button>
-          <Button variant="destructive" onPress={() => clear()}>
-            Clear everything
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialog>
-    </div>
   )
 }
 

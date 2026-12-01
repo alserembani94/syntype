@@ -12,7 +12,7 @@
  *   so it renders when those change, never per key; no timers run while typing.
  * - Motion: CSS keyframes (frames, editor.css) and the Web Animations API (the
  *   walk, hops, dash), never CSS transitions. Each bout stops by itself within
- *   5 s, and the Syncat switch in the theme dialog turns it off (WCAG 2.2.2). With
+ *   5 s, and the Syncat switch in Settings turns it off (WCAG 2.2.2). With
  *   reduced motion it only changes pose.
  * - Petting: before and after a run, and while paused, it's a button ("Pet the
  *   cat"); while typing it's decoration, so a stray click can't take focus from

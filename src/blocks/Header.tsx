@@ -1,10 +1,10 @@
 /**
  * The top bar: brand, the Type / My runs / Leaderboard nav, the account
- * button, About and the theme button. Memoised, with stable handlers from the
+ * button, About, the theme button and Settings. Memoised, with stable handlers from the
  * app, so typing never redraws it (CLAUDE.md, Performance).
  */
 import { memo } from 'react'
-import { ChartColumnIcon, CodeXmlIcon, ContrastIcon, InfoIcon, TrophyIcon } from 'lucide-react'
+import { ChartColumnIcon, CodeXmlIcon, ContrastIcon, InfoIcon, SettingsIcon, TrophyIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/composites/tip'
 import { Account } from '../components/Account'
@@ -12,8 +12,8 @@ import { RenderMark } from '../lib/renderMark'
 import type { Player } from '../lib/account'
 import type { History } from '../lib/history'
 
-/** Typing, the personal board (My runs, at /runs) or the global leaderboards (/leaderboard). */
-export type View = 'type' | 'runs' | 'board'
+/** Typing, the personal board (My runs, at /runs), the global leaderboards (/leaderboard) or Settings (/settings). */
+export type View = 'type' | 'runs' | 'board' | 'settings'
 
 interface Props {
   view: View
@@ -29,6 +29,7 @@ interface Props {
   themeName: string
   themeShortcut: string
   onTheme: () => void
+  settingsShortcut: string
 }
 
 const NAV: { view: View; label: string; Icon: typeof CodeXmlIcon; siteOnly?: boolean }[] = [
@@ -37,7 +38,7 @@ const NAV: { view: View; label: string; Icon: typeof CodeXmlIcon; siteOnly?: boo
   { view: 'board', label: 'Leaderboard', Icon: TrophyIcon, siteOnly: true },
 ]
 
-export const Header = memo(function Header({ view, onSite, onView, onAccountOpenChange, onPlayer, history, hasAbout, onAbout, themeName, themeShortcut, onTheme }: Props) {
+export const Header = memo(function Header({ view, onSite, onView, onAccountOpenChange, onPlayer, history, hasAbout, onAbout, themeName, themeShortcut, onTheme, settingsShortcut }: Props) {
   // Inside the memo: the mark only reports when this block itself renders.
   return (
     <RenderMark id="header">
@@ -72,6 +73,18 @@ export const Header = memo(function Header({ view, onSite, onView, onAccountOpen
           <Tip label={`Theme: ${themeName}`} shortcut={themeShortcut}>
             <Button variant="outline" size="icon" className="theme-button" aria-haspopup="dialog" aria-label={`Theme: ${themeName}. Change theme`} onPress={onTheme}>
               <ContrastIcon />
+            </Button>
+          </Tip>
+          <Tip label="Settings" shortcut={settingsShortcut}>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Settings"
+              aria-current={view === 'settings' ? 'page' : undefined}
+              className="aria-[current=page]:bg-accent aria-[current=page]:text-primary"
+              onPress={() => onView('settings')}
+            >
+              <SettingsIcon />
             </Button>
           </Tip>
         </div>

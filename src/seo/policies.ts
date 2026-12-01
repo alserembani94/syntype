@@ -53,7 +53,7 @@ export const privacyPage: PolicyPage = {
     {
       heading: 'Without an account',
       body: [
-        'Your settings, theme, personal bests and run history (with the keystrokes of your best and most recent runs, for replays) are stored in your browser, on your device. They are never sent to Syntype. You can export, import or clear them in My runs, and clearing your browser’s site data removes them.',
+        'Your settings (theme, code font, editor options), personal bests and run history (with the keystrokes of your best and most recent runs, for replays) are stored in your browser, on your device. They are never sent to Syntype. You can export, import or clear your runs in Settings, and clearing your browser’s site data removes them all.',
       ],
     },
     {
@@ -94,7 +94,7 @@ export const privacyPage: PolicyPage = {
         '- [Cloudflare](https://www.cloudflare.com/privacypolicy/) hosts the site and its database. Like any host, it handles your IP address to deliver the pages, and keeps short-lived request logs. When you submit a run, Cloudflare Turnstile checks that your browser is used by a person; your IP address is passed to that check.',
         '- Cloudflare Web Analytics counts page visits and measures how fast pages load, to show how the site is used and how well it performs. It uses no cookies, doesn’t follow you across sites, and reports to Syntype’s own address.',
         '- [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Google](https://policies.google.com/privacy) handle signing in.',
-        '- [Google Fonts](https://developers.google.com/fonts/faq/privacy) serves the typefaces, so Google sees your IP address when they load.',
+        '- [Google Fonts](https://developers.google.com/fonts/faq/privacy) serves the typefaces, so Google sees your IP address when they load. Three of the code fonts you can choose (Monocraft, Maple Mono and Monaspace Neon) come from Syntype’s own site instead.',
         'These services may process data outside your country, under their own safeguards.',
       ],
     },

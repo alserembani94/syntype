@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { tokenize } from '../lib/tokenize'
 import type { Run } from '../lib/engine'
 import type { HighlightRules } from '../languages/types'
@@ -81,6 +81,14 @@ export const CodeView = memo(function CodeView({
   const flashRef = useRef<HTMLSpanElement>(null)
   const last = useRef<{ code: string; pos: number; x: number; y: number } | null>(null)
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // A code font that finishes loading moves every letter: measure the caret again (src/lib/fonts.ts).
+  const [fontsLoaded, setFontsLoaded] = useState(0)
+  useEffect(() => {
+    if (!smoothCaret || typeof document === 'undefined' || !document.fonts) return
+    const again = () => setFontsLoaded((n) => n + 1)
+    document.fonts.addEventListener('loadingdone', again)
+    return () => document.fonts.removeEventListener('loadingdone', again)
+  }, [smoothCaret])
   useLayoutEffect(() => {
     const bar = barRef.current
     if (!smoothCaret || !bar) return
@@ -120,7 +128,7 @@ export const CodeView = memo(function CodeView({
       if (run.completed.slice(prev.pos, run.pos).some(Boolean)) replay(flashRef.current)
     }
     last.current = { code, pos: run.pos, x, y }
-  }, [run.pos, run.completed, code, smoothCaret])
+  }, [run.pos, run.completed, code, smoothCaret, fontsLoaded])
   useLayoutEffect(() => () => clearTimeout(settle.current), [])
 
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {

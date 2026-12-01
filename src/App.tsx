@@ -38,9 +38,11 @@ const loadCat = () => import('./components/Cat')
 const Cat = lazy(() => loadCat().then((m) => ({ default: m.Cat })))
 import type { Cheer } from './components/Cat'
 import { usualWpm } from './lib/usual'
+import { applyCodeFont, savedCodeFont, savedCodeSize } from './lib/fonts'
+const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })))
 const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })))
 import { applyTheme, getTheme, loadTheme, saveTheme } from './themes'
-import { isLeaderboardPath, isRunsPath, languageFromPath, languagePage, leaderboardPage, RUNS_PAGE } from './seo/site'
+import { isLeaderboardPath, isRunsPath, isSettingsPath, languageFromPath, languagePage, leaderboardPage, RUNS_PAGE, SETTINGS_PAGE } from './seo/site'
 import { Results } from './components/Results'
 import { ownsKey } from './lib/keyTarget'
 import { Kbd } from '@/components/ui/kbd'
@@ -73,9 +75,11 @@ const runOptions = (snippet: Snippet, s: Settings): TestOptions => {
 
 
 /** The view the address shows. */
-const viewInAddress = (): View => (!onSite ? 'type' : isRunsPath(location.pathname) ? 'runs' : isLeaderboardPath(location.pathname) ? 'board' : 'type')
+const viewInAddress = (): View =>
+  !onSite ? 'type' : isRunsPath(location.pathname) ? 'runs' : isLeaderboardPath(location.pathname) ? 'board' : isSettingsPath(location.pathname) ? 'settings' : 'type'
 const BOARD_PAGE = leaderboardPage(CATALOG)
-const pageTitle = (v: View, languageId: string) => (v === 'runs' ? RUNS_PAGE.title : v === 'board' ? BOARD_PAGE.title : languagePage(languageInfo(languageId)).title)
+const pageTitle = (v: View, languageId: string) =>
+  v === 'runs' ? RUNS_PAGE.title : v === 'board' ? BOARD_PAGE.title : v === 'settings' ? SETTINGS_PAGE.title : languagePage(languageInfo(languageId)).title
 
 function showLanguageInAddress(id: string) {
   if (!onSite || isRunsPath(location.pathname) || isLeaderboardPath(location.pathname)) return
@@ -97,13 +101,18 @@ export default function App() {
   const language = loadedLanguage(languageId)
   const [length, setLength] = useState<SnippetLength>(() => savedLength(lengthInAddress ?? load('length', 'medium')))
   const [view, setView] = useState<View>(viewInAddress)
-  // A caret that glides between letters (on by default; switched in the theme dialog).
+  // A caret that glides between letters (on by default; switched in Settings).
   const [smoothCaret, setSmoothCaret] = useState(() => load('smoothCaret', true))
   const changeSmoothCaret = (on: boolean) => {
     setSmoothCaret(on)
     save('smoothCaret', on)
   }
-  // The status-bar cat (on by default; switched in the theme dialog).
+  // The code font and size (src/lib/fonts.ts; chosen in Settings). index.html's boot script applied
+  // the saved ones before the first paint; this keeps them applied and saved.
+  const [codeFontId, setCodeFontId] = useState(savedCodeFont)
+  const [codeSize, setCodeSize] = useState(savedCodeSize)
+  useEffect(() => applyCodeFont(codeFontId, codeSize), [codeFontId, codeSize])
+  // The status-bar cat (on by default; switched in Settings).
   const [cat, setCat] = useState(() => load('cat', true))
   const changeCat = (on: boolean) => {
     setCat(on)
@@ -227,7 +236,7 @@ export default function App() {
   // Keyboard: the whole page listens, so typing works without clicking first.
   const suggestOpen = !!state.suggest
   const enterAcceptsNow = enterAccepts(state)
-  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), setChord, phase, autoIndent, indentSize: language.indentSize ?? 2, indentWithTabs: !!language.indentWithTabs, suggestOpen, enterAccepts: enterAcceptsNow, next, retry, type, back, move, suggestNav, accept, dismiss }
+  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), openSettings: () => showView('settings'), setChord, phase, autoIndent, indentSize: language.indentSize ?? 2, indentWithTabs: !!language.indentWithTabs, suggestOpen, enterAccepts: enterAcceptsNow, next, retry, type, back, move, suggestNav, accept, dismiss }
   const latest = useRef(keyState)
   useLayoutEffect(() => {
     latest.current = keyState
@@ -249,6 +258,7 @@ export default function App() {
         if (command === 'newSnippet') s.next()
         else if (command === 'language') s.openLanguage()
         else if (command === 'theme') s.openTheme()
+        else if (command === 'settings') s.openSettings()
         // 'chordCancel': the key that cancelled is swallowed, as VS Code does.
         return
       }
@@ -336,7 +346,7 @@ export default function App() {
     if (v === view) return
     setView(v)
     if (onSite) {
-      const page = v === 'runs' ? RUNS_PAGE : v === 'board' ? BOARD_PAGE : languagePage(language)
+      const page = v === 'runs' ? RUNS_PAGE : v === 'board' ? BOARD_PAGE : v === 'settings' ? SETTINGS_PAGE : languagePage(language)
       history.pushState(null, '', page.path)
       document.title = page.title
     }
@@ -428,6 +438,18 @@ export default function App() {
     applyTheme(themeId)
     setThemeOpen(false)
     inputRef.current?.focus({ preventScroll: true })
+  }
+  /** From Settings: applies and saves at once (no dialog to close). */
+  const chooseTheme = (id: string) => {
+    setThemeId(id)
+    saveTheme(id)
+    applyTheme(id)
+  }
+  /** "More settings…" in the theme dialog. */
+  const themeToSettings = () => {
+    applyTheme(themeId)
+    setThemeOpen(false)
+    showView('settings')
   }
   const pickTheme = (id: string) => {
     setThemeId(id)
@@ -567,10 +589,7 @@ export default function App() {
             onPreview={applyTheme}
             onSelect={pickTheme}
             onClose={closeTheme}
-            smoothCaret={smoothCaret}
-            onSmoothCaret={changeSmoothCaret}
-            cat={cat}
-            onCat={changeCat}
+            onSettings={themeToSettings}
           />
         </Suspense>
       )}
@@ -586,6 +605,7 @@ export default function App() {
         themeName={getTheme(themeId).name}
         themeShortcut={shortcutText('theme')}
         onTheme={openTheme}
+        settingsShortcut={shortcutText('settings')}
       />
 
       {view === 'board' ? (
@@ -594,7 +614,24 @@ export default function App() {
         </Suspense>
       ) : view === 'runs' ? (
         <Suspense fallback={<section className="grid gap-4" aria-busy="true" aria-label="Loading" />}>
-          <RunsView languages={CATALOG} history={runHistory} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} inAddress={onSite} onType={typeSnippet} />
+          <RunsView languages={CATALOG} history={runHistory} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} inAddress={onSite} onType={typeSnippet} onSettings={() => showView('settings')} />
+        </Suspense>
+      ) : view === 'settings' ? (
+        <Suspense fallback={<section className="grid gap-4" aria-busy="true" aria-label="Loading" />}>
+          <SettingsView
+            sample={{ name: snippet.name, code: snippet.code, language: language.name, highlight: language.highlight }}
+            themeId={themeId}
+            onTheme={chooseTheme}
+            codeFont={codeFontId}
+            onCodeFont={setCodeFontId}
+            codeSize={codeSize}
+            onCodeSize={setCodeSize}
+            smoothCaret={smoothCaret}
+            onSmoothCaret={changeSmoothCaret}
+            cat={cat}
+            onCat={changeCat}
+            history={runHistory}
+          />
         </Suspense>
       ) : (
         <>
