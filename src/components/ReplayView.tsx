@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Language, Snippet } from '../languages/types'
-import type { LogEntry, SnippetRules, TypingAids } from '../lib/runcore'
+import { isEngineVersion, type LogEntry, type SnippetRules, type TypingAids } from '../lib/runcore'
 import { buildReplay, frameAt, type Replay } from '../lib/replay'
 import { duration, speed as runSpeed } from '../lib/format'
 import { PauseIcon, PlayIcon, XIcon } from 'lucide-react'
@@ -42,11 +42,14 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
       .then((log) => {
         if (!live) return
         if (!log) return setReplay('missing')
+        // Typed with an engine version this page doesn't know: a newer page's run.
+        if (!isEngineVersion(engine)) return setReplay('newer')
         try {
           setReplay(buildReplay(lang, snippet, aids, log, { engine, rules }))
-        } catch {
-          // Typed with an engine version this page doesn't know: a newer page's run.
-          setReplay('newer')
+        } catch (err) {
+          // A log that doesn't replay (damaged in storage, say) can't be shown either.
+          console.warn('Replay failed:', err)
+          setReplay('missing')
         }
       })
     return () => {
@@ -123,7 +126,17 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
           </div>
         ) : replay === 'newer' ? (
           <div className="p-4">
-            <Note title="Reload to watch this run">This run was typed on a newer version of Syntype. Reload the page to replay it.</Note>
+            <Note
+              title="Reload to watch this run"
+              problem
+              action={
+                <Button variant="outline" onPress={() => location.reload()}>
+                  Reload
+                </Button>
+              }
+            >
+              This run was typed on a newer version of Syntype. Reload the page to replay it.
+            </Note>
           </div>
         ) : frame && replay ? (
           <>

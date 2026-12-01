@@ -125,7 +125,7 @@ Built in task 6: the tables (`migrations/0001_init.sql`), sign-in and sessions (
 - **Order:** the token, then Turnstile, then the replay, so a bot without a Turnstile token costs no replay. A token is marked used only when the run is accepted, in the same transaction as the bests (`used_run_tokens`, pruned after a day), so a failed Turnstile check can be retried.
 - **Places** count only players who show on boards (plus the submitter). Logs are gzipped; the top 20 counts visible players only.
 - **The game** (`src/hooks/useSubmission.ts`): only for signed-in players with a name; runs under 75% aren't sent. The results screen says what happened (new best and place, best unchanged, rejected and why, or couldn't send, with Try again), and My runs shows it per run, kept with the run on the device. Turnstile (`src/lib/turnstile.ts`) loads at the first submission and stays invisible unless it needs the player.
-- **Locally:** `npm run dev:api` uses Turnstile's always-pass test sitekey; `.dev.vars` needs its test secret.
+- **Locally:** `npm run dev:api` uses Turnstile's always-pass test sitekey; `.dev.vars` needs its test secret. Migration `0007_engine.sql` was changed before it shipped (it gained `logs.rules`): a local database that `dev:api` already migrated with the earlier 0007 lacks that column, so delete `.wrangler/state` before running `dev:api` again.
 - **Engine version:** the submission says which engine version the run was typed with (`engine`); the server replays it with that version's behaviour, keeps it with the log, and answers 400 to a version it doesn't know. A page from before engine versions sends none, which means version 1.
 
 ## Replaying runs: engine versions

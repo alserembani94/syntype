@@ -4,15 +4,18 @@
  * with typos, backspaces, word deletes, an accepted suggestion, auto-close
  * moves, a pause and the once-a-second ticks, each with the run it replays to.
  *
- *   node scripts/visual/run.mjs scripts/record-golden-logs.ts   (npm run record:golden)
+ *   node scripts/visual/run.mjs scripts/record-golden-logs.ts            checks only
+ *   node scripts/visual/run.mjs scripts/record-golden-logs.ts --append   (npm run record:golden)
  *
- * The recordings are deterministic, so rerunning rewrites the file unchanged.
- * Only ever append: a new engine version adds fixtures of its own at the end
- * (the typist's random gaps run on from the fixtures before). Never re-record
- * an existing fixture to make the test pass: a difference means the engine's
- * behaviour changed, which needs a new ENGINE_VERSION (src/lib/runcore.ts).
+ * Fixtures are only ever appended: a new engine version adds its own at the
+ * end of the list below (the typist's random gaps run on from the ones before).
+ * The recordings are deterministic, so every run first re-records the existing
+ * fixtures and fails, writing nothing, if any comes out differently: that
+ * means the engine's behaviour changed, which needs a new ENGINE_VERSION
+ * (src/lib/runcore.ts), never a re-recording. With --append it then writes the
+ * new fixtures after the existing ones, which stay as they are.
  */
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { LANGUAGES } from '../src/languages'
 import { init, reducer, type Action, type TestState } from '../src/lib/typing'
 import { encodeLog, engineOptions, replayLog, resultOf, type TypingAids } from '../src/lib/runcore'
@@ -196,6 +199,18 @@ const fixtures = [
   ]),
 ]
 
-const pretty = '[\n' + fixtures.map((f) => '  {\n' + Object.entries(f).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n  }').join(',\n') + '\n]\n'
-writeFileSync(OUT, pretty)
-console.log(fixtures.map((f) => `${f.name} v${f.engine}: ${JSON.stringify(f.expected.result)} ${f.expected.states}`).join('\n'))
+const existing = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as unknown[]) : []
+const changed = existing.flatMap((old, i) => (JSON.stringify(old) === JSON.stringify(fixtures[i]) ? [] : [`#${i} ${fixtures[i]?.name ?? '(removed)'}`]))
+if (changed.length) {
+  throw new Error(`These golden logs record differently now: ${changed.join(', ')}. The engine's behaviour changed: bump ENGINE_VERSION and keep the old behaviour, rather than re-recording. Nothing written.`)
+}
+const added = fixtures.slice(existing.length)
+const describe = (f: (typeof fixtures)[number]) => `${f.name} (engine ${f.engine}): ${f.expected.states}`
+if (!added.length) console.log(`All ${existing.length} golden logs record as before; nothing to add.`)
+else if (!process.argv.includes('--append')) console.log(`Would add, with --append:\n${added.map(describe).join('\n')}`)
+else {
+  const all = [...existing, ...added]
+  const pretty = '[\n' + all.map((f) => '  {\n' + Object.entries(f as object).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n  }').join(',\n') + '\n]\n'
+  writeFileSync(OUT, pretty)
+  console.log(`Added:\n${added.map(describe).join('\n')}`)
+}

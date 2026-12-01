@@ -191,11 +191,16 @@ describe('local history', () => {
     expect([...db.objectStoreNames].sort()).toEqual(['extra', 'logs', 'runs'])
     db.close()
     // A missing step fails loudly instead of leaving a half-made database.
+    let upgraded = false
     const fresh2 = new IDBFactory().open('syntype', 3)
-    fresh2.onupgradeneeded = (e) => expect(() => upgrade(fresh2.result, fresh2.transaction!, e.oldVersion, steps, 3)).toThrow('No upgrade step for history version 3')
+    fresh2.onupgradeneeded = (e) => {
+      upgraded = true
+      expect(() => upgrade(fresh2.result, fresh2.transaction!, e.oldVersion, steps, 3)).toThrow('No upgrade step for history version 3')
+    }
     await new Promise((resolve) => {
       fresh2.onsuccess = fresh2.onerror = resolve
     })
+    expect(upgraded).toBe(true)
   })
 
   it('applies the log rules to imported runs', async () => {
