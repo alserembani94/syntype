@@ -7,13 +7,28 @@ import { THEMES, SYSTEM_THEME } from '../../src/themes'
 /** The moment every capture happens at: the fixtures' dates are relative to it. */
 export const FIXED_NOW = '2026-11-25T12:00:00.000Z'
 
+/** The first port tried when VISUAL_PORT isn't set: wrangler dev's default. */
+export const FIRST_PORT = 8787
+
+/** VISUAL_PORT, when set: the one port the local Worker must use. */
+export const FIXED_PORT = process.env.VISUAL_PORT ? Number(process.env.VISUAL_PORT) : undefined
+if (FIXED_PORT !== undefined && (!Number.isInteger(FIXED_PORT) || FIXED_PORT < 1 || FIXED_PORT > 65535))
+  throw new Error(`VISUAL_PORT must be a port number, not ${process.env.VISUAL_PORT}`)
+
 /**
- * The local Worker's port: VISUAL_PORT, or 8787 (wrangler dev's default). The API
- * accepts any http://localhost port as a development origin (worker/lib/api.ts).
+ * The local Worker's address. VISUAL_PORT wins; without it, startServer
+ * (server.ts) takes the first free port from 8787 up and sets it here through
+ * setPort, so checks in several worktrees don't clash. It's a live binding:
+ * read it once the server has started, never copy it at import (check-live.ts
+ * reads it after startServer). The API accepts any http://localhost port as a
+ * development origin (worker/lib/api.ts).
  */
-export const PORT = Number(process.env.VISUAL_PORT || 8787)
-if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error(`VISUAL_PORT must be a port number, not ${process.env.VISUAL_PORT}`)
-export const BASE = `http://localhost:${PORT}`
+export let BASE = `http://localhost:${FIXED_PORT ?? FIRST_PORT}`
+
+/** Points BASE at the port the server is on. */
+export function setPort(port: number) {
+  BASE = `http://localhost:${port}`
+}
 
 /**
  * Throwaway values for the local server only, passed with --var, so the checks
