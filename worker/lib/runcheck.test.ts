@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../src/languages'
 import { honestRun, onePerLength } from '../../src/test/harness'
 import { ENGINE_VERSION, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { rulesOf, snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
-import { checkRun, humanProblem, type Claim } from './runcheck'
+import { checkRun, humanProblem, type Claim, possibleSuggestion } from './runcheck'
 
 const ON: TypingAids = { autoIndent: true, autoClose: true, autocomplete: true }
 const OFF: TypingAids = { autoIndent: false, autoClose: false, autocomplete: false }
@@ -229,5 +229,39 @@ describe('inhuman typing fails', () => {
   it('a pause splits the run, so the time away isn’t typing', () => {
     const log: LogEntry[] = [...keys(60, () => 80 + rand() * 60), ['p', 10], ['r', 3000], ...keys(60, () => 80 + rand() * 60)]
     expect(humanProblem(log)).toBeNull()
+  })
+})
+
+describe('the shape of an accepted suggestion', () => {
+  const cobol = '[\\w-]'
+  const asm = '[\\w.]'
+  const plain = '\\w'
+  it.each([
+    ['WS-TOTAL', cobol, true],
+    ['runs-on', plain, true],
+    ['#items', plain, true],
+    ['@playwright/test', plain, true],
+    ['rax.lo', asm, true],
+    ['a--b', cobol, true],
+    ['a--b', plain, false],
+    ['-a', plain, false],
+    ['a-', plain, false],
+    ['a b', plain, false],
+    ['f(x)', plain, false],
+    ['', plain, false],
+    ['#', plain, false],
+    ['@', '[\\w@]', true],
+  ])('%s with %s: %s', (text, wordChar, ok) => {
+    expect(possibleSuggestion(text, wordChar)).toBe(ok)
+  })
+
+  // A pattern that backtracks took minutes on this (the Worker's CPU pinned by one submission).
+  it('decides an 80-character crafted suggestion at once, where word characters include a joiner', () => {
+    const crafted = 'a-'.repeat(39) + 'a!'
+    for (const wordChar of [cobol, asm]) {
+      const started = performance.now()
+      expect(possibleSuggestion(crafted.replace(/-/g, wordChar === asm ? '.' : '-'), wordChar)).toBe(false)
+      expect(performance.now() - started).toBeLessThan(50)
+    }
   })
 })

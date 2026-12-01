@@ -139,9 +139,22 @@ export function humanProblem(log: LogEntry[]): Rejection | null {
  * The `#` and `@` prefixes and `.`/`/` joins are what TypeScript's service names (`#items`,
  * `@playwright/test`), kept so a word rule never refuses them.
  */
-function possibleSuggestion(text: string, wordChar: string): boolean {
-  const word = `(?:${wordChar})+`
-  return new RegExp(`^[#@]?${word}(?:[-./]${word})*$`).test(text)
+export function possibleSuggestion(text: string, wordChar: string): boolean {
+  // One pass over the characters, never a pattern like ^W+([-./]W+)*$: where the word characters
+  // include a joiner (COBOL's -, Assembly's .), that backtracks for minutes on a crafted 80
+  // characters. Same language: words joined by single - . or /, an optional # or @ first (which
+  // may itself be a word character, as @ is in Swift).
+  const isWord = new RegExp(`^(?:${wordChar})$`)
+  const joined = (body: string) => {
+    let previousJoiner = true // so a joiner can't come first
+    for (const ch of body) {
+      if (isWord.test(ch)) previousJoiner = false
+      else if ((ch === '-' || ch === '.' || ch === '/') && !previousJoiner) previousJoiner = true
+      else return false
+    }
+    return body.length > 0 && !previousJoiner
+  }
+  return joined(text) || ((text.startsWith('#') || text.startsWith('@')) && joined(text.slice(1)))
 }
 
 const close = (a: number, b: number, by: number) => typeof b === 'number' && Number.isFinite(b) && Math.abs(a - b) <= by
