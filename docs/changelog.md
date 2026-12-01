@@ -4,6 +4,7 @@ What changed for players, newest first, in their words rather than the code's. T
 
 ## 1 December 2026
 
+- **A brand page.** [syntype.vercel.my/brand](https://syntype.vercel.my/brand) shows the logo and how to use it, the colours and type, Syncat's poses and how Syntype writes, with the logo and Syncat to download.
 - **A new logo.** A keycap shaped like a cat's head, with a terminal prompt on it: typing, code and Syncat in one mark. It takes your theme's colours in the header, and it's the new browser tab icon.
 - **Settings.** A page of its own at `/settings` (Ctrl/⌘ + ,): theme, code font and size, the smooth caret, Syncat, and your data on this device, with a live preview of the editor.
 - **Twelve code fonts.** Type in JetBrains Mono, Fira Code, Intel One Mono, Geist Mono, Space Mono, Inconsolata, Kode Mono, Share Tech Mono, Press Start 2P, Monocraft, Maple Mono or Monaspace Neon, in three sizes. Only the one you pick is downloaded.
