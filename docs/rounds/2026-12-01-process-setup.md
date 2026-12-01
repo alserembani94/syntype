@@ -7,5 +7,9 @@ Putting the decisions of the 1 December process retrospective into the repo. Del
 | `check:changed`, `check:live`, CLAUDE.md path test, CI on every branch, promo template | agent (scripts) | `scripts/`, `package.json`, `.github/`, `knip.jsonc`, one new test | building |
 | Skills: evaluate-codebase, fix-round, release, promo, add-language, add-theme | agent (skills) | `.claude/skills/` | merged (3 review rounds) |
 | Slim CLAUDE.md, reasons into docs; backlog format; changelog; this file | lead | `CLAUDE.md`, `docs/` | done, for Atif's review |
+| Checks re-evaluated: `check:pages`, render guard as a test, measurements on demand, retire `bench:keys` and `report:size` | agent (scripts) | `scripts/`, one browser test | building |
+| Update check names in CLAUDE.md and the skills | lead | `CLAUDE.md`, `.claude/skills/` | after the scripts land |
+| Fix knip (unused `Routes`, `ReportReason`) and tailwind.test (`lowercase`), from the maintenance round | lead | maintenance files | with the owed checks |
+| Time every check, confirm the tiers with numbers | lead | — | with the owed checks |
 | Review loop per branch, merge, `npm run verify`, merge review | lead | all | next |
 | Release with the maintenance round (owed checks first) | lead | all | after |
