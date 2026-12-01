@@ -71,7 +71,7 @@ export const themeAttrs = (id: string) =>
  * Where the saved theme's scheme is kept (as `syntype:themeScheme`) beside the
  * theme itself, for the boot scripts: each page's <script id="theme-boot">
  * (index.html, admin.html, admin/gallery.html) can't look a theme up in
- * THEMES, so it reads the scheme from here. themes.test.ts checks they agree.
+ * THEMES, so it reads the scheme from here. storage.test.ts checks they agree.
  */
 export const SCHEME_KEY = 'themeScheme'
 

@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadTheme, saveTheme, schemeOf, SCHEME_KEY, startTheme, SYSTEM_THEME, THEMES } from '.'
+import { applyTheme, loadTheme, saveTheme, SCHEME_KEY, startTheme, SYSTEM_THEME, THEMES } from '.'
 
 /** A localStorage and a <html> element, enough for storage.ts, applyTheme and the boot scripts. */
 function fakes() {
@@ -69,7 +69,13 @@ describe.each(['index.html', 'admin.html', 'admin/gallery.html'])("%s's boot scr
   it.each(THEMES.map((t) => t.id))('sets what applyTheme does for %s', (id) => {
     saveTheme(id)
     new Function('localStorage', 'document', boot!)(env.localStorage, env.document)
+    // applyTheme on a second, untouched page.
+    const applied = fakes()
+    vi.stubGlobal('document', applied.document)
+    applyTheme(id)
+    expect(Object.fromEntries(env.attrs)).toEqual(Object.fromEntries(applied.attrs))
+    // System sets neither; every other theme sets both.
+    expect(env.attrs.has('data-scheme')).toBe(id !== SYSTEM_THEME)
     expect(env.attrs.get('data-syntype-theme')).toBe(id === SYSTEM_THEME ? undefined : id)
-    expect(env.attrs.get('data-scheme')).toBe(schemeOf(id))
   })
 })

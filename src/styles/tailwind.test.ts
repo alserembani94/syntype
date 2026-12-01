@@ -65,12 +65,14 @@ describe('Tailwind and the design system', () => {
     expect(css).toContain('--font-sans: "IBM Plex Sans"')
   })
 
-  it("Syncat's animations bring their keyframes, and only when used", () => {
-    const css = build(['animate-cat-frames', 'animate-cat-heart', 'animate-cat-purr', 'animate-cat-sparkle'])
+  it("Syncat's animations bring their keyframes, and only when used", async () => {
+    // A fresh compiler each: build() keeps every candidate it has seen, so the shared one can't show "unused".
+    const fresh = async () => (await compile(read('./system.css'), { base: dir, onDependency: () => {} })).build
+    expect((await fresh())([])).not.toMatch(/@keyframes cat-/)
+    const css = (await fresh())(['animate-cat-frames', 'animate-cat-heart', 'animate-cat-purr', 'animate-cat-sparkle'])
     for (const name of ['cat-frames', 'cat-float', 'cat-sparkle']) expect(css, name).toContain(`@keyframes ${name}`)
     // Inline: the frames' length and steps are read on the sprite, which sets them per pose.
     expect(css).toContain('steps(var(--cat-frames-n))')
-    expect(build([])).not.toMatch(/@keyframes cat-/)
   })
 
   it("dark: follows data-scheme (each theme's scheme in THEMES), and System's dark mode", () => {
