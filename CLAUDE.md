@@ -23,7 +23,7 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 - **R1 · Identity.** A unique `id`, a `name`, a picker section (`category`, one of `CATEGORIES` in `src/languages/types.ts`), a lowercase `extension` without a dot, and highlighting keywords. Add `aliases` people search for (`golang`, `sql`).
 - **R2 · Variety.** At least 4 snippets each of short (under 120 characters), medium (up to 300) and long (up to 800), and at least 2 extended (over 800). Length comes from the character count (`lengthOf`).
 - **R3 · Snippet names.** Unique within the language, ending in its extension.
-- **R4 · Formatting.** Printable ASCII; no trailing whitespace; indentation in steps of `indentSize` (2 by default) after `indentOffset` (0 by default, 7 for fixed-format COBOL), or tabs only with `indentWithTabs` (Go); lines of at most 88 columns (or `maxLineLength`), a tab counting as `indentSize`; no leading blank line.
+- **R4 · Formatting.** Printable ASCII; no trailing whitespace; indentation in steps of `indentSize` (2 by default, 4 for Python and Rust) after `indentOffset` (0 by default, 7 for fixed-format COBOL), or tabs only with `indentWithTabs` (Go); lines of at most 88 columns (or `maxLineLength`), a tab counting as `indentSize`; no leading blank line.
 - **R5 · Highlighting.** The highlight rules tokenize every snippet and its keywords are highlighted.
 - **R6 · Playable without a service.** Every snippet can be typed literally to the end with auto-indent, auto-close and basic suggestions on, without a wrong character.
 - **R7 · Service stand-in.** A language with a completion service has a synchronous stand-in in `TEST_COMPLETERS` (`src/test/harness.ts`).
@@ -53,7 +53,7 @@ Beyond the automated rules, a language needs:
 - **T5 · Own palette.** Every value is `var()` of a primitive from the theme's own family, never a literal (High Contrast's two `--vscode-hc-exception-…` tints excepted).
 - **T6 · Meets WCAG AA.** A theme flagged `wcag: 'AA'` passes every colour pair the app draws (`src/themes/pairs.ts`): 4.5:1 for text, 3:1 for large text and non-text. Vision themes pass as their audience sees them too; System is flagged only if Light and Dark are. One Dark Pro is the one theme outside AA (`docs/contrast-testing.md`). A new theme starts flagged and clean. When a component draws a new colour combination, add it to `pairs.ts`.
 
-A borrowed theme takes its colours from the editor theme's source files, added to `primitives.css` with their source key and the file named above its block; snapshots in `src/design/sources/` check them (`node scripts/design/sources.mjs` regenerates). `src/design/primitives.test.ts` checks both kinds. Old token names (`--bg`, `--tok-kw` …) are retired, and a test keeps them out.
+A borrowed theme takes its colours from the editor theme's source files, added to `primitives.css` with their source key and the file named above its block; snapshots in `src/design/sources/` check them (`node scripts/design/sources.mjs` regenerates). Syntype's own primitives are named `<family>-<step>` by OKLCH lightness. `src/design/primitives.test.ts` checks both kinds. Old token names (`--bg`, `--tok-kw` …) are retired, and a test keeps them out.
 
 ## Design system
 
@@ -82,7 +82,7 @@ Accessibility, to WCAG 2.2 AA:
 Working with components:
 
 - shadcn components (Nova on React Aria) go into `src/components/ui` only through `npm run ui:add <name>` (`scripts/ui-add.ts`), which guards our stylesheets and colours (`REWRITES`, `FIELDS` and `NOT_FIELDS` in `scripts/design/palette.ts`). It won't replace one without `--overwrite`; mark edits to a shadcn file with a `Local edit:` comment.
-- Tailwind scans files, not imports: `src/styles/app.css` lists what the site uses (a test keeps it equal to the imports).
+- Tailwind scans files, not imports: `src/styles/app.css` lists what the site uses (a test keeps it equal to the imports) and scans `scripts/build-pages.mjs`, whose pages use utilities too.
 - Don't override `text-display`, `text-display-sm` or `text-shadow-glow` through `className`: `cn()` misreads them (`src/lib/cn.test.ts`).
 - Views and their addresses are one table (`src/routes.ts`); change the address through `navigate()` (`src/lib/navigate.ts`). Saved settings go through `src/lib/settings.ts` (the theme through `startTheme()`). Personal bests come from run history (`src/lib/bests.ts`).
 - Composites live in `src/components/composites`; parts shared by My runs and the leaderboards in `src/components/ViewParts.tsx`.
