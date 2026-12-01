@@ -90,7 +90,10 @@ const entryArb: fc.Arbitrary<LogEntry> = fc.oneof(
   fc.tuple(fc.constantFrom('p' as const, 'r' as const, 't' as const), fc.nat({ max: 5000 })),
 )
 
-describe('the typing engine', () => {
+/** Each property is seeded, so its runs are the same every time; a few seconds alone, it can take twice that with the whole suite running. */
+const PROPERTY_TIMEOUT = 30_000
+
+describe('the typing engine', { timeout: PROPERTY_TIMEOUT }, () => {
   it('takes any sequence of keys, backspaces, moves, inserts and pauses without throwing, and stays consistent', () => {
     fc.assert(
       fc.property(sessionArb, ({ lang, s, aids, steps }) => {
@@ -106,7 +109,7 @@ describe('the typing engine', () => {
   })
 })
 
-describe('run logs', () => {
+describe('run logs', { timeout: PROPERTY_TIMEOUT }, () => {
   it('replaying any recorded log rebuilds the run and its result exactly', () => {
     fc.assert(
       fc.property(sessionArb, ({ lang, s, aids, steps }) => {
@@ -166,7 +169,7 @@ describe('run logs', () => {
   })
 })
 
-describe("the server's check", () => {
+describe("the server's check", { timeout: PROPERTY_TIMEOUT }, () => {
   let files: Map<string, SnippetFile>
   beforeAll(async () => {
     files = new Map((await snippetFiles(LANGUAGES)).map((f) => [`${f.language}/${f.name}`, f]))
