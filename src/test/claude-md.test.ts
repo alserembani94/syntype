@@ -14,12 +14,12 @@
  * A bare name may match several files (`index.ts`, `meta.ts`: CLAUDE.md
  * means "the language's own"), so one match is enough.
  *
- * Paths in docs/ and README.md aren't checked: they name files relative to a
- * folder the text has just named (`ui/button.tsx` in docs/design-system.md),
- * other projects' paths (Go's `net/http`) and files of the past, about forty
- * of them on 1 Dec 2026, so the heuristic would need more exceptions than it
- * would catch. Their script names are checked; a doc recording a retired
- * script goes in EXCEPTIONS, with its reason.
+ * In docs/ and README.md, only paths rooted at one of the repo's top-level
+ * folders (ROOTS: `src/…`, `worker/…`) are checked. The rest name files
+ * relative to a folder the text has just named (`ui/button.tsx` in
+ * docs/design-system.md) or other projects' paths (Go's `net/http`), about
+ * forty on 1 Dec 2026, which the heuristic can't tell from a stale path. A
+ * doc recording a retired script or file goes in EXCEPTIONS, with its reason.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -55,11 +55,16 @@ const FILES = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const exists = (path: string) =>
   path.includes('/') ? FILES.some((f) => f === path || f.startsWith(path.endsWith('/') ? path : `${path}/`)) : FILES.some((f) => basename(f) === path)
 
-/** Of these paths, the ones git ignores. */
+/**
+ * Of these paths, the ones git ignores: the repo's .gitignore files (and
+ * .git/info/exclude, which is this machine's), not the user's global excludes.
+ * It only ever skips paths, so a local rule can hide a stale path here, never
+ * fail the test.
+ */
 function ignored(paths: string[]): Set<string> {
   try {
     return new Set(
-      execFileSync('git', ['check-ignore', '--no-index', '--stdin'], { input: paths.join('\n'), encoding: 'utf8' })
+      execFileSync('git', ['-c', 'core.excludesFile=', 'check-ignore', '--no-index', '--stdin'], { input: paths.join('\n'), encoding: 'utf8' })
         .split('\n')
         .filter(Boolean),
     )
@@ -81,6 +86,11 @@ const SKILLS = markdown('.claude/skills/').filter((f) => !f.startsWith(THIRD_PAR
 const SCRIPT_NAMES_IN = ['CLAUDE.md', 'README.md', ...markdown('docs/'), ...SKILLS, ...markdown('scripts/')]
 /** Where backticked paths must exist. */
 const PATHS_IN = ['CLAUDE.md', ...SKILLS]
+/** Where only paths under one of ROOTS must exist. */
+const ROOTED_PATHS_IN = ['README.md', ...markdown('docs/')]
+/** The repo's top-level folders, whose paths the docs name in full. */
+const ROOTS = ['src/', 'scripts/', 'worker/', 'docs/', '.claude/skills/', 'migrations/', 'public/', '.githooks/', '.github/']
+const rootedPathsIn = (word: string) => pathsIn(word).filter((p) => ROOTS.some((root) => p.startsWith(root)))
 
 /**
  * Names a file may mention though they aren't in the repo or package.json:
@@ -116,15 +126,16 @@ describe('npm scripts named in Markdown', () => {
   })
 })
 
-describe('paths named in CLAUDE.md and the skills', () => {
-  const all = PATHS_IN.flatMap((file) => named(file, /`([^`\n]+)`/g, pathsIn))
+describe('paths named in CLAUDE.md, the skills and the docs', () => {
+  const all = [...PATHS_IN.flatMap((file) => named(file, /`([^`\n]+)`/g, pathsIn)), ...ROOTED_PATHS_IN.flatMap((file) => named(file, /`([^`\n]+)`/g, rootedPathsIn))]
   const skip = ignored([...new Set(all.map((f) => f.name))])
   const found = all.filter((f) => !skip.has(f.name))
 
   it('finds the paths', () => {
     // A sanity check on the heuristic: CLAUDE.md and the skills point to dozens of files.
     expect(found.filter((f) => f.file === 'CLAUDE.md').length).toBeGreaterThan(20)
-    expect(found.filter((f) => f.file !== 'CLAUDE.md').length).toBeGreaterThan(20)
+    expect(found.filter((f) => f.file.startsWith('.claude/skills/')).length).toBeGreaterThan(20)
+    expect(found.filter((f) => f.file.startsWith('docs/') || f.file === 'README.md').length).toBeGreaterThan(50)
   })
 
   it.each(found.map((f) => [`${f.file}:${f.line}`, f.name]))('%s: %s exists', (_, path) => {
@@ -167,6 +178,14 @@ describe('pathsIn', () => {
     '[data-syntype-theme="<id>"]',
   ])('skips %s', (word) => {
     expect(pathsIn(word)).toEqual([])
+  })
+
+  it('reads only rooted paths in the docs', () => {
+    expect(rootedPathsIn('src/components/ui/button.tsx')).toEqual(['src/components/ui/button.tsx'])
+    expect(rootedPathsIn('.githooks/pre-push')).toEqual(['.githooks/pre-push'])
+    expect(rootedPathsIn('ui/button.tsx')).toEqual([])
+    expect(rootedPathsIn('net/http')).toEqual([])
+    expect(rootedPathsIn('index.json')).toEqual([])
   })
 
   it('leaves out what git ignores', () => {

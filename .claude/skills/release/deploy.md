@@ -12,7 +12,7 @@ Reference for `release` steps 3 and 4.
 The pull request is how CI runs and gets watched before `main` moves; the merge itself is a push of the verified head, so the commits keep their hashes.
 
 1. **No PR yet** (a large feature): tidy the branch's history first (one commit per logical change, fixups folded in), push it, then `gh pr create --base main`, subscribe to its activity, and wait for CI to go green. A round's PR already exists (`fix-round` step 6). **Without a signed-in `gh`** (`gh auth status` fails): skip the PR, say so in the report, and rely on the local gate (`verify`, `check:changed`) plus CI on the branch push, watched for its result.
-2. **`main` hasn't moved** since the branch was verified (`git fetch`, then `git merge-base --is-ancestor origin/main <branch>` succeeds): the preferred merge. Fast-forward `main` to exactly the verified head:
+2. **`main` hasn't moved** since the branch was verified (`git fetch`, then `git merge-base --is-ancestor origin/main <verified sha>` succeeds): the preferred merge. Fast-forward `main` to exactly the verified head:
 
    ```
    git push origin <verified sha>:refs/heads/main
