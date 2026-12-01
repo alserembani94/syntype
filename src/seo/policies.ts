@@ -162,7 +162,7 @@ export const fairPlayPage: PolicyPage = {
       heading: 'How runs are checked',
       body: [
         'Every submitted run carries its keystrokes. The server types them again through the game’s own code, against the snippet’s exact text, and accepts the run only if they finish the snippet and give the same result. Runs are also turned away when their keystrokes span more time than had passed since the run began, when keys come faster than fingers can press them, when the speed stays above about 250 WPM or the whole run is faster than 250 WPM, when the rhythm is too even to be a person’s, when they skip part of the snippet, or when they accept a suggestion the game couldn’t have offered. Runs under 75% accuracy don’t count.',
-        'A new best far above your usual speed, or a new player going straight to #1, is also sent to the moderator to look at. The run stays on the board while they do.',
+        'A new best far above your usual speed, or a new player going straight to #1, is also sent to the moderator to look at. The run stays on the board while they do. When the checks improve, the kept top runs are checked again, and the moderator looks at any that fail.',
       ],
     },
     {

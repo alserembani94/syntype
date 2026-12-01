@@ -56,7 +56,8 @@ test('a language link switches in the app; other links are left alone', async ()
   expect(onLanguage).toHaveBeenCalledWith('/go')
   expect(click.defaultPrevented).toBe(true)
   // The dialog must leave other links alone (not prevent them). Record that last, on window, then
-  // stop the navigation ourselves: a real one would take the test's frame away mid-run (it did, now
+  // stop the navigation ourselves (this relies on the click reaching window; if the dialog ever stopped
+  // its propagation, leftAlone stays false and the test fails, though possibly as an iframe error): a real one would take the test's frame away mid-run (it did, now
   // and then, failing the whole browser suite with "Cannot connect to the iframe").
   let leftAlone = false
   const record = (e: Event) => {

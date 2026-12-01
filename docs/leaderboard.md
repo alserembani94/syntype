@@ -178,8 +178,9 @@ Indexes:
 - `bests` by (snippet version, aid combination, WPM), for boards
 - `bests` by player (its primary key), for profiles, deletion, and finding a run: a run is always looked up through its player, never by run id alone
 - `reports` by status, by target and by reporter
+- `logs` by (snippet version, run id), for keeping each board's top 20 and for the re-check's pages (migration 0008)
 
-**Why so few indexes** (code review, task 12): in D1 every index adds a written row whenever its columns change, and rows written are the first free limit reached. So an index is added only where reads would otherwise grow with the whole table on a common path. Small or rarely read tables are scanned instead: `logs` is capped at 20 per snippet; `admin_actions` grows only with moderation; the daily clean-up reads `players` once a day, which costs far less than an index on `last_seen_at` that every daily visit would write to. The unused `bests_by_language` index and `snippet_versions.archived_at` column were dropped (migration 0005).
+**Why so few indexes** (code review, task 12): in D1 every index adds a written row whenever its columns change, and rows written are the first free limit reached. So an index is added only where reads would otherwise grow with the whole table on a common path. Small or rarely read tables are scanned instead (`logs` has one index, above, because the re-check walks it page by page; it's capped at 20 per snippet); `admin_actions` grows only with moderation; the daily clean-up reads `players` once a day, which costs far less than an index on `last_seen_at` that every daily visit would write to. The unused `bests_by_language` index and `snippet_versions.archived_at` column were dropped (migration 0005).
 
 ### Changing the schema
 
