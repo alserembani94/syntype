@@ -38,29 +38,43 @@ describe('plan', () => {
     ])
   })
 
-  it('benchmarks the editor, checks the screen, and runs accessibility last', () => {
+  it('runs the render test for the editor, the page checks last, and lists measurements apart', () => {
+    const checks = plan(modified('src/styles/editor.css'))
     const run = commands(modified('src/styles/editor.css'))
-    expect(run).toContain('npm run bench:renders')
-    expect(run).toContain('npm run check:controls')
-    expect(run).toContain('npm run bench:restyle -- --no-build')
-    expect(run.at(-1)).toBe('npm run check:a11y -- --no-build')
-    expect(plan(modified('src/styles/editor.css')).some((c) => c.kind === 'reminder' && c.command.includes('review-screen'))).toBe(true)
+    expect(run).toContain('npx vitest run src/typing-renders.browser.test.tsx')
+    expect(run.at(-1)).toBe('npm run check:pages')
+    expect(run.some((c) => /bench:|report:|check:visual/.test(c))).toBe(false)
+    const measures = checks.filter((c) => c.kind === 'measure').map((c) => c.command)
+    expect(measures).toEqual(['npm run bench:restyle', 'npm run bench:renders', 'npm run check:visual'])
+    expect(checks.some((c) => c.kind === 'reminder' && c.command.includes('review-screen'))).toBe(true)
   })
 
   it('leaves the slow checks out for a test file alone', () => {
-    expect(commands(modified('src/components/cat.browser.test.tsx'))).not.toContain('npm run check:controls -- --no-build')
-    expect(commands(modified('src/components/cat.browser.test.tsx')).some((c) => c.includes('a11y'))).toBe(false)
+    expect(commands(modified('src/components/cat.browser.test.tsx')).some((c) => c.includes('check:pages'))).toBe(false)
   })
 
-  it('checks the build and its Content Security Policy', () => {
-    expect(commands(modified('index.html'))).toEqual(expect.arrayContaining(['npm run build', 'npm run check:csp']))
+  it('checks the build: its size budget, then the pages', () => {
+    const checks = plan(modified('index.html'))
+    expect(commands(modified('index.html')).slice(-2)).toEqual(['npm run build', 'npm run check:pages'])
+    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run report:bundle'])
   })
 
-  it('checks the changed theme, after the contrast report', () => {
+  it('checks the changed theme, and only that one', () => {
     const css = 'src/themes/themes.css'
     const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="phosphor"]')) + 2
-    const run = commands(modified(css), { [css]: { lines: [line], text: [] } })
-    expect(run.slice(-2)).toEqual(['npm run report:contrast', 'npm run check:a11y -- --no-build --themes phosphor'])
+    const checks = plan(modified(css), { [css]: { lines: [line], text: [] } })
+    expect(commands(modified(css), { [css]: { lines: [line], text: [] } }).at(-1)).toBe('npm run check:pages -- --themes phosphor')
+    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run report:contrast', 'npm run check:visual'])
+  })
+
+  it('never checks every theme: a shared change checks Light and Dark', () => {
+    expect(commands(modified('src/themes/index.ts')).at(-1)).toBe('npm run check:pages')
+  })
+
+  it('checks Light and Dark with the changed theme when a screen changes too', () => {
+    const css = 'src/themes/themes.css'
+    const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="tritanopia"]')) + 2
+    expect(commands(modified(css, 'src/components/Results.tsx'), { [css]: { lines: [line], text: [] } }).at(-1)).toBe('npm run check:pages -- --themes light,dark,tritanopia')
   })
 
   it('runs the API tests and reminds of the schema rule for a migration', () => {

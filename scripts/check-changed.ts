@@ -5,9 +5,11 @@
  * (default origin/main): committed on this branch since it left the base,
  * staged, unstaged and untracked. Prints the plan (each check, why, and which
  * files triggered it); with --run, runs them in order and stops at the first
- * failure. The accessibility check runs alone and last, because it's the
- * slowest. `npm run verify` is the gate before any push to main, whatever
- * this says.
+ * failure. The page checks (check:pages: CSP, controls, then accessibility)
+ * run alone and last, because they're the slowest. Measurements (benchmarks,
+ * reports, screenshots) are listed with when to take them, and never run:
+ * they answer a question rather than pass or fail. `npm run verify` is the
+ * gate before any push to main, whatever this says.
  *
  * The matrix is ROWS below, as data; check-changed.test.ts checks that every
  * pattern still matches a real path, and the example paths each row names.
@@ -24,7 +26,7 @@ export interface Changed {
   status: string
 }
 
-/** One check: a command --run runs, or a reminder it only prints. */
+/** One check: a command --run runs, a reminder it only prints, or a measurement to take when its question comes up. */
 export interface Check {
   /** The command, exactly as a person would type it. */
   command: string
@@ -32,7 +34,7 @@ export interface Check {
   why: string
   /** The files that triggered it. */
   files: string[]
-  kind: 'run' | 'reminder'
+  kind: 'run' | 'reminder' | 'measure'
 }
 
 /** A kind of change: the files that make it (globs), and the checks it needs. */
@@ -171,6 +173,8 @@ export function rowFiles(row: Row, changed: Changed[]): string[] {
 
 /** Files `vitest related` can trace: modules that still exist. */
 const MODULE = '**/*.{ts,tsx,mjs,js}'
+/** The browser test that fails if anything but the editor and status bar renders while typing. */
+const RENDER_TEST = 'src/typing-renders.browser.test.tsx'
 /** Past this many changed modules, the related tests are nearly all of them: run every test instead. */
 const MAX_RELATED = 40
 
@@ -280,6 +284,8 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
     const files = [...new Set([...readers.values()].flat())]
     add(`npx vitest run ${[...readers.keys()].join(' ')}`, 'tests that read the changed files rather than import them', files)
   }
+  if (hit.typing.length && !everyTest)
+    add(`npx vitest run ${RENDER_TEST}`, 'the typing screen: only the editor and status bar render while typing', hit.typing)
   if (hit.server.length) {
     if (!everyTest) add('npx vitest run worker', 'the server: the API tests', hit.server)
     const migrations = hit.server.filter((f) => f.startsWith('migrations/'))
@@ -294,32 +300,33 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
   }
   if (hit.build.length) add('npm run build', 'the build: it fails over the first-load size budget', hit.build)
 
-  // Then the checks that build the app into .visual/ and start a local server, one at a time.
-  // The first one builds; the rest reuse that build (--no-build). bench:renders makes its own profiling build.
-  let built = false
-  const visual = (script: string, why: string, files: string[], extra = '') => {
-    const flags = [built ? '--no-build' : '', extra].filter(Boolean).join(' ')
-    add(`npm run ${script}${flags ? ` -- ${flags}` : ''}`, why, files)
-    built = true
-  }
-  if (hit.theme.length) {
-    add('npm run report:contrast', 'a theme: WCAG contrast of every role pair', hit.theme)
-    built = true
-  }
-  if (hit.build.length) visual('check:csp', 'the build: no Content Security Policy violations', hit.build)
-  if (hit.screen.length) visual('check:controls', 'a screen: every control by keyboard and pointer', hit.screen)
-  if (hit.restyle.length) visual('bench:restyle', 'the editor’s CSS or rendering: what one keystroke restyles (compare with the base)', hit.restyle)
-  if (hit.typing.length) add('npm run bench:renders', 'the typing screen: only the editor and status bar render while typing', hit.typing)
-
-  // Accessibility alone and last: Light and Dark for a screen, the changed themes for a theme.
-  if (hit.screen.length || hit.theme.length) {
+  // Last, alone: the page checks, on one build and server (CSP, controls, then accessibility).
+  // Light and Dark for a screen or the build; the changed themes for a theme. Never every theme:
+  // the T6 pairs test (src/themes/themes.test.ts) already checks every theme's colours.
+  const pages = [...new Set([...hit.screen, ...hit.build, ...hit.theme])]
+  if (pages.length) {
     const themes = hit.theme.length ? changedThemes(hit.theme, diffs) : []
-    const ids = themes === 'all' ? 'all' : [...new Set([...(hit.screen.length ? ['light', 'dark'] : []), ...themes])].join(',')
-    const why = [hit.screen.length && 'a screen: axe in Syntype Light and Dark', hit.theme.length && `a theme: ${themes === 'all' ? 'every theme' : `the changed themes (${themes.join(', ') || 'none'})`}`].filter(Boolean).join('; ')
-    const extra = ids && ids !== 'light,dark' ? `--themes ${ids}` : ''
-    if (ids) visual('check:a11y', why, [...hit.screen, ...hit.theme], extra)
+    const known = themes === 'all' ? [] : themes
+    const ids = [...new Set([...(hit.screen.length || hit.build.length || themes === 'all' ? ['light', 'dark'] : []), ...known])]
+    const why = [
+      hit.screen.length && 'a screen',
+      hit.build.length && 'the build',
+      hit.theme.length && (themes === 'all' ? 'a change shared by every theme (Light and Dark here; the T6 pairs test covers the rest)' : `a theme (${known.join(', ') || 'none named'})`),
+    ]
+      .filter(Boolean)
+      .join('; ')
+    const flags = ids.length && ids.join() !== 'light,dark' ? ` -- --themes ${ids.join(',')}` : ''
+    add(`npm run check:pages${flags}`, `${why}: CSP, controls, then accessibility`, pages)
   }
   if (hit.screen.length) add('Run the review-screen skill on the changed screens (CLAUDE.md, Design system).', 'a screen or component', hit.screen, 'reminder')
+
+  // Measurements: answers to a question, not checks. Listed with when to take them; --run never runs them.
+  if (hit.restyle.length) add('npm run bench:restyle', 'before and after an editor CSS or CodeView change: what one keystroke restyles', hit.restyle, 'measure')
+  if (hit.typing.length)
+    add('npm run bench:renders', 'when a typing-screen change might add React work per key: time per region in the profiling build (which regions render is a test in verify)', hit.typing, 'measure')
+  if (hit.theme.length) add('npm run report:contrast', 'when a theme is added or its colours change: WCAG contrast of every role pair', hit.theme, 'measure')
+  if (hit.build.length) add('npm run report:bundle', 'when the build’s first load is within about 3 KB of its budget: what’s inside each bundle', hit.build, 'measure')
+  if (hit.screen.length || hit.theme.length) add('npm run check:visual', 'for design-system or theme rounds only: screenshots of every state and theme', [...hit.screen, ...hit.theme], 'measure')
   return checks
 }
 
@@ -368,8 +375,20 @@ export function parseDiff(diff: string): ThemeDiff {
 
 // ——— The command ———
 
+const HELP = `npm run check:changed [-- --base <ref>] [--run]
+
+Picks the checks a change needs from the files changed since <ref> (default
+origin/main; committed, staged, unstaged and untracked), and prints the plan:
+each check, why, and the files behind it.
+  --base <ref>  compare with this git ref (from where this branch left it)
+  --run         run the checks in order, stopping at the first failure
+  --help        this text
+Measurements are listed apart, with when to take them; --run never runs them.
+Before any push to main, npm run verify, whatever this says.`
+
 function main() {
   const args = process.argv.slice(2)
+  if (args.includes('--help')) return console.log(HELP)
   const at = args.indexOf('--base')
   const base = at >= 0 ? args[at + 1] : 'origin/main'
   if (!base || base.startsWith('--')) throw new Error('--base needs a git ref: --base origin/main')
@@ -391,6 +410,11 @@ function main() {
   if (reminders.length) {
     console.log('\nBy hand:')
     reminders.forEach((c) => console.log(`  - ${c.command}\n      ${c.why}: ${list(c.files)}`))
+  }
+  const measures = checks.filter((c) => c.kind === 'measure')
+  if (measures.length) {
+    console.log('\nMeasure, when the question comes up (--run never runs these):')
+    measures.forEach((c) => console.log(`  - ${c.command}\n      ${c.why}`))
   }
   console.log('\nBefore any push to main: npm run verify (never skipped).')
   if (!run) return console.log(runs.length ? '\nRun them with: npm run check:changed -- --run' : '')

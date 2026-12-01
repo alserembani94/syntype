@@ -24,6 +24,16 @@ import { allPages, SITE_URL, VIEW_PAGES } from '../src/seo/site'
 const args = process.argv.slice(2)
 const opt = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined)
 const local = args.includes('--local')
+if (args.includes('--help')) {
+  console.log(`npm run check:live [-- --url <origin>] [--local [--no-build]]
+
+Smoke-checks the deployed site (${SITE_URL}): five pages load with their titles,
+mount, and log no errors or CSP violations; the public read-only API answers.
+  --url <origin>  check another deployment
+  --local         check the local build on the visual checks' server instead
+  --no-build      with --local, reuse the last build in .visual/dist-app/`)
+  process.exit(0)
+}
 
 /** The pages to open: each with the title its HTML and the app must show, and what shows it mounted. */
 const pages = allPages(LANGUAGES)
