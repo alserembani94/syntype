@@ -65,20 +65,14 @@ describe('Tailwind and the design system', () => {
     expect(css).toContain('--font-sans: "IBM Plex Sans"')
   })
 
-  it("dark: matches exactly the themes whose color-scheme is dark, and System's dark mode", () => {
-    const themes = read('../themes/themes.css').replace(/\/\*[\s\S]*?\*\//g, '')
-    const dark = [...themes.matchAll(/\[data-syntype-theme="([\w-]+)"\]\s*\{([^}]*)\}/g)]
-      .filter((m) => /color-scheme:\s*dark/.test(m[2]))
-      .map((m) => m[1])
-      .sort()
-    const variant = read('./tailwind-theme.css')
-    const listed = [...new Set([...variant.matchAll(/\[data-syntype-theme="([\w-]+)"\]/g)].map((m) => m[1]))].sort()
-    expect(listed).toEqual(dark)
-    rules('dark:bg-accent')
-    const css = build([]).slice(build([]).indexOf('.dark\\:bg-accent'))
-    expect(css).toContain('[data-syntype-theme="one-dark-pro"]')
+  it("dark: follows data-scheme (each theme's scheme in THEMES), and System's dark mode", () => {
+    // No theme ids in the variant: which themes are dark lives in THEMES (themes.test.ts checks each scheme).
+    expect(read('./tailwind-theme.css')).not.toMatch(/data-syntype-theme="/)
+    const all = build(['dark:bg-accent'])
+    const css = all.slice(all.indexOf('.dark\\:bg-accent'))
+    expect(css).toContain('[data-scheme="dark"]')
     expect(css).toContain('prefers-color-scheme: dark')
-    expect(css).not.toContain('[data-syntype-theme="light"] *')
+    expect(css).not.toContain('[data-scheme="light"] *')
   })
 })
 
@@ -186,14 +180,16 @@ describe('sizes come from the scale (D1)', () => {
 })
 
 describe('what Tailwind scans', () => {
-  // system.css's @source rules, given to Tailwind's own scanner as the build does.
-  const sources = [...read('./system.css').matchAll(/@source (not )?"([^"]+)";/g)].map(([, not, path]) => {
-    const full = resolve(dir, path)
-    const glob = full.search(/[*{]/)
-    const base = glob < 0 ? full : dirname(full.slice(0, glob))
-    return { base, pattern: glob < 0 ? '**/*' : relative(base, full), negated: !!not }
-  })
-  const scanner = new Scanner({ sources })
+  // A stylesheet's @source rules, given to Tailwind's own scanner as the build does.
+  const sourcesOf = (file: string) =>
+    [...read(file).matchAll(/@source (not )?"([^"]+)";/g)].map(([, not, path]) => {
+      const full = resolve(dir, path)
+      const glob = full.search(/[*{]/)
+      if (glob < 0 && existsSync(full) && statSync(full).isFile()) return { base: dirname(full), pattern: relative(dirname(full), full), negated: !!not }
+      const base = glob < 0 ? full : dirname(full.slice(0, glob))
+      return { base, pattern: glob < 0 ? '**/*' : relative(base, full), negated: !!not }
+    })
+  const scanner = new Scanner({ sources: sourcesOf('./system.css') })
   const candidates = new Set(scanner.scan())
 
   it("skips the languages (snippets and suggestion words), so a word in one can't add CSS", () => {
@@ -206,5 +202,15 @@ describe('what Tailwind scans', () => {
   it('still scans the app itself', () => {
     expect(scanner.files.some((f) => f.endsWith('src/App.tsx'))).toBe(true)
     expect(candidates.has('text-muted-foreground')).toBe(true)
+  })
+
+  it("the site's CSS (app.css) skips the admin page and the gallery, which have their own (admin.css)", () => {
+    const site = new Scanner({ sources: [...sourcesOf('./system.css'), ...sourcesOf('./app.css')] })
+    site.scan()
+    expect(site.files.filter((f) => /\/src\/(admin|gallery)\//.test(f))).toEqual([])
+    expect(site.files.some((f) => f.endsWith('src/App.tsx'))).toBe(true)
+    expect(site.files.some((f) => f.endsWith('src/components/ui/button.tsx'))).toBe(true)
+    // admin.css (system.css's sources alone) keeps them.
+    expect(scanner.files.some((f) => f.endsWith('src/gallery/Gallery.tsx'))).toBe(true)
   })
 })

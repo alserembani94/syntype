@@ -17,6 +17,9 @@
       try {
         var theme = JSON.parse(localStorage.getItem('syntype:theme'))
         if (theme && theme !== 'system') document.documentElement.setAttribute('data-syntype-theme', theme)
+        // Its light or dark, for Tailwind's dark: variant (saveTheme keeps it; System has none and follows the computer).
+        var scheme = JSON.parse(localStorage.getItem('syntype:themeScheme'))
+        if (theme && theme !== 'system' && (scheme === 'light' || scheme === 'dark')) document.documentElement.setAttribute('data-scheme', scheme)
       } catch (e) {}
       // The saved code font and size (src/lib/fonts.ts, applyCodeFont): requested now, so the code doesn't switch fonts after it shows.
       try {

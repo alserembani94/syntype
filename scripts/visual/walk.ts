@@ -6,6 +6,7 @@
  * theme, is reopened per theme.
  */
 import { chromium, type Browser, type Page } from 'playwright'
+import { schemeOf } from '../../src/themes'
 import { BASE, FIXED_NOW, THEME_IDS, VIEWPORTS, type ViewportName } from './config'
 import { fontsLoaded, HISTORY_PATH, settlePicker, STATES, type State } from './states'
 import { SESSION_COOKIE, testSession } from './session'
@@ -109,7 +110,14 @@ export async function walk(visit: Visit, filter: Filter = {}) {
         }
         const { ctx, page } = await openState(browser, state, viewport, themes[0])
         for (const theme of themes) {
-          await page.evaluate((id) => document.documentElement.setAttribute('data-syntype-theme', id), theme)
+          // As applyTheme does: its colours and its light or dark (for Tailwind's dark: variant).
+          await page.evaluate(
+            ({ id, scheme }) => {
+              document.documentElement.setAttribute('data-syntype-theme', id)
+              document.documentElement.setAttribute('data-scheme', scheme ?? 'light')
+            },
+            { id: theme, scheme: schemeOf(theme) },
+          )
           await settle(page)
           await visit(page, { state, theme, viewport })
         }

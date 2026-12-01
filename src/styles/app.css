@@ -8,6 +8,9 @@
  * whole folder, unused ones would be shipped). src/styles/tailwind.test.ts
  * checks this list against what the site imports.
  */
+/* The admin page and the component gallery have their own stylesheet (admin.css); none of their classes ship to the site. */
+@source not "../admin";
+@source not "../gallery";
 /* The privacy and fair-play pages are written by this script, with utility classes in it. */
 @source "../../scripts/build-pages.mjs";
 @source not "../components/ui";

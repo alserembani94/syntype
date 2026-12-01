@@ -9,11 +9,22 @@ import { load, save } from '../lib/storage'
 export const THEME_SECTIONS = ['Syntype', 'High contrast', 'Dark', 'Light', 'Colour vision', 'Retro'] as const
 type ThemeSection = (typeof THEME_SECTIONS)[number]
 
+/** Light or dark: the theme's color-scheme, and what Tailwind's dark: variant follows (data-scheme). */
+type Scheme = 'light' | 'dark'
+
+/** The palettes in src/design/primitives.css (--<family>-…); a theme's colours are all from its own (rule T5). */
+export const FAMILIES = ['syntype', 'onedark', 'primer-light', 'primer-dark', 'vscode'] as const
+export type Family = (typeof FAMILIES)[number]
+
 export interface Theme {
   /** Stable id: the data-syntype-theme value and the saved setting. */
   id: string
   name: string
   section: ThemeSection
+  /** The palette its colours come from: every value in its block is a --<family>-… primitive (T5). */
+  family: Family
+  /** Light or dark, as its block's color-scheme says (themes.test.ts checks). System has none: it follows the computer. */
+  scheme?: Scheme
   /** Where the colours come from, shown in the picker. */
   credit?: string
   /** For the picker's swatches: the theme ids to show (System shows both of its own). */
@@ -29,30 +40,54 @@ export type Deficiency = 'protanopia' | 'deuteranopia' | 'tritanopia'
 export const SYSTEM_THEME = 'system'
 
 export const THEMES: Theme[] = [
-  { id: SYSTEM_THEME, name: 'System', section: 'Syntype', credit: 'light or dark, as your computer is', swatches: ['light', 'dark'], wcag: 'AA' },
-  { id: 'light', name: 'Syntype Light', section: 'Syntype', wcag: 'AA' },
-  { id: 'dark', name: 'Syntype Dark', section: 'Syntype', wcag: 'AA' },
-  { id: 'hc-black', name: 'Dark High Contrast', section: 'High contrast', credit: 'VS Code', wcag: 'AA' },
-  { id: 'hc-light', name: 'Light High Contrast', section: 'High contrast', credit: 'VS Code', wcag: 'AA' },
-  { id: 'one-dark-pro', name: 'One Dark Pro', section: 'Dark', credit: 'Binaryify' },
-  { id: 'github-light', name: 'GitHub Light', section: 'Light', credit: 'GitHub', wcag: 'AA' },
-  { id: 'protanopia', name: 'Protanopia', section: 'Colour vision', credit: 'red-blind · on GitHub Dark', vision: 'protanopia', wcag: 'AA' },
-  { id: 'deuteranopia', name: 'Deuteranopia', section: 'Colour vision', credit: 'green-blind · on GitHub Dark', vision: 'deuteranopia', wcag: 'AA' },
-  { id: 'tritanopia', name: 'Tritanopia', section: 'Colour vision', credit: 'blue-blind · on GitHub Dark', vision: 'tritanopia', wcag: 'AA' },
-  { id: 'phosphor', name: 'Green Phosphor', section: 'Retro', credit: 'terminal', wcag: 'AA' },
+  { id: SYSTEM_THEME, name: 'System', section: 'Syntype', family: 'syntype', credit: 'light or dark, as your computer is', swatches: ['light', 'dark'], wcag: 'AA' },
+  { id: 'light', name: 'Syntype Light', section: 'Syntype', family: 'syntype', scheme: 'light', wcag: 'AA' },
+  { id: 'dark', name: 'Syntype Dark', section: 'Syntype', family: 'syntype', scheme: 'dark', wcag: 'AA' },
+  { id: 'hc-black', name: 'Dark High Contrast', section: 'High contrast', family: 'vscode', scheme: 'dark', credit: 'VS Code', wcag: 'AA' },
+  { id: 'hc-light', name: 'Light High Contrast', section: 'High contrast', family: 'vscode', scheme: 'light', credit: 'VS Code', wcag: 'AA' },
+  { id: 'one-dark-pro', name: 'One Dark Pro', section: 'Dark', family: 'onedark', scheme: 'dark', credit: 'Binaryify' },
+  { id: 'github-light', name: 'GitHub Light', section: 'Light', family: 'primer-light', scheme: 'light', credit: 'GitHub', wcag: 'AA' },
+  { id: 'protanopia', name: 'Protanopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'red-blind · on GitHub Dark', vision: 'protanopia', wcag: 'AA' },
+  { id: 'deuteranopia', name: 'Deuteranopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'green-blind · on GitHub Dark', vision: 'deuteranopia', wcag: 'AA' },
+  { id: 'tritanopia', name: 'Tritanopia', section: 'Colour vision', family: 'primer-dark', scheme: 'dark', credit: 'blue-blind · on GitHub Dark', vision: 'tritanopia', wcag: 'AA' },
+  { id: 'phosphor', name: 'Green Phosphor', section: 'Retro', family: 'syntype', scheme: 'dark', credit: 'terminal', wcag: 'AA' },
 ]
 
 export const getTheme = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES[0]
 
+/** A theme's light or dark scheme; none for System (or an unknown id), which follows the computer. */
+export const schemeOf = (id: string): Scheme | undefined => THEMES.find((t) => t.id === id)?.scheme
+
+/**
+ * The attributes that put a theme on an element: data-syntype-theme picks its
+ * colours (themes.css) and data-scheme its light or dark (Tailwind's dark:
+ * variant, tailwind-theme.css). System sets neither and follows the computer.
+ * For a swatch or a themed panel: spread onto the element.
+ */
+export const themeAttrs = (id: string) =>
+  id === SYSTEM_THEME ? {} : { 'data-syntype-theme': id, 'data-scheme': schemeOf(id) }
+
 /**
  * Shows a theme on the page. Also used to preview one while the picker is open;
- * index.html applies the saved theme the same way before the first paint.
+ * index.html applies the saved theme the same way before the first paint, from
+ * the scheme saveTheme keeps beside it ('themeScheme').
  */
 export function applyTheme(id: string) {
   const root = document.documentElement
+  const scheme = schemeOf(id)
   if (id === SYSTEM_THEME) root.removeAttribute('data-syntype-theme')
   else root.setAttribute('data-syntype-theme', id)
+  if (scheme) root.setAttribute('data-scheme', scheme)
+  else root.removeAttribute('data-scheme')
 }
 
-export const loadTheme = () => getTheme(load('theme', SYSTEM_THEME)).id
-export const saveTheme = (id: string) => save('theme', id)
+/** The saved theme. Also refreshes the scheme index.html boots with, for a theme saved before it was kept. */
+export function loadTheme() {
+  const id = getTheme(load('theme', SYSTEM_THEME)).id
+  if (load<Scheme | null>('themeScheme', null) !== (schemeOf(id) ?? null)) save('themeScheme', schemeOf(id) ?? null)
+  return id
+}
+export function saveTheme(id: string) {
+  save('theme', id)
+  save('themeScheme', schemeOf(id) ?? null)
+}

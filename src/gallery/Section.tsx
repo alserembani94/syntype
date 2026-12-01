@@ -8,6 +8,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import { Switch } from '@/components/ui/switch'
+import { themeAttrs } from '@/themes'
 import { GALLERY_THEMES } from './contents'
 
 export function Section({ id, title, note, children }: { id: string; title: string; note?: ReactNode; children: ReactNode }) {
@@ -42,7 +43,7 @@ export function Section({ id, title, note, children }: { id: string; title: stri
 function ThemedPanel({ theme, name, children }: { theme: string; name: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   return (
-    <div ref={ref} data-syntype-theme={theme} className="grid gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <div ref={ref} {...themeAttrs(theme)} className="grid gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
       <p className="text-xs font-medium text-muted-foreground">{name}</p>
       <UNSAFE_PortalProvider getContainer={() => ref.current}>{children}</UNSAFE_PortalProvider>
     </div>
