@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Button } from '@/components/ui/button'
-import { wcagViolations } from '@/test/axe'
+import { AXE_EXEMPTIONS, wcagViolations } from '@/test/axe'
 import { mount } from '@/test/mount'
 import { THEMES, SYSTEM_THEME } from '@/themes'
 import { AccountMenu } from './account-menu'
@@ -11,13 +11,6 @@ import { Picker } from './picker'
 import { ReportDialog } from './report-dialog'
 import { Toaster } from './toast'
 import { useToast } from './use-toast'
-
-/**
- * The picker's list scrolls but isn't itself focusable: focus stays in the
- * search box and ↑ ↓ move a virtual highlight through the list, scrolling it
- * (the WAI-ARIA combobox pattern), so keyboard users reach every row.
- */
-const PICKER_LIST = { rule: 'scrollable-region-focusable', selector: '[data-slot="command-list"]', why: 'virtual focus from the search box' }
 
 /**
  * Contrast failures that remain, in One Dark Pro only (as KNOWN_FAILURES in
@@ -92,6 +85,6 @@ describe.each(THEME_IDS)('%s', (theme) => {
       theme,
     )
     await userEvent.keyboard('{ArrowDown}')
-    expect(await wcagViolations([PICKER_LIST])).toEqual([])
+    expect(await wcagViolations([AXE_EXEMPTIONS.commandList])).toEqual([])
   })
 })

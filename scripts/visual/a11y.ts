@@ -1,18 +1,28 @@
 /**
  * npm run check:a11y [-- options]
  *
- * Runs axe-core on every state × theme × viewport (contrast differs by theme,
- * target size by viewport) and writes .visual/a11y-<label>/report.json and
- * summary.md. A failure is a WCAG 2.0–2.2 level A or AA rule; axe's
- * best-practice rules are reported but don't fail. Exits 1 on any failure,
- * unless --record (for the baseline, which records today's failures).
- *   --label <name>  --record  --no-build  --states  --themes  --viewports
+ * Runs axe-core on every state × theme × viewport and writes
+ * .visual/a11y-<label>/report.json and summary.md. A failure is a WCAG 2.0–2.2
+ * level A or AA rule; axe's best-practice rules are reported but don't fail.
+ * Exits 1 on any failure, unless --record (for the baseline, which records
+ * today's failures).
+ *
+ * Themes change only colours, so every rule runs once per state × viewport, in
+ * the first theme, and the other themes run only color-contrast (target size
+ * and the rest differ by viewport, not theme). By default the themes are
+ * Syntype Light and One Dark Pro (the theme with the documented exemption);
+ * `--themes all` checks every theme. The gallery's states are left out by
+ * default, since src/gallery/gallery.browser.test.tsx runs axe on the gallery
+ * in every theme; name them with --states to include them.
+ *   --label <name>  --record  --no-build  --states a,b  --themes a,b|all  --viewports phone,desktop
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { AXE_EXEMPTIONS } from '../../src/test/axe'
 import { OUT_DIR } from './config'
 import { build, startServer } from './server'
+import { STATES } from './states'
 import { parseFilter, walk } from './walk'
 
 const args = process.argv.slice(2)
@@ -26,18 +36,16 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/
 
 /** The WCAG levels we fail on (our bar: WCAG 2.2 AA). */
 const FAIL_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
-/**
- * Findings that aren't failures, each with its reason (as in src/test/axe.ts).
- * The pickers' list is a combobox's popup: the keyboard moves through it from
- * the search box (virtual focus, aria-activedescendant), so the list itself
- * needs no tab stop.
- */
-const EXEMPTIONS = [
-  { rule: 'scrollable-region-focusable', selector: '[data-slot="command-list"]', why: 'virtual focus from the search box' },
-  // The one theme outside WCAG AA (rule T6): One Dark Pro keeps its own comment and error colours (3.73, 4.38 and
-  // 3.97:1 where they fail). Documented in docs/contrast-testing.md; every other theme must have no contrast failure.
-  { rule: 'color-contrast', selector: '[data-syntype-theme="one-dark-pro"]', why: 'One Dark Pro stays faithful to its source colours' },
-]
+/** Findings that aren't failures, each with its reason: the shared list in src/test/axe.ts. */
+const EXEMPTIONS = Object.values(AXE_EXEMPTIONS).map(({ rule, selector }) => ({ rule, selector }))
+
+/** The default themes: light, and One Dark Pro for its exemption. `--themes all` checks every theme. */
+const DEFAULT_THEMES = ['light', 'one-dark-pro']
+const filter = parseFilter(args)
+if (!filter.themes) filter.themes = DEFAULT_THEMES
+else if (filter.themes.join() === 'all') delete filter.themes
+// The gallery has its own axe test in every theme (src/gallery/gallery.browser.test.tsx).
+filter.states ??= STATES.filter((s) => s.area !== 'Gallery').map((s) => s.id)
 
 interface Hit {
   state: string
@@ -67,7 +75,7 @@ const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.
 const rules = new Map<string, Rule>()
 let checked = 0
 try {
-  await walk(async (page, { state, theme, viewport }) => {
+  await walk(async (page, { state, theme, viewport, first }) => {
     // axe uses the page's timers, which the typing states pause; nothing is captured here, so let time run.
     await page.clock.resume()
     // Finish every running transition, as screenshots do: themes cross-fade their colours, and contrast
@@ -84,15 +92,17 @@ try {
     // evaluate() runs outside the page's CSP, so axe needs no script tag.
     await page.evaluate(axeSource)
     const result = await page.evaluate(
-      async ({ tags, exemptions }) => {
+      async ({ tags, exemptions, all }) => {
         const axe = (window as unknown as { axe: { run: (ctx: Document, opts: object) => Promise<{ violations: { id: string; help: string; helpUrl: string; impact: string | null; tags: string[]; nodes: { target: string[] }[] }[] }> } }).axe
-        const r = await axe.run(document, { runOnly: { type: 'tag', values: [...tags, 'best-practice'] }, resultTypes: ['violations'] })
+        // Every rule in the first theme; after that only contrast, the one thing a theme changes.
+        const runOnly = all ? { type: 'tag', values: [...tags, 'best-practice'] } : { type: 'rule', values: ['color-contrast'] }
+        const r = await axe.run(document, { runOnly, resultTypes: ['violations'] })
         const exempt = (rule: string, target: string) => exemptions.some((e) => e.rule === rule && document.querySelector(target)?.closest(e.selector))
         return r.violations
           .map((v) => ({ id: v.id, help: v.help, helpUrl: v.helpUrl, impact: v.impact, tags: v.tags, targets: v.nodes.map((n) => n.target.join(' ')).filter((t) => !exempt(v.id, t)) }))
           .filter((v) => v.targets.length)
       },
-      { tags: FAIL_TAGS, exemptions: EXEMPTIONS },
+      { tags: FAIL_TAGS, exemptions: EXEMPTIONS, all: first },
     )
     checked++
     for (const v of result) {
@@ -108,7 +118,7 @@ try {
       rule.hits.push({ state: state.id, theme, viewport, nodes: v.targets.length, targets: v.targets.slice(0, 5) })
       rules.set(v.id, rule)
     }
-  }, parseFilter(args))
+  }, filter, { quickThemes: true })
 } finally {
   await server.stop()
 }
@@ -121,7 +131,7 @@ const uniq = (xs: string[]) => [...new Set(xs)]
 const md = [
   `# Accessibility: ${label}`,
   '',
-  `${checked} pages checked (state × theme × viewport). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
+  `${checked} pages checked (state × theme × viewport; every rule in the first theme, colour contrast in the rest). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
   '',
   '| Rule | Fails | WCAG | Impact | Pages | States | Themes |',
   '| --- | --- | --- | --- | --- | --- | --- |',
