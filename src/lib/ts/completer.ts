@@ -5,7 +5,7 @@
  */
 import * as ts from 'ts-lang'
 import type { ServiceEntry, ServiceRequest, ServiceResponse } from '../service'
-import type { SuggestionKind } from '../../languages/types'
+import { LANGUAGE_DEFAULTS, type SuggestionKind } from '../../languages/types'
 
 /** One file per language; only the one being typed is in the program. */
 const FILES: Record<string, string> = { typescript: '/main.ts', javascript: '/main.js' }
@@ -102,7 +102,7 @@ export function createCompleter(files: Record<string, string>): Completer {
       if (!r) return { entries: [] }
       // VS Code: no commit characters where a new name is being declared; '(' is
       // added because "complete function calls" is off by default.
-      const defaults = r.defaultCommitCharacters ?? ['.', ',', ';']
+      const defaults = r.defaultCommitCharacters ?? LANGUAGE_DEFAULTS.serviceCommitCharacters
       const entries: ServiceEntry[] = []
       for (const e of r.entries) {
         if (e.name.startsWith('__')) continue
@@ -110,7 +110,7 @@ export function createCompleter(files: Record<string, string>): Completer {
         // ("warning" entries). VS Code shows them, without commit characters.
         const plain = e.kind === 'warning'
         const kind = plain ? 'word' : kindOf(e.kind)
-        const commit = kind === 'string' || plain ? undefined : [...(e.commitCharacters ?? defaults), '(']
+        const commit = kind === 'string' || plain ? undefined : [...(e.commitCharacters ?? defaults), LANGUAGE_DEFAULTS.callCommitCharacter]
         entries.push({
           name: e.name,
           kind,

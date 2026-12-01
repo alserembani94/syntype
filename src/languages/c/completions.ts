@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('printf puts', 'function'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** A standard header's names, on when the snippet has `#include <name.h>`. */
 function header(name: string, globals: CompletionItem[]): VocabularyPack {

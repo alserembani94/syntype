@@ -1,11 +1,8 @@
-import type { CompletionItem, Language, SuggestionKind, VocabularyPack } from '../types'
+import { items, type Language, type VocabularyPack } from '../types'
 import { meta } from './meta'
 import { parseSnippets } from '../snippets'
 import { python } from '../python'
 import raw from './snippets.txt?raw'
-
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
 
 /**
  * LangChain 1.x for Python (langchain, langchain_core, langchain_text_splitters),
@@ -42,6 +39,7 @@ const langchainPack: VocabularyPack = {
 export const langchain: Language = {
   ...python,
   ...meta,
+  blurb: 'prompts, LCEL chains, structured output, tools, agents and retrieval',
   completion: { ...python.completion, packs: [...(python.completion?.packs ?? []), langchainPack] },
   snippets: parseSnippets(raw),
 }

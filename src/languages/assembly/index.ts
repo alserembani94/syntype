@@ -11,6 +11,8 @@ const KEYWORDS =
 
 export const assembly: Language = {
   ...meta,
+  blurb: 'NASM syntax, syscalls, loops, string functions and a bubble sort',
+  autoCloseSource: 'Extension 13xforever.language-x86-64-assembly',
   // NASM style: labels at column 0, instructions and data one level in.
   indentSize: 4,
   highlight: {

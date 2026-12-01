@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('NSString NSArray', 'class'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** A framework, on when the snippet imports it: `#import <Name/Name.h>` or `@import Name;`. */
 function framework(name: string, globals: CompletionItem[]): VocabularyPack {

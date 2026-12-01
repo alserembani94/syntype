@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('listOf mapOf', 'function'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type VocabularyPack } from '../types'
 
 /** The standard library, imported by default: always on. */
 const stdlib: VocabularyPack = {

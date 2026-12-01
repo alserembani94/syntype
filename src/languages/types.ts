@@ -119,6 +119,8 @@ interface CompletionConfig {
    * ready, and if it fails, suggestions fall back to keywords, packs and typed words.
    */
   service?: () => CompletionService
+  /** The service's name, shown on the languages page, e.g. "TypeScript". Required with `service`. */
+  serviceName?: string
   /** Characters that ask the service for suggestions, e.g. "." or a quote. */
   triggerCharacters?: string[]
   /** Passed to the service with each request, for services that handle several languages. */
@@ -151,6 +153,17 @@ export interface Language {
   symbolic?: boolean
   /** File extension without the dot, e.g. "js". */
   extension: string
+  /**
+   * One line on what the snippets cover, written from the snippets themselves:
+   * its page's description and intro (src/seo/site.ts) and the languages page.
+   * A track sets its own, or it would repeat its base language's.
+   */
+  blurb: string
+  /**
+   * Where the auto-close pairs come from: VS Code's language-configuration.json,
+   * or the most used extension where VS Code has none. Shown on the languages page.
+   */
+  autoCloseSource: string
   highlight: HighlightRules
   /** Width of one indentation level: spaces per level, or how wide a tab displays. Defaults to 2. */
   indentSize?: number
@@ -174,6 +187,57 @@ export type LanguageMeta = Pick<Language, 'id' | 'name' | 'category' | 'aliases'
 /** A snippet without its text, for lists and counts. */
 export type SnippetInfo = Pick<Snippet, 'name' | 'length'>
 
-/** What the first load holds for every language (catalog.ts); a full Language has this and more. */
+/** A language's identity and its snippets' names and lengths (snippetIndex.ts, loaded on demand); a full Language has this and more. */
 export type LanguageInfo = LanguageMeta & { snippets: readonly SnippetInfo[] }
 
+
+/**
+ * What the engine uses when a language leaves a setting out. Everything that
+ * reads these settings goes through settingsOf() rather than repeating them.
+ */
+export const LANGUAGE_DEFAULTS = {
+  indentSize: 2,
+  indentOffset: 0,
+  /** R4: longest line, roughly what the editor shows on desktop without scrolling sideways. A language may only lower it. */
+  maxLineLength: 88,
+  autoClosingPairs: [
+    { open: '{', close: '}' },
+    { open: '[', close: ']' },
+    { open: '(', close: ')' },
+  ] as AutoClosingPair[],
+  /** VS Code's default `autoCloseBefore`: only auto-close when the next character is one of these. */
+  autoCloseBefore: ';:.,=}])> \n\t',
+  wordChar: /[\w$]/,
+  memberTriggers: ['.'],
+  /**
+   * TypeScript's default commit characters, for a completion list that names none
+   * (src/lib/ts/completer.ts). A language without a service has no commit characters.
+   */
+  serviceCommitCharacters: ['.', ',', ';'],
+  /** Added to every service entry's commit characters: VS Code's "complete function calls" is off by default. */
+  callCommitCharacter: '(',
+}
+
+/** The settings settingsOf() fills in; any object with some of them will do. */
+type LanguageSettings = Partial<Pick<Language, 'indentSize' | 'indentWithTabs' | 'indentOffset' | 'maxLineLength' | 'autoClosingPairs' | 'autoCloseBefore' | 'completion'>>
+
+/** A language's settings with every default filled in. */
+export function settingsOf(lang: LanguageSettings) {
+  const c = lang.completion
+  return {
+    indentSize: lang.indentSize ?? LANGUAGE_DEFAULTS.indentSize,
+    indentWithTabs: !!lang.indentWithTabs,
+    indentOffset: lang.indentOffset ?? LANGUAGE_DEFAULTS.indentOffset,
+    maxLineLength: Math.min(LANGUAGE_DEFAULTS.maxLineLength, lang.maxLineLength ?? LANGUAGE_DEFAULTS.maxLineLength),
+    autoClosingPairs: lang.autoClosingPairs ?? LANGUAGE_DEFAULTS.autoClosingPairs,
+    autoCloseBefore: lang.autoCloseBefore ?? LANGUAGE_DEFAULTS.autoCloseBefore,
+    wordChar: c?.wordChar ?? LANGUAGE_DEFAULTS.wordChar,
+    memberTriggers: c?.memberTriggers ?? LANGUAGE_DEFAULTS.memberTriggers,
+    triggerCharacters: c?.triggerCharacters ?? [],
+    commitCharacters: c?.service ? [...LANGUAGE_DEFAULTS.serviceCommitCharacters, LANGUAGE_DEFAULTS.callCommitCharacter] : [],
+  }
+}
+
+/** Shorthand for a vocabulary pack: items('append extend pop', 'method'). */
+export const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
+  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))

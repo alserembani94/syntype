@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('iter map collect', 'method'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** Matches `use std::<module>` (including `use std::<module>::{...}`). */
 const uses = (module: string) => new RegExp(`^\\s*use\\s+std::${module}\\b`, 'm')

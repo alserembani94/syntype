@@ -9,6 +9,8 @@ const KEYWORDS =
 
 export const cobol: Language = {
   ...meta,
+  blurb: 'fixed-format divisions, PERFORM loops, EVALUATE and reports',
+  autoCloseSource: 'Extension bitlang.cobol (`cobol.configuration.json` in spgennard/vscode_cobol)',
   // Fixed format: code starts at column 8 (Area A); statements at column 12
   // (Area B), then 4 columns per level. Nothing past column 72.
   indentOffset: 7,

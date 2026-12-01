@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const cpp: Language = {
   ...meta,
+  blurb: 'classes and RAII, templates, smart pointers, ranges and an LRU cache',
+  autoCloseSource: 'VS Code, `extensions/cpp/language-configuration.json`',
   // VS Code's default, as for C.
   indentSize: 4,
   highlight: {

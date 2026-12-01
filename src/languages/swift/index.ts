@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const swift: Language = {
   ...meta,
+  blurb: 'structs, protocols, optionals, Codable, async/await, actors and SwiftUI views',
+  autoCloseSource: 'VS Code, `extensions/swift/language-configuration.json`',
   // Xcode's default: 4 spaces, braces on the same line.
   indentSize: 4,
   highlight: {

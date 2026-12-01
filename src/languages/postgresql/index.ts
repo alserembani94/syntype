@@ -9,6 +9,8 @@ const KEYWORDS =
 
 export const postgresql: Language = {
   ...meta,
+  blurb: 'joins, window functions, upserts, recursive queries and triggers',
+  autoCloseSource: 'VS Code, `extensions/sql/language-configuration.json`',
   indentSize: 2,
   highlight: {
     // Written uppercase, as in the PostgreSQL docs; matched in any case, like SQL.

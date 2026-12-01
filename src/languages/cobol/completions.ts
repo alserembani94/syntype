@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('UPPER-CASE TRIM', 'function'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type VocabularyPack } from '../types'
 
 /** Intrinsic functions, written after the FUNCTION keyword. Data names come from words typed earlier. */
 const intrinsics: VocabularyPack = {

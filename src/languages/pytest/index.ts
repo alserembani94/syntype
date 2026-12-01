@@ -1,11 +1,8 @@
-import type { CompletionItem, Language, SuggestionKind, VocabularyPack } from '../types'
+import { items, type Language, type VocabularyPack } from '../types'
 import { meta } from './meta'
 import { parseSnippets } from '../snippets'
 import { python } from '../python'
 import raw from './snippets.txt?raw'
-
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
 
 /** pytest's API and built-in fixtures, always on in this track. */
 const pytestPack: VocabularyPack = {
@@ -27,6 +24,7 @@ const pytestPack: VocabularyPack = {
 export const pytest: Language = {
   ...python,
   ...meta,
+  blurb: 'fixtures, parametrize, pytest.raises, monkeypatch and tmp_path',
   completion: { ...python.completion, packs: [...(python.completion?.packs ?? []), pytestPack] },
   snippets: parseSnippets(raw),
 }

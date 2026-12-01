@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const java: Language = {
   ...meta,
+  blurb: 'records, sealed types, pattern matching, streams, collectors and CompletableFuture',
+  autoCloseSource: 'VS Code, `extensions/java/language-configuration.json`',
   // Oracle's code conventions and IntelliJ's default: 4 spaces, braces on the same line.
   indentSize: 4,
   highlight: {

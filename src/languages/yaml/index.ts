@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const yaml: Language = {
   ...meta,
+  blurb: 'GitHub Actions, Docker Compose, Kubernetes and OpenAPI files',
+  autoCloseSource: 'VS Code, `extensions/yaml/language-configuration.json`',
   indentSize: 2,
   highlight: {
     keywords: ['true', 'false', 'null'],

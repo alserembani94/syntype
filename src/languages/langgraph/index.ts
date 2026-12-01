@@ -1,11 +1,8 @@
-import type { CompletionItem, Language, SuggestionKind, VocabularyPack } from '../types'
+import { items, type Language, type VocabularyPack } from '../types'
 import { meta } from './meta'
 import { parseSnippets } from '../snippets'
 import { python } from '../python'
 import raw from './snippets.txt?raw'
-
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
 
 /**
  * LangGraph 1.x's graph API (langgraph.graph, langgraph.checkpoint.memory,
@@ -34,6 +31,7 @@ const langgraphPack: VocabularyPack = {
 export const langgraph: Language = {
   ...python,
   ...meta,
+  blurb: 'state graphs, reducers, routing, checkpoints and human approval',
   completion: { ...python.completion, packs: [...(python.completion?.packs ?? []), langgraphPack] },
   snippets: parseSnippets(raw),
 }

@@ -1,28 +1,12 @@
 /**
  * What the languages page (`npm run build:languages`) shows for each language:
- * its settings read from the language itself, plus its style and auto-close
- * source from docs/languages.md, so the page can't drift from the code.
+ * its settings, blurb and auto-close source read from the language itself, plus
+ * its style from docs/languages.md, so the page can't drift from the code.
  */
-import type { AutoClosingPair, Language, SnippetLength } from './types'
-
-/** The defaults the engine uses when a language leaves a setting out. */
-const DEFAULT_PAIRS = [
-  { open: '(', close: ')' },
-  { open: '[', close: ']' },
-  { open: '{', close: '}' },
-]
-const DEFAULT_WORD = /[\w$]/
-const DEFAULT_MEMBER_TRIGGERS = ['.']
-const DEFAULT_INDENT = 2
-const DEFAULT_LINE = 88
-/** TypeScript's default commit characters, plus ( (src/lib/ts/completer.ts); languages without a service have none. */
-const SERVICE_COMMIT = ['.', ',', ';', '(']
+import { settingsOf, type Language, type SnippetLength } from './types'
 
 export interface StyleRow {
-  section: string
   style: string
-  indent: string
-  covers: string
 }
 
 interface RuleUse {
@@ -42,7 +26,9 @@ export interface LanguageSpec {
   basedOn?: string
   symbolic: boolean
   style?: StyleRow
-  autoCloseSource?: string
+  /** What the snippets cover (the language's blurb). */
+  covers: string
+  autoCloseSource: string
   indent: string
   maxLineLength: number
   autoClose: { pair: string; notIn: string[] }[]
@@ -86,21 +72,18 @@ function tableAfter(markdown: string, marker: string): Map<string, string[]> {
   return rows
 }
 
-/** The two tables in docs/languages.md, keyed by language name. */
+/** The style table in docs/languages.md, keyed by language name. */
 export function readLanguageDoc(markdown: string) {
   const styles = new Map<string, StyleRow>()
-  for (const [name, [section, style, indent, covers]] of tableAfter(markdown, '## At a glance'))
-    styles.set(name, { section, style, indent, covers })
-  const autoClose = new Map<string, string>()
-  for (const [name, [source]] of tableAfter(markdown, '| Language | Auto-close pairs from |')) autoClose.set(name, source)
-  return { styles, autoClose }
+  for (const [name, [style]] of tableAfter(markdown, '## At a glance')) styles.set(name, { style })
+  return { styles }
 }
 
 function indentOf(lang: Language): string {
-  const size = lang.indentSize ?? DEFAULT_INDENT
-  if (lang.indentWithTabs) return `tabs, shown ${size} wide`
-  const offset = lang.indentOffset ? ` after ${lang.indentOffset} columns` : ''
-  return `${size} spaces${offset}`
+  const { indentSize, indentWithTabs, indentOffset } = settingsOf(lang)
+  if (indentWithTabs) return `tabs, shown ${indentSize} wide`
+  const offset = indentOffset ? ` after ${indentOffset} columns` : ''
+  return `${indentSize} spaces${offset}`
 }
 
 function rulesFor(lang: Language): RuleUse[] {
@@ -122,6 +105,7 @@ function rulesFor(lang: Language): RuleUse[] {
 export function describeLanguage(lang: Language, doc: ReturnType<typeof readLanguageDoc>, added: string | null = null): LanguageSpec {
   const c = lang.completion
   const h = lang.highlight
+  const settings = settingsOf(lang)
   return {
     id: lang.id,
     added,
@@ -132,10 +116,11 @@ export function describeLanguage(lang: Language, doc: ReturnType<typeof readLang
     basedOn: lang.basedOn,
     symbolic: !!lang.symbolic,
     style: doc.styles.get(lang.name),
-    autoCloseSource: doc.autoClose.get(lang.name),
+    covers: lang.blurb,
+    autoCloseSource: lang.autoCloseSource,
     indent: indentOf(lang),
-    maxLineLength: Math.min(DEFAULT_LINE, lang.maxLineLength ?? DEFAULT_LINE),
-    autoClose: ((lang.autoClosingPairs ?? DEFAULT_PAIRS) as AutoClosingPair[]).map((p) => ({ pair: p.open + p.close, notIn: p.notIn ?? [] })),
+    maxLineLength: settings.maxLineLength,
+    autoClose: settings.autoClosingPairs.map((p) => ({ pair: p.open + p.close, notIn: p.notIn ?? [] })),
     highlight: {
       keywords: h.keywords.length,
       types: h.types?.length ?? 0,
@@ -145,11 +130,11 @@ export function describeLanguage(lang: Language, doc: ReturnType<typeof readLang
       commands: h.commands,
     },
     suggestions: {
-      service: c?.service ? 'TypeScript' : undefined,
-      wordChar: (c?.wordChar ?? DEFAULT_WORD).source,
-      memberTriggers: c?.memberTriggers ?? DEFAULT_MEMBER_TRIGGERS,
-      triggerCharacters: c?.triggerCharacters ?? [],
-      commitCharacters: c?.service ? SERVICE_COMMIT : [],
+      service: c?.service ? (c.serviceName ?? 'a language service') : undefined,
+      wordChar: settings.wordChar.source,
+      memberTriggers: settings.memberTriggers,
+      triggerCharacters: settings.triggerCharacters,
+      commitCharacters: settings.commitCharacters,
       packs: (c?.packs ?? []).map((p) => ({
         name: p.name,
         switchedOnBy: p.detect?.source,

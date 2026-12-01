@@ -8,7 +8,7 @@
  * - fuzzy matching where the first letter must hit a word start or camelCase hump
  */
 import type { Run } from './engine'
-import type { CompletionItem, Language, SuggestionKind } from '../languages/types'
+import { settingsOf, type CompletionItem, type Language, type SuggestionKind } from '../languages/types'
 import { tokenize } from './tokenize'
 import type { CompletionService, ServiceEntry } from './service'
 
@@ -52,6 +52,7 @@ export interface SuggestConfig {
 /** Builds the suggestion setup for one snippet in one language. */
 export function buildSuggestConfig(code: string, lang: Language, withService = true): SuggestConfig {
   const classes = tokenize(code, lang.highlight)
+  const settings = settingsOf(lang)
   const packs = (lang.completion?.packs ?? []).filter((p) => !p.detect || p.detect.test(code))
   const globals: Item[] = []
   const members = new Map<string, Item[]>()
@@ -64,13 +65,13 @@ export function buildSuggestConfig(code: string, lang: Language, withService = t
   }
   return {
     keywords: lang.highlight.keywords,
-    wordChar: lang.completion?.wordChar ?? /[\w$]/,
-    memberTriggers: lang.completion?.memberTriggers ?? ['.'],
+    wordChar: settings.wordChar,
+    memberTriggers: settings.memberTriggers,
     globals,
     members,
     quiet: classes.map((c) => c === 'str' || c === 'com'),
     service: withService ? (lang.completion?.service?.() ?? null) : null,
-    triggerCharacters: lang.completion?.triggerCharacters ?? [],
+    triggerCharacters: settings.triggerCharacters,
     serviceMode: lang.completion?.serviceMode,
   }
 }

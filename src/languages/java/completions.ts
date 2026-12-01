@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('List Map', 'class'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** A package, on when the snippet imports from it (`import java.util.List;` or `import java.util.*;`). */
 function pkg(name: string, globals: CompletionItem[], members: Record<string, CompletionItem[]> = {}): VocabularyPack {

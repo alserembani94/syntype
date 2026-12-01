@@ -8,6 +8,8 @@ const KEYWORDS =
 
 export const lolcode: Language = {
   ...meta,
+  blurb: 'HAI to KTHXBYE: variables, loops, O RLY? and FizzBuzz',
+  autoCloseSource: 'Extension arwinneil.lolcode',
   indentSize: 2,
   highlight: {
     keywords: KEYWORDS.split(' '),
