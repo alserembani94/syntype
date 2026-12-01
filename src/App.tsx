@@ -75,6 +75,8 @@ export default function App() {
   const language = loadedLanguage(languageId)
   const [length, setLength] = useState<SnippetLength>(() => lengthInAddress ?? readSetting('length'))
   const [view, setView] = useState<View>(startView)
+  // The one overlay open, if any.
+  const [overlay, setOverlay] = useState<Overlay>(null)
   // A caret that glides between letters (on by default; switched in Settings).
   const [smoothCaret, setSmoothCaret] = useSetting('smoothCaret')
   // The code font and size (src/lib/fonts.ts; chosen in Settings). index.html's boot script applied
@@ -128,7 +130,9 @@ export default function App() {
     length,
     aids,
     history: runHistory,
-    active: view === 'type',
+    // Account settings can delete the account with this device's runs, without leaving the typing
+    // view: closing it reads history again, as coming back from My runs or Settings does.
+    active: view === 'type' && overlay !== 'account',
     onRecorded: submission.submit,
   })
 
@@ -162,8 +166,6 @@ export default function App() {
   }, [])
   useEffect(() => () => clearTimeout(chordTimer.current), [])
 
-  // The one overlay open, if any.
-  const [overlay, setOverlay] = useState<Overlay>(null)
   const closeOverlay = () => {
     setOverlay(null)
     focusInput()

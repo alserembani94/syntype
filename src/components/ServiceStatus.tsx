@@ -16,7 +16,7 @@ interface Props {
   failure?: string
 }
 
-/** The bar's status colours (as editor.css's .service.starting and .service.failed), kept on hover. */
+/** The status colours, kept on hover. */
 const TONES: Record<Props['status'], string> = {
   starting: 'text-primary hover:text-primary',
   failed: 'text-destructive hover:text-destructive',
@@ -41,7 +41,7 @@ export const ServiceStatus = memo(function ServiceStatus({ status, languageName,
         variant="ghost"
         size="xs"
         preventFocusOnPress
-        className={cn('service -my-1 h-auto min-h-6 px-0 text-left font-normal whitespace-normal underline decoration-dotted underline-offset-4 hover:bg-transparent hover:decoration-solid dark:hover:bg-transparent', TONES[status])}
+        className={cn('-my-1 h-auto min-h-6 px-0 text-left font-normal whitespace-normal underline decoration-dotted underline-offset-4 hover:bg-transparent hover:decoration-solid dark:hover:bg-transparent', TONES[status])}
       >
         {LABELS[status](languageName)}
       </Button>

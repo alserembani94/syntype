@@ -29,7 +29,10 @@ interface Options {
   length: SnippetLength
   aids: TypingAids
   history: Promise<History | null>
-  /** The typing view is showing: the best is read again on coming back to it. */
+  /**
+   * The typing view is showing with nothing over it that can change history: the best is read
+   * again when this turns back on (after My runs, Settings or the account dialogs).
+   */
   active: boolean
   /** Called once the run is recorded (and saved, where history is kept): sends it to the leaderboard. */
   onRecorded: (runId: number, record: RunRecord) => void

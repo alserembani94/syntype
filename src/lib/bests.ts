@@ -93,7 +93,8 @@ export function bestSource(history: Promise<History | null>): BestSource {
         if (list) runs.set(r.language, list.then((all) => [...all, r]))
         return r
       })
-      saving = saved.catch(() => {})
+      // Chained, so before() waits for every save still running, not just the last.
+      saving = Promise.all([saving, saved]).catch(() => {})
       return saved
     },
     forget: () => runs.clear(),

@@ -75,8 +75,6 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
 
 .statusbar { display: flex; gap: 18px; flex-wrap: wrap; padding: 7px 14px; border-top: 1px solid var(--border); background: var(--muted); font: var(--text-xs) var(--font-mono); color: var(--muted-foreground); }
 .statusbar .push { margin-left: auto; }
-.statusbar .service.starting { color: var(--primary); }
-.statusbar .service.failed { color: var(--destructive); }
 
 /*
  * The status-bar cat (src/components/Cat.tsx): it lives in the bar's free stretch (its lane)
