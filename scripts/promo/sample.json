@@ -1,0 +1,9 @@
+{
+  "theme": "dark",
+  "headline": "Type *real code*, not lorem ipsum",
+  "sub": "A typing speed test with VS Code-style autocomplete, brackets and indentation.",
+  "language": "python",
+  "snippet": "retry.py",
+  "font": "jetbrains-mono",
+  "name": "sample"
+}
