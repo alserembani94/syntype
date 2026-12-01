@@ -37,7 +37,7 @@ Record where each came from: `autoCloseSource` in `index.ts` names the file. A l
 
 ## 4. Build the folder
 
-Copy the shape of the closest existing folder in `src/languages/` (a track: `playwright/`; a language with a service: `javascript/`; without: `cobol/`, `yaml/`):
+Copy the shape of the closest existing folder in `src/languages/` (a track: `src/languages/playwright/`; a language with a service: `src/languages/javascript/`; without: `src/languages/cobol/`, `src/languages/yaml/`):
 
 - [ ] `meta.ts`: id, name, category, extension, aliases.
 - [ ] `index.ts`: spreads `meta` (a track: the base language), keywords and highlight rules, `indentSize` and friends if not the defaults, `autoCloseSource`, `blurb`, completion settings.
