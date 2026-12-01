@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  The promo image template. scripts/promo/render.ts fills the {{…}} slots and
+  screenshots it at each size (README.md). Colours are the theme roles only
+  (src/design/primitives.css and src/themes/themes.css, inlined as {{STYLES}}),
+  so every theme draws it; the code is coloured like the editor's (.kw … .pun,
+  src/styles/editor.css). The page's class picks the layout: square or wide.
+-->
+<html lang="en" data-syntype-theme="{{THEME}}" data-scheme="{{SCHEME}}" class="{{LAYOUT}}">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="{{UI_FONTS}}" />
+{{FONT_LINK}}
+<style>
+{{STYLES}}
+</style>
+<style>
+  * { box-sizing: border-box; }
+  :root { transition: none; --code-font: {{CODE_FONT}}; }
+  html, body { margin: 0; }
+  body {
+    width: var(--w); height: var(--h); overflow: hidden; display: grid; gap: 40px; padding: 72px;
+    color: var(--foreground); font-family: var(--font-sans);
+    background:
+      radial-gradient(circle at 88% 6%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 42%),
+      radial-gradient(circle at 4% 100%, color-mix(in srgb, var(--code-keyword) 16%, transparent), transparent 46%),
+      var(--background);
+  }
+  .square { --w: 1080px; --h: 1080px; }
+  .square body { grid-template-rows: auto 1fr auto; }
+  .wide { --w: 1600px; --h: 900px; }
+  .wide body { grid-template-columns: 560px 1fr; grid-template-rows: 1fr auto; align-items: center; gap: 32px 64px; padding: 80px; }
+  .wide .words { grid-row: 1; }
+  .wide .pane { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .wide footer { grid-row: 2; grid-column: 1; }
+
+  .brand { display: flex; align-items: center; gap: 16px; font: 700 40px/1 var(--font-display); letter-spacing: -0.02em; margin: 0 0 40px; }
+  .brand .mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; background: var(--card); border: 2px solid var(--border); color: var(--primary); font: 700 26px/1 var(--code-font); }
+  h1 { font: 700 76px/1.02 var(--font-display); letter-spacing: -0.035em; margin: 0; text-wrap: balance; }
+  .wide h1 { font-size: 84px; }
+  h1 em { font-style: normal; color: var(--primary); }
+  .sub { font-size: 32px; line-height: 1.35; color: var(--muted-foreground); margin: 24px 0 0; text-wrap: pretty; }
+
+  .pane { min-height: 0; background: var(--card); border: 2px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px color-mix(in srgb, var(--shadow-color) 14%, transparent); display: flex; flex-direction: column; }
+  .tabbar { display: flex; align-items: stretch; height: 64px; background: var(--muted); border-bottom: 2px solid var(--border); flex: none; }
+  .tab { display: flex; align-items: center; gap: 14px; padding: 0 30px; background: var(--card); border-right: 2px solid var(--border); margin-bottom: -2px; font: 24px var(--code-font); color: var(--card-foreground); }
+  .tab i { width: 12px; height: 12px; border-radius: 3px; background: var(--tab-indicator); }
+  .lang { margin-left: auto; display: flex; align-items: center; padding: 0 28px; font-size: 22px; color: var(--muted-foreground); }
+  pre { margin: 0; padding: 28px 32px 28px 0; display: flex; flex: 1; min-height: 0; overflow: hidden; font: var(--code-size) / 1.7 var(--code-font); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; text-shadow: var(--code-glow); }
+  .gutter { color: var(--muted-foreground); text-align: right; padding: 0 26px 0 30px; user-select: none; font-variant-numeric: tabular-nums; }
+  .gutter .now { color: var(--primary); }
+  .code { color: var(--foreground); white-space: pre; tab-size: {{TAB_SIZE}}; }
+  .caret { box-shadow: inset 3px 0 0 var(--primary); }
+  .kw { color: var(--code-keyword); } .str { color: var(--code-string); } .num { color: var(--code-number); }
+  .fn { color: var(--code-function); } .ty { color: var(--code-type); } .com { color: var(--code-comment); font-style: {{COMMENT_STYLE}}; } .pun { color: var(--code-punctuation); }
+
+  footer { display: flex; align-items: center; justify-content: space-between; font-size: 26px; color: var(--muted-foreground); }
+  footer b { color: var(--foreground); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="words">
+    <p class="brand"><span class="mark">{;}</span>Syntype</p>
+    <h1>{{HEADLINE}}</h1>
+    <p class="sub">{{SUB}}</p>
+  </div>
+  <section class="pane" style="--code-size: {{CODE_SIZE}}">
+    <div class="tabbar"><span class="tab"><i></i>{{FILE}}</span><span class="lang">{{LANGUAGE}}</span></div>
+    <pre><div class="gutter">{{GUTTER}}</div><div class="code">{{CODE}}</div></pre>
+  </section>
+  <footer><span><b>{{SITE}}</b></span><span>{{FOOTNOTE}}</span></footer>
+</body>
+</html>

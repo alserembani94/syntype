@@ -6,7 +6,7 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 
 - `npm run verify`: lint, `tsc -b` and `npm test`. It must pass before anything reaches `main` (which deploys); never waived. CI (`.github/workflows/verify.yml`) runs it too, and only reports.
 - `npm test`: every test, the language conformance suite included, then `npm run check:unused` (knip, entry points in `knip.jsonc`). An export only its own file uses isn't exported.
-- `npm run check:changed`: which slower checks a change needs (accessibility, controls, CSP, benchmarks, contrast, build), from the files changed; `--run` runs them.
+- `npm run check:changed`: the checks a change needs, from the files it touched; `-- --run` runs them. Slow page checks are one `npm run check:pages` (CSP, keyboard, then accessibility, on one build). Measurements (`bench:*`, `report:*`, `check:visual`) are listed with their condition and never gate.
 - `npm run check:live`: a smoke check of the deployed site.
 - `npm run build`: the site (the size budget fails it). `build:page`, `build:gallery` and `build:languages` build the single-page artifacts (`dist-page/`, `dist-gallery/`, `dist-languages/`).
 
@@ -77,7 +77,7 @@ Accessibility, to WCAG 2.2 AA:
 - **A6 · Announcements.** Results and toasts politely, errors as alerts.
 - **A7 · Motion.** Reduced motion respected. Forced-colours mode isn't styled yet: ask Atif first.
 - **A8 · Reflow.** Works at 320 px wide and 200% zoom.
-- **A9 · Checked.** `npm run check:a11y` (Light and Dark; `--themes all` for every theme) fails on WCAG A and AA. Exemptions need a reason, in `AXE_EXEMPTIONS` (`src/test/axeExemptions.ts`); the only contrast exemption is One Dark Pro's.
+- **A9 · Checked.** `npm run check:pages` runs axe on every page (Light and Dark; `--themes <ids>` for others) and fails on WCAG A and AA; the gallery's browser test and the T6 pairs test cover every theme. Exemptions need a reason, in `AXE_EXEMPTIONS` (`src/test/axeExemptions.ts`); the only contrast exemption is One Dark Pro's.
 
 Working with components:
 
@@ -107,15 +107,15 @@ The site is https://syntype.vercel.my (`SITE_URL`, `src/seo/site.ts`). `npm run 
 Typing must stay fast on slow phones. The measurements behind these rules are in `docs/performance.md`.
 
 - `CodeView` renders memoised lines, so a keystroke re-renders only the caret's line; character states are colour mixes (`--tc`, `--a` in `editor.css`), never `opacity`. Measure editor changes on the longest snippet before and after (`npm run bench:restyle`).
-- While typing, only the editor and the status bar render: the header and settings row are memoised blocks (`src/blocks/`) with handlers through `useStableCallback`. `npm run bench:renders` fails otherwise.
+- While typing, only the editor and the status bar render: the header and settings row are memoised blocks (`src/blocks/`) with handlers through `useStableCallback`. `src/typing-renders.browser.test.tsx` fails otherwise, in every `verify`.
 - No CSS transitions on anything a keystroke changes (the caret aside).
-- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. Check `npm run report:size` and `npm run report:bundle` when adding to it.
+- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. `npm run build` prints the first load and what loads later; `npm run report:bundle` shows what's inside.
 
 Tooling for screenshots, accessibility and speed is in `scripts/visual/README.md`.
 
 ## Security headers
 
-`public/_headers` sets a Content Security Policy, built by `scripts/build-pages.mjs`, which hashes inline code automatically. Anything from another origin needs that origin added there. `npm run check:csp` fails on any violation.
+`public/_headers` sets a Content Security Policy, built by `scripts/build-pages.mjs`, which hashes inline code automatically. Anything from another origin needs that origin added there. `npm run check:pages` fails on any violation.
 
 ## Working in this repo
 

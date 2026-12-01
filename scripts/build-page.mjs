@@ -11,6 +11,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { build } from 'vite'
+import { gzipKb } from './size-budget.mjs'
 
 const out = 'dist-page'
 const tmp = path.join(out, '.build')
@@ -64,4 +65,4 @@ ${themeBoot}
 fs.mkdirSync(out, { recursive: true })
 fs.writeFileSync(path.join(out, 'index.html'), html)
 fs.rmSync(tmp, { recursive: true, force: true })
-console.log(`${out}/index.html: ${(html.length / 1024 / 1024).toFixed(2)} MB`)
+console.log(`${out}/index.html: ${(html.length / 1024 / 1024).toFixed(2)} MB, ${gzipKb(path.join(out, 'index.html'))} KB gzip`)

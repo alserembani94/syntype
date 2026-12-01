@@ -17,23 +17,18 @@
  * rather than failed), and its focus, dialog and menu states only run here
  * when named with --states.
  *   --label <name>  --record  --no-build  --states a,b  --themes a,b|all  --viewports phone,desktop
+ * `npm run check:pages` runs it last, on a build and server it shares with
+ * the CSP and controls checks.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { AXE_EXEMPTIONS } from '../../src/test/axeExemptions'
 import { OUT_DIR } from './config'
-import { build, startServer } from './server'
+import { isEntry, runAlone } from './server'
 import { STATES } from './states'
 import { parseFilter, walk } from './walk'
 
-const args = process.argv.slice(2)
-const opt = (name: string) => {
-  const i = args.indexOf(`--${name}`)
-  return i >= 0 ? args[i + 1] : undefined
-}
-const root = process.cwd()
-const label = opt('label') ?? 'current'
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 /** The WCAG levels we fail on (our bar: WCAG 2.2 AA). */
@@ -43,13 +38,6 @@ const EXEMPTIONS = Object.values(AXE_EXEMPTIONS).map(({ rule, selector }) => ({ 
 
 /** The default themes: Syntype Light and Dark, both held to WCAG AA. `--themes all` checks every theme. */
 const DEFAULT_THEMES = ['light', 'dark']
-const filter = parseFilter(args)
-if (!filter.themes) filter.themes = DEFAULT_THEMES
-else if (filter.themes.join() === 'all') delete filter.themes
-// The gallery's states are opt-in: src/gallery/gallery.browser.test.tsx runs axe on the static gallery
-// in every theme (failing on everything but contrast, which it records in a snapshot). Its focus, dialog
-// and menu states are checked only when named with --states.
-filter.states ??= STATES.filter((s) => s.area !== 'Gallery').map((s) => s.id)
 
 interface Hit {
   state: string
@@ -74,11 +62,23 @@ const criterion = (tag: string) => {
   return m ? `${m[1]}.${m[2]}.${m[3]}` : null
 }
 
-if (!args.includes('--no-build')) build(root)
-const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))
-const rules = new Map<string, Rule>()
-let checked = 0
-try {
+/** The check, on the local server already running, with the command's options; true if it passed. */
+export async function checkA11y(args: string[]): Promise<boolean> {
+  const opt = (name: string) => {
+    const i = args.indexOf(`--${name}`)
+    return i >= 0 ? args[i + 1] : undefined
+  }
+  const label = opt('label') ?? 'current'
+  const filter = parseFilter(args)
+  if (!filter.themes) filter.themes = DEFAULT_THEMES
+  else if (filter.themes.join() === 'all') delete filter.themes
+  // The gallery's states are opt-in: src/gallery/gallery.browser.test.tsx runs axe on the static gallery
+  // in every theme (failing on everything but contrast, which it records in a snapshot). Its focus, dialog
+  // and menu states are checked only when named with --states.
+  filter.states ??= STATES.filter((s) => s.area !== 'Gallery').map((s) => s.id)
+
+  const rules = new Map<string, Rule>()
+  let checked = 0
   await walk(async (page, { state, theme, viewport, first }) => {
     // axe uses the page's timers, which the typing states pause; nothing is captured here, so let time run.
     await page.clock.resume()
@@ -123,29 +123,29 @@ try {
       rules.set(v.id, rule)
     }
   }, filter, { quickThemes: true })
-} finally {
-  await server.stop()
+
+  const all = [...rules.values()].sort((a, b) => Number(b.fails) - Number(a.fails) || b.hits.length - a.hits.length)
+  const dir = resolve(process.cwd(), OUT_DIR, `a11y-${label}`)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'report.json'), JSON.stringify({ checked, rules: all }, null, 1))
+  const uniq = (xs: string[]) => [...new Set(xs)]
+  const md = [
+    `# Accessibility: ${label}`,
+    '',
+    `${checked} pages checked (state × theme × viewport; every rule in the first theme, colour rules in the rest). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
+    '',
+    '| Rule | Fails | WCAG | Impact | Pages | States | Themes |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...all.map((r) => {
+      const states = uniq(r.hits.map((h) => h.state))
+      const themes = uniq(r.hits.map((h) => h.theme))
+      return `| ${r.id}: ${r.help} | ${r.fails ? 'yes' : 'no'} | ${r.criteria.join(', ') || '–'} | ${r.impact ?? '–'} | ${r.hits.length} | ${states.length > 6 ? `${states.length} states` : states.join(', ')} | ${themes.length > 6 ? 'all' : themes.join(', ')} |`
+    }),
+  ].join('\n')
+  writeFileSync(join(dir, 'summary.md'), md + '\n')
+  const failing = all.filter((r) => r.fails)
+  console.log(`${checked} pages checked; ${failing.length} failing WCAG rules, ${all.length - failing.length} best-practice findings. Report in ${OUT_DIR}/a11y-${label}/`)
+  return failing.length === 0 || args.includes('--record')
 }
 
-const all = [...rules.values()].sort((a, b) => Number(b.fails) - Number(a.fails) || b.hits.length - a.hits.length)
-const dir = resolve(root, OUT_DIR, `a11y-${label}`)
-mkdirSync(dir, { recursive: true })
-writeFileSync(join(dir, 'report.json'), JSON.stringify({ checked, rules: all }, null, 1))
-const uniq = (xs: string[]) => [...new Set(xs)]
-const md = [
-  `# Accessibility: ${label}`,
-  '',
-  `${checked} pages checked (state × theme × viewport; every rule in the first theme, colour rules in the rest). Fails on WCAG 2.2 A/AA; best practice is listed but doesn't fail.`,
-  '',
-  '| Rule | Fails | WCAG | Impact | Pages | States | Themes |',
-  '| --- | --- | --- | --- | --- | --- | --- |',
-  ...all.map((r) => {
-    const states = uniq(r.hits.map((h) => h.state))
-    const themes = uniq(r.hits.map((h) => h.theme))
-    return `| ${r.id}: ${r.help} | ${r.fails ? 'yes' : 'no'} | ${r.criteria.join(', ') || '–'} | ${r.impact ?? '–'} | ${r.hits.length} | ${states.length > 6 ? `${states.length} states` : states.join(', ')} | ${themes.length > 6 ? 'all' : themes.join(', ')} |`
-  }),
-].join('\n')
-writeFileSync(join(dir, 'summary.md'), md + '\n')
-const failing = all.filter((r) => r.fails)
-console.log(`${checked} pages checked; ${failing.length} failing WCAG rules, ${all.length - failing.length} best-practice findings. Report in ${OUT_DIR}/a11y-${label}/`)
-if (failing.length && !args.includes('--record')) process.exitCode = 1
+if (isEntry(import.meta.url)) await runAlone(() => checkA11y(process.argv.slice(2)))

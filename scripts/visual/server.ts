@@ -11,8 +11,9 @@
  * share a build or the port by accident.
  */
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { existsSync, linkSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { BASE, OUT_DIR, PORT, TEST_VARS } from './config'
 
 /**
@@ -168,4 +169,39 @@ export async function startServer(root: string, seed: string, { variant = 'app' 
   }
   kill()
   throw new Error(`wrangler dev didn't start:\n${output}`)
+}
+
+/**
+ * Whether the module at `url` (its import.meta.url) is the script run.mjs was
+ * asked to run, rather than one imported by another (check:pages runs the
+ * CSP, controls and accessibility checks on one build and server).
+ */
+export function isEntry(url: string): boolean {
+  const entry = process.argv[1]
+  if (!entry) throw new Error('No script named: run checks through scripts/visual/run.mjs <script>.')
+  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path)
+  const module = real(fileURLToPath(url))
+  if (real(resolve(entry)) === module) return true
+  // Fail closed: a script asked for by name that doesn't recognise itself (a symlink, another spelling of
+  // the path) would otherwise run nothing and exit 0, which reads as a pass.
+  if (basename(entry) === basename(module)) throw new Error(`${entry} was asked for but didn't match its own path (${module}); nothing ran.`)
+  return false
+}
+
+/**
+ * Runs a check as its own command: builds the app (unless --no-build),
+ * starts the local server, runs the check, stops the server, and exits 1 if
+ * the check failed.
+ */
+export async function runAlone(check: () => Promise<boolean>) {
+  const root = process.cwd()
+  if (!process.argv.includes('--no-build')) build(root)
+  const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))
+  let ok = false
+  try {
+    ok = await check()
+  } finally {
+    await server.stop()
+  }
+  if (!ok) process.exitCode = 1
 }

@@ -77,7 +77,7 @@ CLAUDE.md's Performance rules each come from a measurement on the longest snippe
 
 The extended length (over 800 characters) made the longest snippet three times longer: Selenium's `test_checkout.py` is 2,277 characters on 72 lines, where the longest had been about 850. The cost of a keystroke grows with the whole snippet, not only the caret's line, so long snippets show work that's O(n) per key:
 
-| Snippet | Characters | Main thread per key | Elements restyled per key | `bench:keys` at 4×, median / p95 |
+| Snippet | Characters | Main thread per key | Elements restyled per key | `bench:keys` (retired 1 Dec 2026) at 4×, median / p95 |
 | --- | --- | --- | --- | --- |
 | `customer_report.cbl` | 853 | 4.6 ms | 12.8 | 6.2 / 13.4 ms |
 | `test_checkout.py` | 2,277 | 6.1 ms | 26.8 | 12 / 19.2 ms |
@@ -89,6 +89,6 @@ Not measured yet: the Google Fonts families, loaded from another site.
 ## Measuring
 
 - `npm run build` prints the first load against its budget, and fails over it.
-- `npm run report:size` (after a build): the first load, every lazy chunk, the TypeScript worker, admin-only code and the artifact page, gzip. Writes `.visual/size-<label>.json`, so two builds can be compared.
+- `npm run build` prints the first load against its budget, then the chunks on demand, the TypeScript worker and admin-only code, gzip; `npm run build:page` prints the artifact page's size.
 - `npm run report:bundle`: a treemap of every module in each bundle (game, TypeScript worker, admin), with source maps, in `.visual/bundle/`. Use it to find what an import pulled in. It uses rollup-plugin-visualizer, pinned to an older release as a supply-chain precaution.
 - Startup timing, keystroke cost and renders while typing: `scripts/visual/README.md`.

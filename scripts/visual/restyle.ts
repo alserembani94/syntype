@@ -5,7 +5,7 @@
  * number of elements Chrome restyles (UpdateLayoutTree's elementCount, from a
  * trace) and its total style time, over 100 keys of the longest snippet. The
  * count is exact and repeatable, so a CSS change that makes typing restyle
- * more of the page shows up even when bench:keys's timings are too noisy.
+ * more of the page shows up even when timings are too noisy to compare.
  * Also reports the time spent handling each keydown (all listeners), unthrottled.
  */
 import { chromium } from 'playwright'
