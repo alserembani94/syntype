@@ -76,6 +76,9 @@ const ICONS = {
 export function Results({ result: r, isBest, info, run, highlight, onNext, onRetry, leaderboard, onResubmit }: Props) {
   const nextRef = useRef<HTMLButtonElement>(null)
   const [reviewing, setReviewing] = useState(false)
+  // The best is read when the run starts; after a very short run it can arrive once this screen is
+  // up. A badge that appears late is announced (A6); one there from the start is read with the rest.
+  const [bestAtFirst] = useState(isBest)
   /** When Share was opened (the image's date), or null while it's closed. */
   const [sharedAt, setSharedAt] = useState<Date | null>(null)
   useEffect(() => nextRef.current?.focus({ preventScroll: true }), [])
@@ -119,7 +122,10 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
             <span className="font-mono text-2xl leading-tight font-medium text-muted-foreground">acc</span>
             <span className="font-display text-display font-bold text-primary tabular-nums text-shadow-glow max-sm:text-display-sm">{Math.round(r.accuracy)}%</span>
           </div>
-          {isBest && <span className="justify-self-start rounded-full border border-current px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-success">New personal best</span>}
+          {isBest && <span className="justify-self-start rounded-full border border-current px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-success" aria-hidden={!bestAtFirst || undefined}>New personal best</span>}
+          <span className="sr-only" role="status">
+            {isBest && !bestAtFirst ? 'New personal best' : ''}
+          </span>
         </div>
         <div className="grid min-w-0 gap-1.5">
           <SpeedChart samples={r.samples} />

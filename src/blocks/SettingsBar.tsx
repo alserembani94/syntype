@@ -11,19 +11,17 @@ import { Tip } from '@/components/composites/tip'
 import { ConfigBar } from '../components/ConfigBar'
 import { RenderMark } from '../lib/renderMark'
 import type { SnippetLength } from '../languages/types'
+import type { TypingAids } from '../lib/runcore'
 
 interface Props {
   languageName: string
   languageShortcut: string
   onLanguage: () => void
   length: SnippetLength
-  autoIndent: boolean
-  autoClose: boolean
-  autocomplete: boolean
+  /** The same object until an aid changes, so typing never redraws this block. */
+  aids: TypingAids
   onLength: (l: SnippetLength) => void
-  onToggleIndent: () => void
-  onToggleClose: () => void
-  onToggleAutocomplete: () => void
+  onToggleAid: (id: keyof TypingAids) => void
   newSnippetShortcut: string
   onNewSnippet: () => void
 }
@@ -39,16 +37,7 @@ export const SettingsBar = memo(function SettingsBar(p: Props) {
             {p.languageName}
           </Button>
         </Tip>
-        <ConfigBar
-          length={p.length}
-          autoIndent={p.autoIndent}
-          autoClose={p.autoClose}
-          autocomplete={p.autocomplete}
-          onLength={p.onLength}
-          onToggleIndent={p.onToggleIndent}
-          onToggleClose={p.onToggleClose}
-          onToggleAutocomplete={p.onToggleAutocomplete}
-        />
+        <ConfigBar length={p.length} aids={p.aids} onLength={p.onLength} onToggleAid={p.onToggleAid} />
         <Tip label="New snippet" shortcut={p.newSnippetShortcut}>
           <Button variant="outline" className="ml-auto" onPress={p.onNewSnippet}>
             <RefreshCwIcon data-icon="inline-start" />

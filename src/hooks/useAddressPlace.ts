@@ -6,7 +6,7 @@
  * in state only.
  */
 import { useEffect, useRef, useState } from 'react'
-import { isSnippetLength, type SnippetLength } from '../languages/types'
+import type { SnippetLength } from '../languages/types'
 
 /** How a view's own part of the place reads from and writes to the query string. */
 export interface AddressSpec<Own> {
@@ -19,8 +19,6 @@ export interface AddressSpec<Own> {
 
 type Place<Own> = Own & { language: string; length: SnippetLength }
 
-const isLength = (s: string | null): s is SnippetLength => isSnippetLength(s)
-
 interface Shared {
   language: string
   length: SnippetLength
@@ -30,28 +28,19 @@ interface Shared {
 }
 
 export function useAddressPlace<Own extends object>(spec: AddressSpec<Own>, { language, length, onLanguage, onLength, inAddress }: Shared) {
-  const fromAddress = (fallback: { language: string; length: SnippetLength }): Place<Own> => {
-    const q = new URLSearchParams(location.search)
-    const l = q.get('length')
-    return { ...spec.read(q), language: q.get('lang') ?? fallback.language, length: isLength(l) ? l : fallback.length }
-  }
-  const [own, setOwn] = useState<Own>(() => (inAddress ? spec.read(new URLSearchParams(location.search)) : spec.empty))
+  const readOwn = () => spec.read(new URLSearchParams(location.search))
+  const [own, setOwn] = useState<Own>(() => (inAddress ? readOwn() : spec.empty))
   const place = { ...own, language, length } as Place<Own>
 
-  // The back button steps out of a snippet or a replay, and can change the language and length too.
-  const latest = useRef({ language, length, onLanguage, onLength, fromAddress })
+  // The back button steps out of a snippet or a replay. It can change the language and length
+  // too: the app follows the address for those, for every view (App's popstate handler).
+  const latest = useRef(readOwn)
   useEffect(() => {
-    latest.current = { language, length, onLanguage, onLength, fromAddress }
+    latest.current = readOwn
   })
   useEffect(() => {
     if (!inAddress) return
-    const onPop = () => {
-      const now = latest.current
-      const next = now.fromAddress(now)
-      setOwn(next)
-      if (next.language !== now.language) now.onLanguage(next.language)
-      if (next.length !== now.length) now.onLength(next.length)
-    }
+    const onPop = () => setOwn(latest.current())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [inAddress])
