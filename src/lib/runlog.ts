@@ -47,7 +47,7 @@ export const snippetRules = (lang: Language, code: string, autoClose = true): Sn
 })
 
 /** The state a run's log leads to, typed into `snippet` with the given aids and no suggestions, as engine `engine` behaved. */
-export function replay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[], engine = ENGINE_VERSION): TestState {
+export function replay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[], engine: number): TestState {
   return replayLog(snippet, aids, snippetRules(lang, snippet.code, aids.autoClose), log, engine)
 }
 

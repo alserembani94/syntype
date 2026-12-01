@@ -40,7 +40,7 @@ export interface StoredRun extends Omit<RunRecord, 'log'> {
  * them all). Steps only ever add: a run stored before a field existed is read
  * with a default (`engine`, see normalise), so there's no data to rewrite.
  */
-const UPGRADES: Record<number, (db: IDBDatabase, tx: IDBTransaction) => void> = {
+export const UPGRADES: Record<number, (db: IDBDatabase, tx: IDBTransaction) => void> = {
   1: (db) => {
     const runs = db.createObjectStore('runs', { keyPath: 'id' })
     runs.createIndex('snippetKey', 'snippetKey')
@@ -50,17 +50,21 @@ const UPGRADES: Record<number, (db: IDBDatabase, tx: IDBTransaction) => void> = 
   },
 }
 
-/** Runs the upgrade steps from `oldVersion` (0 for a new database) to DB_VERSION. */
-function upgrade(db: IDBDatabase, tx: IDBTransaction, oldVersion: number) {
-  for (let v = oldVersion + 1; v <= DB_VERSION; v++) {
-    const step = UPGRADES[v]
+/** Runs the upgrade steps from `oldVersion` (0 for a new database) to `target` (DB_VERSION; tests pass their own steps). */
+export function upgrade(db: IDBDatabase, tx: IDBTransaction, oldVersion: number, steps = UPGRADES, target = DB_VERSION) {
+  for (let v = oldVersion + 1; v <= target; v++) {
+    const step = steps[v]
     if (!step) throw new Error(`No upgrade step for history version ${v}`)
     step(db, tx)
   }
 }
 
-/** A run as read: runs stored before engine versions were recorded were typed with version 1. */
-const normalise = (r: StoredRun): StoredRun => (isEngineVersion(r.engine) ? r : { ...r, engine: LEGACY_ENGINE })
+/**
+ * A run as read: runs stored before engine versions were recorded were typed
+ * with version 1. Only a missing version is filled: one this page doesn't know
+ * (stored by a newer page in another tab) is kept as it is, never rewritten.
+ */
+const normalise = (r: StoredRun): StoredRun => (typeof r.engine === 'number' ? r : { ...r, engine: LEGACY_ENGINE })
 
 export const snippetKey = (r: Pick<RunRecord, 'language' | 'snippet' | 'fingerprint'>) => `${r.language}/${r.snippet}/${r.fingerprint}`
 

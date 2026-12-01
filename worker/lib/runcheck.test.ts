@@ -30,7 +30,7 @@ describe('honest runs pass', () => {
   it.each(snippets)('%s', (key) => {
     for (const aids of [ON, OFF]) {
       const { log, claim } = honest(key, aids)
-      const checked = checkRun(files.get(key)!, aids, log, claim)
+      const checked = checkRun(files.get(key)!, aids, log, claim, ENGINE_VERSION)
       expect(checked, JSON.stringify(aids)).toMatchObject({ ok: true })
       if (checked.ok) expect(Math.abs(checked.run.wpm - claim.wpm)).toBeLessThan(0.01)
     }
@@ -44,7 +44,7 @@ describe('forged runs fail', () => {
   it('a log that is not the game’s shape', () => {
     const { claim } = honest(fileOf().language + '/' + fileOf().name, OFF)
     for (const bad of [null, [], 'kkk', [['x', 1]], [['k', 'ab', 5]], [['k', 'é', 5]], [['k', 'a', -5]], [['b', 2, 5]], [['m', 'up', 5]]]) {
-      expect(checkRun(fileOf(), OFF, bad, claim)).toEqual({ ok: false, reason: 'invalid-log' })
+      expect(checkRun(fileOf(), OFF, bad, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'invalid-log' })
     }
   })
 
@@ -52,23 +52,23 @@ describe('forged runs fail', () => {
     const f = fileOf()
     const { log, claim } = honest(`${f.language}/${f.name}`, OFF)
     const withInsert: LogEntry[] = [['a', 0, 'const', 5], ...log]
-    expect(checkRun(f, OFF, withInsert, claim)).toEqual({ ok: false, reason: 'invalid-log' })
-    expect(checkRun(f, ON, [['a', 0, f.code, 5]], claim)).toEqual({ ok: false, reason: 'invalid-log' })
+    expect(checkRun(f, OFF, withInsert, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'invalid-log' })
+    expect(checkRun(f, ON, [['a', 0, f.code, 5]], claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'invalid-log' })
   })
 
   it('keystrokes that don’t finish the snippet, or a result they don’t give', () => {
     const f = fileOf()
     const { log, claim } = honest(`${f.language}/${f.name}`, OFF)
-    expect(checkRun(f, OFF, log.slice(0, -5), claim)).toEqual({ ok: false, reason: 'not-finished' })
-    expect(checkRun(f, OFF, log, { ...claim, wpm: claim.wpm + 20 })).toEqual({ ok: false, reason: 'result-mismatch' })
-    expect(checkRun(f, OFF, log, { ...claim, accuracy: 100, wpm: claim.wpm })).toMatchObject(claim.accuracy > 99 ? { ok: true } : { ok: false, reason: 'result-mismatch' })
+    expect(checkRun(f, OFF, log.slice(0, -5), claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'not-finished' })
+    expect(checkRun(f, OFF, log, { ...claim, wpm: claim.wpm + 20 }, ENGINE_VERSION)).toEqual({ ok: false, reason: 'result-mismatch' })
+    expect(checkRun(f, OFF, log, { ...claim, accuracy: 100, wpm: claim.wpm }, ENGINE_VERSION)).toMatchObject(claim.accuracy > 99 ? { ok: true } : { ok: false, reason: 'result-mismatch' })
   })
 
   it('a log for another snippet', () => {
     const f = fileOf()
     const other = [...files.values()].find((x) => x.language === 'python' && x.length === f.length)!
     const { log, claim } = honest(`${other.language}/${other.name}`, OFF)
-    expect(checkRun(f, OFF, log, claim)).toMatchObject({ ok: false })
+    expect(checkRun(f, OFF, log, claim, ENGINE_VERSION)).toMatchObject({ ok: false })
   })
 
   it('under 75% accuracy', () => {
@@ -78,7 +78,7 @@ describe('forged runs fail', () => {
     for (const ch of f.code) log.push(['k', ch === 'x' ? 'y' : 'x', 60 + (log.length % 7) * 9], ['b', 0, 70 + (log.length % 5) * 11], ['k', ch, 80 + (log.length % 3) * 13])
     const r = resultOf(replayLog({ name: f.name, code: f.code, length: f.length }, OFF, rulesOf(f, false), log, ENGINE_VERSION))
     expect(r.accuracy).toBeLessThan(75)
-    expect(checkRun(f, OFF, log, { wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, seconds: r.seconds })).toEqual({ ok: false, reason: 'low-accuracy' })
+    expect(checkRun(f, OFF, log, { wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, seconds: r.seconds }, ENGINE_VERSION)).toEqual({ ok: false, reason: 'low-accuracy' })
   })
 })
 

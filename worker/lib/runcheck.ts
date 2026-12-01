@@ -4,7 +4,7 @@
  * suggestion engine) against the snippet's exact text, and looks for typing no
  * person could do. Pure, so the tests can run it on every snippet.
  */
-import { ENGINE_VERSION, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { MIN_ACCURACY_FOR_BEST } from '../../src/lib/stats'
 import { rulesOf, type SnippetFile } from '../../src/lib/snippetfiles'
 
@@ -136,7 +136,7 @@ const close = (a: number, b: number, by: number) => typeof b === 'number' && Num
  * it's rejected. `engine` is the engine version the game typed it with
  * (runcore.ts, ENGINE_VERSION), already checked to be one this code knows.
  */
-export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, claim: Claim, engine = ENGINE_VERSION): { ok: true; run: Checked } | { ok: false; reason: Rejection } {
+export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, claim: Claim, engine: number): { ok: true; run: Checked } | { ok: false; reason: Rejection } {
   if (!validLog(log, aids)) return { ok: false, reason: 'invalid-log' }
   if (log.length > maxEntries(snippet.code)) return { ok: false, reason: 'too-long' }
   const durationMs = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)

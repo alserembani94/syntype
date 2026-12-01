@@ -13,7 +13,7 @@ import type { Player } from '../lib/account'
 import { AIDS, aidsKey, aidsOf } from '../lib/aids'
 import { AidTags } from './AidTags'
 import { fetchBoard, fetchLanguageBoards, fetchMyPlace, fetchReplay, sendReport, type Board, type BoardReplay, type BoardRow, type LanguageBoards } from '../lib/boards'
-import { fingerprint } from '../lib/runcore'
+import { fingerprint, LEGACY_ENGINE } from '../lib/runcore'
 import { rulesOf } from '../lib/snippetfiles'
 import { whenPlayed } from '../lib/format'
 import { ReplayView } from './ReplayView'
@@ -471,7 +471,7 @@ function BoardReplayView({ runId, admin, onClose }: { runId: string; admin: bool
     // The rules kept with the snippet version, so an archived board's replays don't use today's language rules.
     const kept = replay.snippet.rules
     const rules = kept ? rulesOf({ code: snippet.code, ...kept }, aids.autoClose) : undefined
-    return { lang, snippet, rules, run: { wpm: replay.wpm, accuracy: replay.accuracy, finishedAt: replay.finishedAt, aids, engine: replay.engine } }
+    return { lang, snippet, rules, run: { wpm: replay.wpm, accuracy: replay.accuracy, finishedAt: replay.finishedAt, aids, engine: replay.engine ?? LEGACY_ENGINE } }
   }, [replay, lang])
 
   if (failed) return <LanguageLoading name={languageInfo(replay!.snippet.language).name} failed onBack={onClose} />

@@ -17,7 +17,7 @@ describe('replay timeline', () => {
   it('starts untyped and ends on exactly the finished run', () => {
     expect(r.frame(0).run.pos).toBe(0)
     const last = r.frame(r.times.length - 1).run
-    const replayed = replayRun(lang, snippet, aids, log).run
+    const replayed = replayRun(lang, snippet, aids, log, ENGINE_VERSION).run
     expect(last.typed).toEqual(replayed.typed)
     expect(last.states).toEqual(replayed.states)
   })

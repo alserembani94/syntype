@@ -80,6 +80,15 @@ describe('without Cloudflare Access, every admin route is 403', () => {
   it('and so is any other /api/admin path, before its 404', async () => {
     expect((await handle(new Request(`${SITE}/api/admin/nothing-here`), deps)).status).toBe(403)
   })
+
+  it('Access is checked before Origin: a POST from another site without Access is told "Admins only"', async () => {
+    const posts = ROUTES.filter((r) => r.auth === 'admin' && r.method === 'POST').map((r) => samplePath(r))
+    for (const path of [...posts, '/api/admin/nothing-here']) {
+      const res = await handle(new Request(`${SITE}${path}`, { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' }), deps)
+      expect(res.status, path).toBe(403)
+      expect(((await res.json()) as { error: string }).error, path).toMatch(/Admins only/)
+    }
+  })
 })
 
 describe('signed out, every player route is 401', () => {

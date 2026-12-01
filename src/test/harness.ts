@@ -4,7 +4,7 @@
  * here (see TEST_COMPLETERS), since the real one runs in a browser worker.
  */
 import { enterAccepts, init, reducer, type Action, type TestState } from '../lib/typing'
-import { buildSuggestConfig, wordCharOf } from '../lib/suggest'
+import { buildSuggestConfig } from '../lib/suggest'
 import { snippetRules } from '../lib/runlog'
 import type { CompletionService } from '../lib/service'
 import type { Completer } from '../lib/ts/completer'
@@ -122,7 +122,7 @@ export function play(
       const text = item.insertText ?? item.label
       const target = run.chars.slice(s.suggest.start, s.suggest.start + text.length).join('')
       const after = run.chars[s.suggest.start + text.length]
-      if (text === target && !wordCharOf(lang).test(after ?? '') && s.suggest.start + text.length > run.pos) {
+      if (text === target && !/[\w$]/.test(after ?? '') && s.suggest.start + text.length > run.pos) {
         s = step(lang, s, { type: 'accept', now })
         continue
       }

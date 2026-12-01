@@ -31,7 +31,7 @@ const SPEEDS = (['0.5', '1', '2', '4'] as const).map((s) => ({ id: s, label: `${
 
 /** Plays a run back in the editor at its own pace, mistakes and all. */
 export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onClose }: Props) {
-  const [replay, setReplay] = useState<Replay | null | 'missing'>(null)
+  const [replay, setReplay] = useState<Replay | null | 'missing' | 'newer'>(null)
   const loadRef = useRef(loadLog)
   const { aids, engine } = run
   useEffect(() => {
@@ -39,7 +39,16 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
     loadRef
       .current()
       .catch(() => undefined)
-      .then((log) => live && setReplay(log ? buildReplay(lang, snippet, aids, log, { engine, rules }) : 'missing'))
+      .then((log) => {
+        if (!live) return
+        if (!log) return setReplay('missing')
+        try {
+          setReplay(buildReplay(lang, snippet, aids, log, { engine, rules }))
+        } catch {
+          // Typed with an engine version this page doesn't know: a newer page's run.
+          setReplay('newer')
+        }
+      })
     return () => {
       live = false
     }
@@ -52,7 +61,7 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
   const last = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!playing || !replay || replay === 'missing') return
+    if (!playing || !replay || replay === 'missing' || replay === 'newer') return
     let id = 0
     const step = (now: number) => {
       const dt = last.current === null ? 0 : now - last.current
@@ -78,7 +87,7 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const frame = useMemo(() => (replay && replay !== 'missing' ? frameAt(replay, t) : null), [replay, t])
+  const frame = useMemo(() => (replay && replay !== 'missing' && replay !== 'newer' ? frameAt(replay, t) : null), [replay, t])
 
   return (
     <section className="grid min-w-0 gap-4" aria-labelledby="replay-title">
@@ -111,6 +120,10 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
         {replay === 'missing' ? (
           <div className="p-4">
             <Note title="No replay">This run’s keystrokes weren’t kept, so it can’t be replayed.</Note>
+          </div>
+        ) : replay === 'newer' ? (
+          <div className="p-4">
+            <Note title="Reload to watch this run">This run was typed on a newer version of Syntype. Reload the page to replay it.</Note>
           </div>
         ) : frame && replay ? (
           <>

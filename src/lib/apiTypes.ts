@@ -71,13 +71,16 @@ export interface BoardReplay {
     length: SnippetLength
     code: string
     /**
-     * The rules kept with this snippet version (snippet_versions): its auto-close pairs and
-     * word characters. Null for a version nobody has submitted to since they were kept; its
-     * replay uses the language's rules as they are today.
+     * The rules the run was checked against, its snippet's auto-close pairs and word characters:
+     * kept with its log, or for a log kept before that, the first ones kept with its snippet
+     * version. Null when neither has them; its replay uses the language's rules as they are today.
      */
     rules: { pairs: CompactPairs; wordChar: string } | null
   }
-  /** The engine version the log was typed with (src/lib/runcore.ts, ENGINE_VERSION). */
+  /**
+   * The engine version the log was typed with (src/lib/runcore.ts, ENGINE_VERSION). Answers
+   * cached at the edge before engine versions lack it: read a missing one as version 1.
+   */
   engine: number
   log: LogEntry[]
 }

@@ -50,7 +50,7 @@ const API_TEST_TIMEOUT = 30_000
 
 /** Sets up this test file's database (and its timeout): call once, at the top. */
 export function setUpApi() {
-  vi.setConfig({ testTimeout: API_TEST_TIMEOUT })
+  vi.setConfig({ testTimeout: API_TEST_TIMEOUT, hookTimeout: 60_000 })
   let dispose: (() => Promise<void>) | undefined
   beforeAll(async () => {
     const proxy = await getPlatformProxy<{ DB: Db }>({ persist: false })

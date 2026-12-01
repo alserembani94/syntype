@@ -44,7 +44,7 @@ describe('replaying a run log rebuilds the run', () => {
     const original = play(lang, s, { acceptSuggestions: true, service: hasService(lang), typist: { seed: 11, typos: 0.03 } })
     expect(original.phase).toBe('done')
     const aids = { autoIndent: true, autoClose: true, autocomplete: true }
-    expectSameRun(replay(lang, s, aids, encodeLog(original.log)), original)
+    expectSameRun(replay(lang, s, aids, encodeLog(original.log), ENGINE_VERSION), original)
   })
 
   const variations: [string, Aids][] = [
@@ -59,7 +59,7 @@ describe('replaying a run log rebuilds the run', () => {
     it.each(sample)('%s', (_, lang, s) => {
       const original = play(lang, s, { acceptSuggestions: aids.autocomplete, service: hasService(lang), aids, typist: { seed: 5, typos: 0.03 } })
       expect(original.phase).toBe('done')
-      expectSameRun(replay(lang, s, aids, encodeLog(original.log)), original)
+      expectSameRun(replay(lang, s, aids, encodeLog(original.log), ENGINE_VERSION), original)
     })
   })
 })
@@ -113,7 +113,7 @@ describe('run records', () => {
     expect(r).toMatchObject({ language: 'python', snippet: s.name, length: s.length, aids, finishedAt: '2026-11-25T12:00:00.000Z', engine: ENGINE_VERSION })
     expect(r.wpm).toBeCloseTo(resultOf(end).wpm, 6)
     expect(r.fingerprint).toBe(await fingerprint(s.code))
-    expectSameRun(replay(lang, s, aids, r.log), end)
+    expectSameRun(replay(lang, s, aids, r.log, ENGINE_VERSION), end)
   })
 
   it('refuses a run that has not finished', async () => {

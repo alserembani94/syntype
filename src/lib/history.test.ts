@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
-import { BEST_LOGS_PER_SNIPPET, openHistory, RECENT_LOGS, snippetKey, type History } from './history'
+import { BEST_LOGS_PER_SNIPPET, openHistory, RECENT_LOGS, snippetKey, upgrade, UPGRADES, type History } from './history'
 import type { RunRecord } from './runlog'
 import { ENGINE_VERSION } from './runcore'
 
@@ -155,18 +155,47 @@ describe('local history', () => {
     await expect(h.importAll({ ...file, version: 3 })).rejects.toThrow('not a Syntype history file')
   })
 
-  it('reads runs stored before engine versions as version 1, and opens a database made by an earlier page', async () => {
+  it('reads runs stored before engine versions as version 1', async () => {
     const idb = new IDBFactory()
     const first = await openHistory(idb)
     const stored: Omit<RunRecord, 'engine'> & { engine?: number } = run()
     delete stored.engine
     await first!.add(stored as RunRecord)
     first!.close()
-    // Opened again (as after a reload, or after a schema version bump runs its upgrade steps).
     const again = await openHistory(idb)
-    expect(again).not.toBeNull()
     expect((await again!.runs())[0]).toMatchObject({ id: stored.id, engine: 1 })
     expect((await again!.exportAll()).runs[0].engine).toBe(1)
+  })
+
+  it('keeps a run from a newer engine version as it is, so a stale tab never rewrites it', async () => {
+    const h = await fresh()
+    const newer = run({ engine: ENGINE_VERSION + 1 })
+    await h.add(newer)
+    expect((await h.runs())[0].engine).toBe(ENGINE_VERSION + 1)
+    expect((await h.exportAll()).runs[0].engine).toBe(ENGINE_VERSION + 1)
+  })
+
+  it('upgrades an older database through every step it has not had', async () => {
+    const idb = new IDBFactory()
+    ;(await openHistory(idb))!.close()
+    // A stand-in second step, as a future DB_VERSION bump would add.
+    const ran: number[] = []
+    const steps = { ...UPGRADES, 2: (db: IDBDatabase) => (ran.push(2), db.createObjectStore('extra')) }
+    const open = idb.open('syntype', 2)
+    open.onupgradeneeded = (e) => upgrade(open.result, open.transaction!, e.oldVersion, steps, 2)
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    expect(ran).toEqual([2])
+    expect([...db.objectStoreNames].sort()).toEqual(['extra', 'logs', 'runs'])
+    db.close()
+    // A missing step fails loudly instead of leaving a half-made database.
+    const fresh2 = new IDBFactory().open('syntype', 3)
+    fresh2.onupgradeneeded = (e) => expect(() => upgrade(fresh2.result, fresh2.transaction!, e.oldVersion, steps, 3)).toThrow('No upgrade step for history version 3')
+    await new Promise((resolve) => {
+      fresh2.onsuccess = fresh2.onerror = resolve
+    })
   })
 
   it('applies the log rules to imported runs', async () => {
