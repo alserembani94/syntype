@@ -47,7 +47,7 @@ About one page opening in ten still draws its text a shade differently: a few hu
 
 ## Files
 
-- `states.ts`: the 25 states and how each is opened. Add a state here when a screen is added.
+- `states.ts`: the 26 states and how each is opened. Add a state here when a screen is added.
 - `walk.ts`: opens each state once per viewport and switches themes in place (the theme picker is reopened per theme). Captures settle the page again after each switch; `check:a11y` only finishes the theme's cross-fade (`quickThemes`).
 - `server.ts`: the build (into `.visual/dist-<variant>/`), the local server and the lock; `runAlone` runs a check as its own command.
 - `port.ts`: finds the free port. `config.ts` holds `FIRST_PORT` (8787), `FIXED_PORT` (from `VISUAL_PORT`) and `BASE`, which `startServer` sets through `setPort` once the server is up and also returns as `base`. The server is known to be this run's by a token it writes into the build (`visual-run.txt`) and reads back.

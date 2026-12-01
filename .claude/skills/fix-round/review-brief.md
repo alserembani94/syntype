@@ -24,7 +24,7 @@ When the diff touches `worker/**`, `src/lib/runcore.ts`, `src/lib/runlog.ts` or 
 - **Auth and order.** The route's `auth` in `ROUTES` (`worker/lib/api.ts`); for admin routes, Cloudflare Access's token first (`accessEmail`, `worker/lib/access.ts`) and the change written to `admin_actions`; nothing parsed, read or written before the check that should guard it.
 - **Privacy.** What each response returns, and to whom: another player's data, emails, kept logs, hidden players, details in error messages.
 
-Then run the `security-review` skill on those files, and fold what it finds into your numbered findings. A real security problem is **blocking**.
+Then run the `security-review` skill on those files, and fold what it finds into your numbered findings. Its preamble runs `git diff origin/HEAD...`, which fails in an agent worktree where `origin/HEAD` isn't set: run `git remote set-head origin --auto` first (it points `origin/HEAD` at `main`; tested in a round worktree on 1 Dec 2026). That diff then holds everything since `main`, other areas included, so tell the skill the files and the base to review: `git diff round-<date>...<branch>` for a branch, `origin/main...round-<date>` for the merge review. A real security problem is **blocking**.
 
 ## Severity
 

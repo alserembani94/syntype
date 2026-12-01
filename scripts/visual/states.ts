@@ -344,6 +344,19 @@ export const STATES: State[] = [
     },
   },
   { id: 'admin-activity', area: 'Admin', title: 'Activity', open: (p) => p.goto('/admin#activity').then(() => p.getByText('Renamed').first().waitFor()) },
+  {
+    id: 'admin-recheck',
+    area: 'Admin',
+    title: 'Re-check, before a run',
+    // Opened by the tab's role and name, as a person would. The button isn't pressed: a re-check
+    // writes to admin_actions, which would change the Activity state of a later walk.
+    open: async (p) => {
+      await p.goto('/admin')
+      await p.getByRole('tab', { name: 'Re-check' }).click()
+      await p.getByRole('tabpanel', { name: 'Re-check' }).waitFor()
+      await p.waitForLoadState('networkidle')
+    },
+  },
 
   // ——— Design system gallery (/admin/gallery; made-up content) ———
   {
