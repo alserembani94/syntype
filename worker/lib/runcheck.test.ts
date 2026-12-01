@@ -81,11 +81,71 @@ describe('forged runs fail', () => {
     const { log } = honest(`python/${s.name}`, ON, 1)
     let keys = 0
     const cut = log.findIndex((e) => e[0] === 'k' && ++keys === 80) + 1
-    const forged: LogEntry[] = [...log.slice(0, cut), ['a', start(s.code), s.code.at(-1)!, 120]]
+    const forged: LogEntry[] = [...log.slice(0, cut), ['a', start(s.code), 'self', 120]]
     // The result the forged log gives, so the claim itself can't be what fails.
     const replayed = replayLog(s, ON, rulesOf(f, true), forged, ENGINE_VERSION)
     const claim = replayed.phase === 'done' ? (resultOf(replayed) as Claim) : { wpm: 0, rawWpm: 0, accuracy: 0, seconds: 0 }
     expect(checkRun(f, ON, forged, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'skipped-text' })
+  })
+
+  /** A snippet, its data file, and the result a log replays to, claimed exactly so only the check itself can fail it. */
+  const forge = (key: string, aids: TypingAids, build: (code: string, wordChar: RegExp) => LogEntry[]) => {
+    const [, lang, s] = snippets.find(([k]) => k === key)!
+    const f = files.get(key)!
+    const rules = rulesOf(f, aids.autoClose)
+    // Each insert starts at the caret, wherever auto-indent has put it.
+    const log = build(s.code, new RegExp(f.wordChar)).reduce<LogEntry[]>((out, e) => {
+      const caret = () => replayLog(s, aids, rules, out, ENGINE_VERSION).run.pos
+      return [...out, e[0] === 'a' ? ['a', caret(), e[2], e[3]] : e]
+    }, [])
+    const replayed = replayLog(s, aids, rules, log, ENGINE_VERSION)
+    expect(replayed.phase, `${lang.id}: the forged log finishes`).toBe('done')
+    return { f, log, claim: resultOf(replayed) as Claim }
+  }
+  const NO_CLOSE: TypingAids = { autoIndent: true, autoClose: false, autocomplete: true }
+  /** Suggestions only: every other character is typed. */
+  const TYPED_ALL: TypingAids = { autoIndent: false, autoClose: false, autocomplete: true }
+
+  // Round 2's exploit: type the first character of each line, accept the rest of the line as a
+  // "suggestion". Only typed characters count, so 11 keys in 0.25 s scored 528 WPM, and too
+  // few keys for the speed checks to start.
+  it.each(['python/read_config.py', 'python/Stack.py', 'javascript/debounce.js', 'go/add.go'])('%s: the rest of each line accepted as one suggestion', (key) => {
+    const { f, log, claim } = forge(key, NO_CLOSE, (code) => {
+      const out: LogEntry[] = []
+      for (const line of code.split('\n')) {
+        const lead = line.match(/^\s*/)![0].length
+        if (line.length > lead) out.push(['k', line[lead], out.length ? 25 : 0])
+        if (line.length > lead + 1) out.push(['a', 0, line.slice(lead + 1), 0])
+        out.push(['k', '\n', 25])
+      }
+      return out.slice(0, -1)
+    })
+    expect(checkRun(f, NO_CLOSE, log, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'impossible-suggestion' })
+  })
+
+  // The same, a word at a time, typing what's between: each insert is a real word, but the few
+  // keys typed come too fast.
+  it('the rest of each word accepted as a suggestion, the keys between typed at speed', () => {
+    const { f, log, claim } = forge('python/Stack.py', TYPED_ALL, (code, wordChar) => {
+      const out: LogEntry[] = []
+      let i = 0
+      while (i < code.length) {
+        let j = i + 1
+        if (wordChar.test(code[i])) while (j < code.length && wordChar.test(code[j])) j++
+        out.push(['k', code[i], out.length ? 25 : 0])
+        if (j > i + 1) out.push(['a', 0, code.slice(i + 1, j), 0])
+        i = j
+      }
+      return out
+    })
+    expect(checkRun(f, TYPED_ALL, log, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'too-fast' })
+  })
+
+  // Round 2's other exploit: under 50 keys, no speed check started at all.
+  it('a short snippet typed far faster than a person can', () => {
+    const { f, log, claim } = forge('javascript/user.js', OFF, (code) => [...code].map((ch, i): LogEntry => ['k', ch, i === 0 ? 0 : 16 + ((i * 7) % 15)]))
+    expect(claim.wpm).toBeGreaterThan(500)
+    expect(checkRun(f, OFF, log, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'too-fast' })
   })
 
   it('a log for another snippet', () => {
