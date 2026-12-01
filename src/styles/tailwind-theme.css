@@ -48,22 +48,43 @@
 }
 
 /*
- * dark: matches inside a dark theme (every theme whose color-scheme is dark;
- * src/themes/themes.test.ts keeps this list in step), and in System when the
- * computer is dark or the host page says so. CSS can't ask for the nearest
- * theme, so a light theme's swatch inside a dark page still counts as dark;
- * swatches use no dark: classes.
+ * Syncat's animations (src/components/Cat.tsx), as animate-cat-… utilities, so
+ * their keyframes ship only with the classes that use them. Frames step with
+ * keyframes, never transitions (CLAUDE.md, Performance): animate-cat-frames
+ * reads its length and steps from variables the sprite sets per pose ("inline",
+ * so they're read on the sprite, not on :root). With reduced motion the cat
+ * drops them (motion-reduce:animate-none).
+ */
+@theme inline {
+  --animate-cat-frames: cat-frames var(--cat-frames-s) steps(var(--cat-frames-n)) var(--cat-frames-times);
+  --animate-cat-heart: cat-float 0.9s ease-out forwards;
+  --animate-cat-purr: cat-float 1.1s ease-out forwards;
+  --animate-cat-sparkle: cat-sparkle 0.9s ease-out forwards;
+  @keyframes cat-frames { to { transform: translateX(-100%); } }
+  @keyframes cat-float { from { translate: 0 2px; opacity: 1; } to { translate: 0 -8px; opacity: 0; } }
+  @keyframes cat-sparkle { 0% { opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 0.8; } }
+}
+
+/*
+ * dark: matches inside an element with data-scheme="dark". applyTheme
+ * (src/themes/index.ts), index.html's boot script, the swatches and the
+ * gallery's themed panels set it beside data-syntype-theme, from the theme's
+ * `scheme` in THEMES (themes.test.ts checks it against the block's
+ * color-scheme). System sets no data-scheme and follows the computer, or the
+ * host page's data-theme="light|dark" when it sets one. CSS can't ask for the
+ * nearest scheme, so a light theme's swatch inside a dark page still counts as
+ * dark; swatches use no dark: classes.
  */
 @custom-variant dark {
-  &:where([data-syntype-theme="dark"], [data-syntype-theme="dark"] *, [data-syntype-theme="hc-black"], [data-syntype-theme="hc-black"] *, [data-syntype-theme="one-dark-pro"], [data-syntype-theme="one-dark-pro"] *, [data-syntype-theme="phosphor"], [data-syntype-theme="phosphor"] *, [data-syntype-theme="protanopia"], [data-syntype-theme="protanopia"] *, [data-syntype-theme="deuteranopia"], [data-syntype-theme="deuteranopia"] *, [data-syntype-theme="tritanopia"], [data-syntype-theme="tritanopia"] *) {
+  &:where([data-scheme="dark"], [data-scheme="dark"] *) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-syntype-theme], [data-theme="light"]), :root:not([data-syntype-theme], [data-theme="light"]) *) {
+    &:where(:root:not([data-scheme], [data-theme="light"]), :root:not([data-scheme], [data-theme="light"]) *) {
       @slot;
     }
   }
-  &:where(:root[data-theme="dark"]:not([data-syntype-theme]), :root[data-theme="dark"]:not([data-syntype-theme]) *) {
+  &:where(:root[data-theme="dark"]:not([data-scheme]), :root[data-theme="dark"]:not([data-scheme]) *) {
     @slot;
   }
 }

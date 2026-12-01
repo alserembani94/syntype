@@ -23,12 +23,6 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 const primitives = new Map([...read('src/design/primitives.css').matchAll(/^\s*--([\w-]+):\s*(#[0-9a-f]{6});/gm)].map((m) => [m[1], m[2]]))
 const themeCss = read('src/themes/themes.css').replace(/\/\*[\s\S]*?\*\//g, '')
 
-/** A theme's colour scheme, from its block. */
-function scheme(id: string): 'light' | 'dark' {
-  const block = [...themeCss.matchAll(/([^{};]+)\{([^{}]*)\}/g)].find(([, sel]) => sel.split(',').some((s) => s.trim() === `[data-syntype-theme="${id}"]`))
-  return /color-scheme:\s*dark/.test(block?.[2] ?? '') ? 'dark' : 'light'
-}
-
 /** A theme's roles, as hex colours. */
 function roles(id: string): Record<string, string> {
   const block = [...themeCss.matchAll(/([^{};]+)\{([^{}]*)\}/g)].find(([, sel]) => sel.split(',').some((s) => s.trim() === `[data-syntype-theme="${id}"]`))
@@ -43,7 +37,7 @@ function roles(id: string): Record<string, string> {
 
 const dims = editorDims(read('src/styles/editor.css'))
 const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : null
-const report = THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => ({ id: t.id, name: t.name, vision: t.vision, roles: roles(t.id), wcag: t.wcag, rows: analyse(roles(t.id), scheme(t.id), dims, t.vision) }))
+const report = THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => ({ id: t.id, name: t.name, vision: t.vision, roles: roles(t.id), wcag: t.wcag, rows: analyse(roles(t.id), t.scheme!, dims, t.vision) }))
 if (out) writeFileSync(out, JSON.stringify(report, null, 1))
 for (const t of report) {
   const fails = t.rows.filter((r) => r.status === 'fail')

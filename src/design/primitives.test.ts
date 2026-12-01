@@ -6,13 +6,12 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { FAMILIES, type Family } from '../themes'
 
 // Read from disk: Vitest stubs out CSS imports, even with ?raw.
 const css = readFileSync(new URL('./primitives.css', import.meta.url), 'utf8')
 
 type Snapshot = { sources: object[]; colors: Record<string, string> }
-const FAMILIES = ['syntype', 'onedark', 'primer-light', 'primer-dark', 'vscode'] as const
-type Family = (typeof FAMILIES)[number]
 const snapshots = Object.fromEntries(
   FAMILIES.filter((f) => f !== 'syntype').map((f) => [f, JSON.parse(readFileSync(new URL(`./sources/${f}.json`, import.meta.url), 'utf8')) as Snapshot]),
 ) as Record<Exclude<Family, 'syntype'>, Snapshot>

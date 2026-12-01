@@ -11,6 +11,7 @@
  * change only colours, so nothing else needs to settle).
  */
 import { chromium, type Browser, type Page } from 'playwright'
+import { schemeOf } from '../../src/themes'
 import { BASE, FIXED_NOW, THEME_IDS, VIEWPORTS, type ViewportName } from './config'
 import { fontsLoaded, HISTORY_PATH, settlePicker, STATES, type State } from './states'
 import { SESSION_COOKIE, testSession } from './session'
@@ -27,6 +28,11 @@ export type Visit = (page: Page, s: { state: State; theme: string; viewport: Vie
 interface WalkOptions {
   /** Skip the full settle() after a theme switch; `visit` finishes the cross-fade. */
   quickThemes?: boolean
+}
+
+/** Stops the walk: a theme without a scheme would be shown with the wrong dark: styles. */
+function fail(message: string): never {
+  throw new Error(message)
 }
 
 async function openState(browser: Browser, state: State, viewport: ViewportName, theme: string) {
@@ -120,7 +126,14 @@ export async function walk(visit: Visit, filter: Filter = {}, { quickThemes = fa
         }
         const { ctx, page } = await openState(browser, state, viewport, themes[0])
         for (const [i, theme] of themes.entries()) {
-          await page.evaluate((id) => document.documentElement.setAttribute('data-syntype-theme', id), theme)
+          // As applyTheme does: its colours and its light or dark (for Tailwind's dark: variant).
+          await page.evaluate(
+            ({ id, scheme }) => {
+              document.documentElement.setAttribute('data-syntype-theme', id)
+              document.documentElement.setAttribute('data-scheme', scheme)
+            },
+            { id: theme, scheme: schemeOf(theme) ?? fail(`no scheme for theme ${theme}`) },
+          )
           // With quickThemes, the first theme (the one the state opened in) was settled by openState.
           if (!quickThemes) await settle(page)
           await visit(page, { state, theme, viewport, first: i === 0 })

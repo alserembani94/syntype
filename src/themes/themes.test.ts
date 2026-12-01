@@ -45,28 +45,12 @@ const KNOWN_FAILURES = new Set([
   'phosphor: chart colours apart',
 ])
 
-/**
- * T6 failures in themes flagged `wcag: 'AA'`, known when the flag went on
- * (contrast round, November 2026), each as "<theme>: <pair>" from pairs.ts,
- * with "(as seen)" for a colour vision theme's simulated view, and T4's
- * success check. Each later step takes its share off; the list may only shrink.
- */
-const KNOWN_AA_FAILURES = new Set<string>([])
-
 /** Names retired by the move to roles: no stylesheet, component or script may use them. */
 const RETIRED = [
   'bg', 'fg', 'surface', 'surface-2', 'line', 'accent-soft', 'err', 'err-soft', 'ok',
   'tok-kw', 'tok-str', 'tok-num', 'tok-fn', 'tok-ty', 'tok-com', 'tok-pun', 'glow', 'tab-dot',
   'f-ui', 'f-code', 'f-display', 'theme-fade',
 ]
-
-/** Which palette each theme draws from (T5). */
-const FAMILY: Record<string, string> = {
-  light: 'syntype', dark: 'syntype', phosphor: 'syntype',
-  'one-dark-pro': 'onedark', 'github-light': 'primer-light',
-  protanopia: 'primer-dark', deuteranopia: 'primer-dark', tritanopia: 'primer-dark',
-  'hc-black': 'vscode', 'hc-light': 'vscode',
-}
 
 /** Every colour primitive's value. */
 const primitives = new Map([...primitivesCss.matchAll(/^\s*--([\w-]+):\s*(#[0-9a-f]{6});/gm)].map((m) => [m[1], m[2]]))
@@ -99,7 +83,7 @@ const colourOf = (decls: Record<string, string> | null) => (role: string) => {
 
 /** Checks that a theme meets `ok`, unless the failure is known; and that a known failure still fails. */
 function expectUnlessKnown(theme: string, check: string, ok: boolean, detail: string) {
-  const known = KNOWN_FAILURES.has(`${theme}: ${check}`) || KNOWN_AA_FAILURES.has(`${theme}: ${check}`)
+  const known = KNOWN_FAILURES.has(`${theme}: ${check}`)
   expect(ok, known ? `${theme}: ${check} now passes; take it off KNOWN_FAILURES` : `${theme}: ${detail}`).toBe(!known)
 }
 
@@ -116,6 +100,10 @@ describe('T1 · every theme has a unique id, a section and its own colours', () 
     const dark = declsOf('dark')!
     expect(media).toBeDefined()
     for (const [k, v] of Object.entries(media!.decls)) expect(dark[k], k).toBe(v)
+  })
+
+  it('System has no scheme of its own (it sets no data-scheme, so dark: follows the computer)', () => {
+    expect(THEMES.find((t) => t.id === SYSTEM_THEME)?.scheme).toBeUndefined()
   })
 
   it('every role is registered, so theme changes cross-fade', () => {
@@ -151,13 +139,17 @@ describe.each(THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => [t.name, t]
     expect(['light', 'dark']).toContain(decls!['color-scheme'])
   })
 
+  it("T1 · its scheme in THEMES is its block's color-scheme (Tailwind's dark: variant follows it)", () => {
+    expect(theme.scheme, `give ${theme.id} a scheme in THEMES`).toBeDefined()
+    expect(theme.scheme).toBe(decls!['color-scheme'])
+  })
+
   it('T2 · its swatches name real themes', () => {
     for (const id of theme.swatches ?? []) expect(declsOf(id), id).not.toBeNull()
   })
 
   it("T5 · uses only its own palette's primitives", () => {
-    const family = FAMILY[theme.id]
-    expect(family, `add ${theme.id} to FAMILY`).toBeDefined()
+    const { family } = theme
     for (const [prop, value] of Object.entries(decls!)) {
       for (const [, name] of value.matchAll(/var\(--([\w-]+)\)/g)) {
         expect(name.startsWith(`${family}-`), `${prop}: --${name} is not a ${family} primitive`).toBe(true)
@@ -241,19 +233,6 @@ describe('T6 · themes flagged as meeting WCAG AA', () => {
     const flagged = (id: string) => THEMES.find((t) => t.id === id)?.wcag === 'AA'
     if (flagged(SYSTEM_THEME)) for (const id of ['light', 'dark']) expect(flagged(id), id).toBe(true)
   })
-
-  it('every known failure names a flagged theme and a pair it draws', () => {
-    const names = new Set<string>()
-    for (const t of THEMES.filter((t) => t.wcag && t.id !== SYSTEM_THEME)) {
-      const color = colourOf(declsOf(t.id))
-      for (const r of analyse(Object.fromEntries(ROLES.map((x) => [x, color(x)])), 'light', dims).concat(analyse(Object.fromEntries(ROLES.map((x) => [x, color(x)])), 'dark', dims))) {
-        names.add(`${t.id}: ${r.name}`)
-        names.add(`${t.id}: ${r.name} (as seen)`)
-      }
-      for (const v of ['as seen', 'with normal vision']) names.add(`${t.id}: success apart from code colours ${v}`)
-    }
-    expect([...KNOWN_AA_FAILURES].filter((k) => !names.has(k))).toEqual([])
-  })
 })
 
 describe.each(THEMES.filter((t) => t.wcag && t.id !== SYSTEM_THEME).map((t) => [t.name, t] as const))('%s', (_, theme) => {
@@ -263,15 +242,13 @@ describe.each(THEMES.filter((t) => t.wcag && t.id !== SYSTEM_THEME).map((t) => [
 
   it('T6 · every colour pair it draws meets WCAG AA (4.5:1 text, 3:1 large and non-text)', () => {
     const problems: string[] = []
-    for (const r of analyse(roles, decls!['color-scheme'] as 'light' | 'dark', dims, theme.vision)) {
+    for (const r of analyse(roles, theme.scheme!, dims, theme.vision)) {
       if (r.status === 'exempt') continue
       const views: [string, number][] = [[r.name, r.ratio]]
       if (theme.vision) views.push([`${r.name} (as seen)`, r.seenRatio!])
       for (const [name, ratio] of views) {
         const key = `${theme.id}: ${name}`
-        const known = KNOWN_AA_FAILURES.has(key)
-        if (ratio >= r.need && known) problems.push(`${key} now passes; take it off KNOWN_AA_FAILURES`)
-        if (ratio < r.need && !known) problems.push(`${key}: ${ratio}:1, needs ${r.need}:1 (${r.fgLabel} ${r.fg} on ${r.bgLabel} ${r.bg}; ${r.where})`)
+        if (ratio < r.need) problems.push(`${key}: ${ratio}:1, needs ${r.need}:1 (${r.fgLabel} ${r.fg} on ${r.bgLabel} ${r.bg}; ${r.where})`)
       }
     }
     expect(problems).toEqual([])

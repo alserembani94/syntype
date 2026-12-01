@@ -5,7 +5,9 @@
  * `shadcn add`, then:
  *   1. restores our stylesheets if the CLI changed them (shadcn would add its
  *      own colour variables), and prints what it tried to add;
- *   2. rewrites the reviewed non-role colours (REWRITES in scripts/design/palette.ts);
+ *   2. rewrites the reviewed non-role colours and the repeated accessibility
+ *      fixes (REWRITES in scripts/design/palette.ts: focus rings at full
+ *      strength, field edges on --input-border);
  *   3. fails on any other colour class Tailwind writes nothing for;
  *   4. runs the palette test, lint and the type check.
  * Refuses to replace an installed component unless given --overwrite, and then
@@ -15,7 +17,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { missingColours, rewrite } from './design/palette.ts'
+import { fieldEdgeUndecided, missingColours, rewrite } from './design/palette.ts'
 
 const args = process.argv.slice(2)
 if (!args.length) {
@@ -69,12 +71,14 @@ if (stray.length) {
 const touched = OUTPUT.flatMap(files).filter((f) => /\.(tsx?|css)$/.test(f) && before.get(f) !== readFileSync(f, 'utf8'))
 const problems: string[] = []
 for (const file of touched) {
-  const { source, changes } = rewrite(readFileSync(file, 'utf8'))
+  const { source, changes } = rewrite(readFileSync(file, 'utf8'), file)
   if (changes.length) {
     writeFileSync(file, source)
     console.log(`\n${file}: rewrote ${changes.join(', ')}`)
   }
   for (const cls of await missingColours(source)) problems.push(`${file}: ${cls}`)
+  if (fieldEdgeUndecided(source, file))
+    console.warn(`\n${file} uses border-input. If it's a field's edge (text, choice, switch), add it to FIELDS in scripts/design/palette.ts so it gets --input-border; otherwise to NOT_FIELDS.`)
 }
 if (problems.length) {
   console.error(`\nThese colours aren't theme roles, so Tailwind draws nothing for them. Replace each with a role,\nor add a reviewed entry to REWRITES in scripts/design/palette.ts:\n${problems.map((p) => `  ${p}`).join('\n')}`)
