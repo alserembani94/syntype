@@ -127,6 +127,7 @@ export function Admin() {
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {email && (
             <Tip label="Signed in through Cloudflare Access">
+              {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tip shows on focus, so the keyboard needs to reach the email */}
               <span tabIndex={0} className="max-sm:hidden">
                 {email}
               </span>

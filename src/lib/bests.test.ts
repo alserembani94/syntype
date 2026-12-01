@@ -90,7 +90,7 @@ describe('the best source', () => {
 
   it('a run that couldn\'t be recorded (no crypto.subtle) doesn\'t stop the next one', async () => {
     const source = bests.bestSource(fakeHistory([run(70)]).history)
-    await expect(source.save(Promise.reject(new Error('no crypto.subtle')))).rejects.toThrow()
+    await expect(source.save(Promise.reject(new Error('no crypto.subtle')))).rejects.toThrow('no crypto.subtle')
     expect((await source.before(of)).best).toBe(70)
   })
 })

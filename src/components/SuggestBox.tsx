@@ -92,6 +92,7 @@ export function SuggestBox({ suggest, editorRef, scrollerRef, codeRef, onAccept 
     <ul
       ref={boxRef}
       className="suggest"
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the ARIA listbox pattern on a list; focus stays in the editor
       role="listbox"
       aria-label="Suggestions"
       style={{ width: BOX_WIDTH, maxHeight: boxHeight(suggest.items.length) }}
@@ -103,6 +104,7 @@ export function SuggestBox({ suggest, editorRef, scrollerRef, codeRef, onAccept 
           <li
             key={item.label}
             ref={selected ? selectedRef : undefined}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the ARIA listbox pattern on a list; focus stays in the editor
             role="option"
             aria-selected={selected}
             className={selected ? 'selected' : undefined}

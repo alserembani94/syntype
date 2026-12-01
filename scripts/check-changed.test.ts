@@ -11,8 +11,7 @@ const commands = (changed: Changed[], diffs = {}) => plan(changed, diffs).filter
 
 describe('the matrix names real paths', () => {
   it.each(ROWS.flatMap((r) => r.patterns.map((p) => [r.id, p])))('%s: %s', (_, pattern) => {
-    if (isGlob(pattern)) expect(TRACKED.some((f) => matchesGlob(f, pattern))).toBe(true)
-    else expect(existsSync(pattern)).toBe(true)
+    expect(isGlob(pattern) ? TRACKED.some((f) => matchesGlob(f, pattern)) : existsSync(pattern)).toBe(true)
   })
 
   it.each(ROWS.flatMap((r) => r.examples.map((e) => [r.id, e])))('%s catches %s', (id, example) => {

@@ -155,7 +155,7 @@ describe.each(THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => [t.name, t]
         expect(name.startsWith(`${family}-`), `${prop}: --${name} is not a ${family} primitive`).toBe(true)
         expect(primitives.has(name), `${prop}: --${name} exists`).toBe(true)
       }
-      if (prop !== 'color-scheme') expect(value, `${prop} names no colour of its own`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
+      expect(prop === 'color-scheme' ? '' : value, `${prop} names no colour of its own`).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
     }
     // Exceptions are High Contrast's own, until its outline replaces them (design system steps 10–12).
     const exceptions = Object.values(decls!).filter((v) => v.includes('-exception-'))
@@ -203,7 +203,7 @@ describe.each(THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => [t.name, t]
 describe.each(THEMES.filter((t) => t.vision).map((t) => [t.name, t] as const))('%s', (_, theme) => {
   const color = colourOf(declsOf(theme.id))
   const vision = theme.vision!
-  const apart = (names: string[], seenWith: typeof vision | undefined) => {
+  const expectApart = (names: string[], seenWith: typeof vision | undefined) => {
     for (let i = 0; i < names.length; i++)
       for (const other of names.slice(i + 1)) {
         const diff = difference(color(names[i]), color(other), seenWith)
@@ -215,10 +215,10 @@ describe.each(THEMES.filter((t) => t.vision).map((t) => [t.name, t] as const))('
     ['as its audience sees it', vision],
     ['with normal vision', undefined],
   ] as const)('T4 · text, comments, mistakes and code colours stay apart %s', (_, seenWith) => {
-    apart(['foreground', 'code-comment', 'destructive', 'code-keyword', 'code-string', 'code-number', 'code-function', 'code-type'], seenWith)
+    expectApart(['foreground', 'code-comment', 'destructive', 'code-keyword', 'code-string', 'code-number', 'code-function', 'code-type'], seenWith)
   })
 
-  it('T4 · chart colours stay apart as its audience sees them', () => apart(CHARTS, vision))
+  it('T4 · chart colours stay apart as its audience sees them', () => expectApart(CHARTS, vision))
 
   it('T4 · mistakes and success look different, and signals stay readable, as its audience sees them', () => {
     expect(difference(color('destructive'), color('success'), vision)).toBeGreaterThanOrEqual(MIN_DIFFERENCE.mistakeVsSuccess)
@@ -231,7 +231,8 @@ describe.each(THEMES.filter((t) => t.vision).map((t) => [t.name, t] as const))('
 describe('T6 · themes flagged as meeting WCAG AA', () => {
   it('System is flagged only if Syntype Light and Dark both are', () => {
     const flagged = (id: string) => THEMES.find((t) => t.id === id)?.wcag === 'AA'
-    if (flagged(SYSTEM_THEME)) for (const id of ['light', 'dark']) expect(flagged(id), id).toBe(true)
+    const both = ['light', 'dark'].every(flagged)
+    expect(!flagged(SYSTEM_THEME) || both, 'System is flagged, but Syntype Light or Dark is not').toBe(true)
   })
 })
 

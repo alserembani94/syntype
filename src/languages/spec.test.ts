@@ -20,7 +20,7 @@ describe('each language describes itself', () => {
   it.each(LANGUAGES.map((l) => [l.name, l] as const))('%s names what its snippets cover and where its auto-close pairs come from', (_, lang) => {
     expect(lang.blurb.trim(), 'blurb').not.toBe('')
     expect(lang.autoCloseSource.trim(), 'autoCloseSource').not.toBe('')
-    if (lang.completion?.service) expect(lang.completion.serviceName, 'a service language names its service').toBeTruthy()
+    expect(!lang.completion?.service || !!lang.completion.serviceName, 'a service language names its service').toBe(true)
   })
 
   it('no two languages share a blurb, so a track never repeats its base language', () => {

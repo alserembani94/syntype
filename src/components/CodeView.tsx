@@ -143,6 +143,7 @@ export const CodeView = memo(function CodeView({
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer convenience: the click focuses the hidden input, which the keyboard reaches by itself
     <div
       ref={editorRef}
       className={`editor${typing ? ' typing' : ''}${overlay ? ' unfocused' : ''}${smoothCaret ? ' smooth' : ''}`}

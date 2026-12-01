@@ -33,7 +33,7 @@ describe('honest runs pass', () => {
       const { log, claim } = honest(key, aids)
       const checked = checkRun(files.get(key)!, aids, log, claim, ENGINE_VERSION)
       expect(checked, JSON.stringify(aids)).toMatchObject({ ok: true })
-      if (checked.ok) expect(Math.abs(checked.run.wpm - claim.wpm)).toBeLessThan(0.01)
+      expect(Math.abs((checked.ok ? checked.run.wpm : NaN) - claim.wpm)).toBeLessThan(0.01)
     }
   })
 })

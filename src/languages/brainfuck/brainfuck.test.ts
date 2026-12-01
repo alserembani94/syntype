@@ -32,8 +32,12 @@ describe('Brainfuck snippets are real, working programs', () => {
   })
 
   it('comments never contain command characters, which would change the program', () => {
-    for (const s of brainfuck.snippets)
-      for (const line of s.code.split('\n'))
-        if (/[a-z]/i.test(line)) expect(line, s.name).not.toMatch(/[-+<>[\].,]/)
+    const prose = brainfuck.snippets.flatMap((s) =>
+      s.code
+        .split('\n')
+        .filter((line) => /[a-z]/i.test(line))
+        .map((line) => ({ snippet: s.name, line })),
+    )
+    expect(prose.filter(({ line }) => /[-+<>[\].,]/.test(line))).toEqual([])
   })
 })

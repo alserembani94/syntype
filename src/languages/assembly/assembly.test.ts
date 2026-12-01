@@ -84,22 +84,26 @@ describe.skipIf(!toolsReady)('assembly snippets are real, working x86-64 code', 
     expect(assembly.snippets.map((s) => s.name).sort()).toEqual(listed.sort())
   })
 
-  it.each(assembly.snippets.map((s) => [s.name, s] as const))('%s assembles and does what it should', (name, s) => {
-    if (name in programs) {
-      const base = assemble(name, s.code)
-      run('ld', ['-o', base, `${base}.o`])
-      expect(run(`./${base}`, [], programs[name].input)).toBe(programs[name].output)
-    } else if (fragments.includes(name)) {
-      const base = assemble(name, `global _start\n_start:\n${s.code}`)
-      run('ld', ['-o', base, `${base}.o`])
-      expect(() => run(`./${base}`, [])).not.toThrow()
-    } else {
-      const base = assemble(name, s.code)
-      const { c, output } = functions[name]
-      writeFileSync(join(dir, `${base}_main.c`), `#include <stdio.h>\n#define P(x) printf("%ld ", (long)(x))\nint main(void) { ${c} return 0; }\n`)
-      run('cc', ['-no-pie', '-o', `${base}_test`, `${base}_main.c`, `${base}.o`])
-      expect(run(`./${base}_test`, [])).toBe(output)
-    }
+  const named = (names: string[]) => assembly.snippets.filter((s) => names.includes(s.name)).map((s) => [s.name, s] as const)
+
+  it.each(named(Object.keys(programs)))('%s assembles and prints what it should', (name, s) => {
+    const base = assemble(name, s.code)
+    run('ld', ['-o', base, `${base}.o`])
+    expect(run(`./${base}`, [], programs[name].input)).toBe(programs[name].output)
+  })
+
+  it.each(named(fragments))('%s assembles and exits cleanly', (name, s) => {
+    const base = assemble(name, `global _start\n_start:\n${s.code}`)
+    run('ld', ['-o', base, `${base}.o`])
+    expect(() => run(`./${base}`, [])).not.toThrow()
+  })
+
+  it.each(named(Object.keys(functions)))('%s assembles and returns what it should when called from C', (name, s) => {
+    const base = assemble(name, s.code)
+    const { c, output } = functions[name]
+    writeFileSync(join(dir, `${base}_main.c`), `#include <stdio.h>\n#define P(x) printf("%ld ", (long)(x))\nint main(void) { ${c} return 0; }\n`)
+    run('cc', ['-no-pie', '-o', `${base}_test`, `${base}_main.c`, `${base}.o`])
+    expect(run(`./${base}_test`, [])).toBe(output)
   })
 })
 

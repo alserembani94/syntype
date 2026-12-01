@@ -22,6 +22,7 @@ export function Review({ run, highlight }: { run: Run; highlight: HighlightRules
         </span>
       </div>
       {/* Focusable, so the keyboard can scroll it sideways when lines are long (axe: scrollable-region-focusable). */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be focusable (axe: scrollable-region-focusable) */}
       <pre className="review-code" tabIndex={0} role="region" aria-label="Your code, as typed">
         {run.chars.map((ch, i) => {
           const s = run.states[i]
