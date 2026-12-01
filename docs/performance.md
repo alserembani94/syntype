@@ -33,7 +33,7 @@ Every language's snippet text (24 KB gzip) and rules (11 KB) used to be in the f
 | First snippet, `/` with C++ saved | 1,558 ms | 1,391 ms |
 | Leaderboard's first paint | 2,169 ms | 2,001 ms |
 
-How it works and how to add a language: CLAUDE.md, "Registered twice, loaded once".
+How it works and how to add a language: CLAUDE.md, "Registered once, loaded once".
 
 ### `cn` stays as it is (November 2026)
 
