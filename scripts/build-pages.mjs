@@ -13,7 +13,9 @@ import { BUDGET, firstLoad, OVER_BUDGET_HELP, overBudget } from './size-budget.m
 import path from 'node:path'
 import { createServer } from 'vite'
 
-const dist = 'dist'
+// `--out <dir>` writes into another build's folder (the visual checks build into .visual/dist-<variant>/).
+const outArg = process.argv.indexOf('--out')
+const dist = outArg > 0 ? process.argv[outArg + 1] : 'dist'
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
 let seo, LANGUAGES, snippetData, policies
 try {

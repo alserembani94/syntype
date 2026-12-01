@@ -6,8 +6,8 @@
  * keys of the longest snippet at 4× CPU slowdown, and reads the times the
  * <RenderMark> regions record (src/lib/renderMark.tsx). Fails if the header or
  * the settings row renders at all: while typing, only the editor and status
- * bar should (CLAUDE.md, Performance). The profiling build goes into dist/,
- * and the normal build is restored afterwards, pass or fail.
+ * bar should (CLAUDE.md, Performance). The profiling build goes into its own
+ * folder, .visual/dist-profile/ (server.ts), so dist/ is never touched.
  * Writes .visual/renders-<label>.json.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -26,8 +26,8 @@ const root = process.cwd()
 process.env.PROFILE = '1'
 let report: Record<string, { renders: number; msPerKey: number }> = {}
 try {
-  build(root)
-  const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))
+  build(root, 'profile')
+  const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'), { variant: 'profile' })
   const browser = await chromium.launch()
   try {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } })
@@ -67,7 +67,6 @@ try {
   }
 } finally {
   delete process.env.PROFILE
-  build(root)
 }
 
 mkdirSync(resolve(root, OUT_DIR), { recursive: true })

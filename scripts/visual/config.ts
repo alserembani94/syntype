@@ -7,8 +7,12 @@ import { THEMES, SYSTEM_THEME } from '../../src/themes'
 /** The moment every capture happens at: the fixtures' dates are relative to it. */
 export const FIXED_NOW = '2026-11-25T12:00:00.000Z'
 
-/** The local Worker. Port 8787 is the one the API accepts requests from in development. */
-export const PORT = 8787
+/**
+ * The local Worker's port: VISUAL_PORT, or 8787 (wrangler dev's default). The API
+ * accepts any http://localhost port as a development origin (worker/lib/api.ts).
+ */
+export const PORT = Number(process.env.VISUAL_PORT || 8787)
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error(`VISUAL_PORT must be a port number, not ${process.env.VISUAL_PORT}`)
 export const BASE = `http://localhost:${PORT}`
 
 /**
