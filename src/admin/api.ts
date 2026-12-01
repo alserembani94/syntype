@@ -1,9 +1,9 @@
 /** The admin page's calls to /api/admin (worker/lib/moderation.ts has the other side). */
-import type { AdminAction, AdminPlayer, Entry, PlayerAction, ReportGroup, RunInfo } from '../lib/apiTypes'
+import type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, ReportGroup, RunInfo } from '../lib/apiTypes'
 
 import { call, type Reply } from '../lib/http'
 
-export type { AdminAction, AdminPlayer, Entry, PlayerAction, RunInfo, ReportGroup }
+export type { AdminAction, AdminPlayer, Entry, PlayerAction, RecheckFinding, RunInfo, ReportGroup }
 
 /** The answer, or throws with words for the admin. */
 async function body<T>(reply: Promise<Reply<T>>): Promise<T> {
@@ -24,3 +24,5 @@ export const actionLog = (before?: string) => body(call('GET /api/admin/actions'
 /** Takes one of a player's runs off the boards (the player id lets the server find it without scanning every score). */
 export const removeRun = (runId: string, playerId: string) => body(call('POST /api/admin/runs/:runId/remove', { params: { runId }, body: { player: playerId } }))
 export const playerRuns = (id: string) => body(call('GET /api/admin/players/:id/runs', { params: { id } })).then((r) => r.entries)
+/** One page of a re-check of every kept run (worker/lib/recheck.ts): the first without `cursor` or `recheck`, then the last page's `next` and `recheck`. */
+export const recheckPage = (page: { cursor: string | null; limit: number; recheck: string | null }) => body(call('POST /api/admin/recheck', { body: page }))
