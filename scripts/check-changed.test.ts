@@ -55,7 +55,7 @@ describe('plan', () => {
     const run = commands(modified('src/styles/editor.css'))
     expect(run).toContain('npx vitest run src/typing-renders.browser.test.tsx')
     expect(run.at(-1)).toBe('npm run check:pages')
-    expect(run.some((c) => /bench:|report:|check:visual/.test(c))).toBe(false)
+    expect(run.some((c) => /measure:|check:visual/.test(c))).toBe(false)
     const measures = checks.filter((c) => c.kind === 'measure').map((c) => c.command)
     expect(measures).toEqual(['npm run measure:restyle', 'npm run measure:renders', 'npm run check:visual'])
     expect(checks.some((c) => c.kind === 'reminder' && c.command.includes('review-screen'))).toBe(true)
