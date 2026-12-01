@@ -56,7 +56,7 @@ Built in `src/lib/runlog.ts` (task 2): the reducer logs every action that change
 
 Works for everyone, costs nothing on the server, and never leaves the device unless the player exports it.
 
-- **Stored in IndexedDB**, not `localStorage`: that's capped at 10 MiB, which a heavy player would fill in months. Built in `src/lib/history.ts` (task 3): runs and logs in separate stores, so listing runs never loads logs; logs pruned after each run. Today's personal bests (per language, length and aids) stay in `localStorage` and keep driving the results screen; the history starts with the first run recorded.
+- **Stored in IndexedDB**, not `localStorage`: that's capped at 10 MiB, which a heavy player would fill in months. Built in `src/lib/history.ts` (task 3): runs and logs in separate stores, so listing runs never loads logs; logs pruned after each run. Personal bests (per language, length and aids) are read from this history (`src/lib/bests.ts`); `localStorage` holds them only where a browser can't keep history. Bests set before the history existed no longer count where it does.
 - **Kept:**
   - every run's **result** (about 0.2 KB; under 1 MB a year at 10 runs a day)
   - **logs** for each snippet's best 3 runs (at most ~1.4 MB for today's 241 snippets) and for the last 10 runs, for replaying a run just played

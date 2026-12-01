@@ -97,11 +97,15 @@ Working with components:
 
 The site is https://syntype.vercel.my (`SITE_URL` in `src/seo/site.ts`). `npm run build` writes a page per language (`dist/python.html`, served at `/python`) plus `sitemap.xml` and `robots.txt` (`scripts/build-pages.mjs`), each page with its own title, description, canonical URL, link preview tags, structured data and an intro in the HTML itself. Titles stay within 60 characters and descriptions within 70–160 (`src/seo/site.test.ts`). The FAQ in `scripts/build-pages.mjs` describes how the app behaves: keep it true when that changes. The same goes for the privacy and fair-play pages (`src/seo/policies.ts`): when what's stored, kept, shared or checked changes, change them too.
 
-## Leaderboard (planned)
+## Leaderboard
 
-`docs/leaderboard.md` is the agreed design for the personal board and the global leaderboard: what is stored on the device and the server, the rules, moderation, privacy and the cost limits. Follow it when building them, and update it when a decision changes.
+`docs/leaderboard.md` describes the personal board and the global leaderboard as built: what is stored on the device and the server, the rules, moderation, privacy and the cost limits. Follow it when changing them, and update it when a decision changes.
 
-The admin page (`/admin`, `src/admin/`) sits behind Cloudflare Access. Every `/api/admin/*` route must go through `accessEmail` (`worker/lib/access.ts`), which checks Access's signed token, and every admin change must be written to `admin_actions`.
+Every API route is a row in `ROUTES` (`worker/lib/api.ts`) with its `auth`; its params, query, body and answer are typed in `Routes` (`src/lib/apiTypes.ts`), which the client calls through `call()` (`src/lib/http.ts`). A schema change is expand first, contract one deploy later: the deploy applies migrations before the new code runs, so old code must work on the new schema.
+
+Run logs replay with the engine that recorded them (`ENGINE_VERSION`, `src/lib/runcore.ts`). Bump it for any change that could replay an existing log differently, keep the old behaviour behind the old version in `engineOptions`, and add a golden log (`npm run record:golden`, which refuses to re-record existing ones).
+
+The admin page (`/admin`, `src/admin/`) sits behind Cloudflare Access. Every `/api/admin/*` route has `auth: 'admin'`, which goes through `accessEmail` (`worker/lib/access.ts`) and checks Access's signed token before anything else, and every admin change must be written to `admin_actions`.
 
 ## Performance
 

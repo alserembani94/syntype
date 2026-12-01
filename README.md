@@ -69,7 +69,7 @@ The API's database is D1 (`DB`); its tables are migrations in `migrations/`. The
 - **Commit characters** (VS Code's): with the list open, typing `.` `,` `;` or `(` accepts the selected item and then types the character. They apply everywhere except where you're declaring a new name, because the service knows those spots. Basic suggestions have none, since they can't tell when a new name is being declared. An exact, fully typed word always outranks longer words it starts (VS Code's full-match boost), so typing `fetch(` commits `fetch`, not `fetchUser`.
 - **Scoring with assists:** WPM counts only characters you typed. **Code speed** counts every right character on screen, including suggested and auto-inserted text, and **keys saved** shows what suggestions saved you.
 - WPM is correct typed characters ÷ 5 per minute. Accuracy counts every keystroke, so fixed mistakes still cost you. Symbol accuracy covers brackets, `=>`, `;` and the like.
-- **Personal bests** are kept in `localStorage`, separately for each language, length, and auto-close and autocomplete setting (auto-indent isn't part of it). Runs under 75% accuracy don't count.
+- **Personal bests** come from your run history on this device (IndexedDB; `localStorage` only where a browser can't keep history), separately for each language, length, and auto-close and autocomplete setting (auto-indent isn't part of it). Runs under 75% accuracy don't count.
 - `Ctrl+Backspace` deletes a word.
 
 ## Pages and SEO
@@ -133,18 +133,24 @@ src/
   lib/history.ts        local history in IndexedDB: every run's result, logs for each snippet's best 3 and the last 10; export, import, clear
   lib/board.ts          the personal board's numbers: per-snippet stats, summary, aid filter, dates
   lib/replay.ts         a run's replay timeline, with pauses cut out
-  lib/settings.ts       migrating settings and bests saved by older versions
+  lib/settings.ts       every setting saved on the device, read and written through one registry (useSetting)
+  lib/bests.ts          personal bests and your usual speed, read from run history
+  lib/navigate.ts       the page's address and title for the view and language shown
+  lib/keys.ts           the page's key handling, as a pure function
+  lib/http.ts, lib/apiTypes.ts  typed calls to the API's routes
   lib/tokenize.ts       highlighter driven by a language's HighlightRules
-  lib/storage.ts        localStorage wrapper for settings and personal bests
+  lib/storage.ts        localStorage wrapper for settings
   hooks/useTypingTest.ts  the typing reducer as a React hook, with the clock and suggestion requests
   hooks/useSubmission.ts  submits a signed-in player's runs and reports what happened
   hooks/usePageFocus.ts whether keys can reach the game (drives the focus overlay and pausing)
+  hooks/useRunOutcome.ts  records each finished run and reads the best and usual speed it's measured against
+  routes.ts             the app's views: address, nav button and component of each
   components/           LeaderboardView (/leaderboard), RunsView (My runs) and ReplayView, AboutDialog, AdSlot, CodeView, ConfigBar, LanguagePicker, Picker (shared by both pickers),
                         Results, Review, SpeedChart, SuggestBox, ThemePicker
   seo/                  site.ts: the site's address, every page's title, description and intro, the sitemap; policies.ts: the privacy and fair-play pages
   themes/               themes.css (every theme's colours), index.ts (the list), themes.test.ts (rules T1–T4)
   admin/                the admin page (/admin): report queue, player search, action log
-  App.tsx               layout, keyboard handling, settings, personal bests
+  App.tsx               layout, the views, the typing screen and its overlays
 ```
 
 ## Adding a language
