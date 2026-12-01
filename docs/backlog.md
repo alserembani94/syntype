@@ -20,6 +20,7 @@ Each item has a title, then `added <date> · impact · effort`, then why it matt
 - **No `<main>` landmark.** added 2026-12-01 · low · S. axe's best-practice rules `landmark-one-main` and `region` flag 26 and 10 pages: no view wraps its content in `<main>`. Wrap the view area in `<main>` (one per page).
 - **The autocomplete status can't be read on touch.** added 2026-12-01 · low · S. `ServiceStatus` is a button with no action, so its Tip (why the service failed) never opens on a phone; it isn't in the gallery or `docs/design-system.md` either (D4). Open the reason on press, and add its three states to the gallery.
 - **A test for Results' late "New personal best".** added 2026-12-01 · low · S. Rerender Results with `isBest` going false to true and assert the sr-only status text, and that a badge present at mount isn't announced twice.
+- **A storage error behind a dialog is blurred.** added 2026-12-01 · low · S. When clearing runs (DeviceData) or this device's history (account deletion) fails, the error toast is announced but sits behind the dialog's overlay, blurred and out of reach. Show the failure inside the dialog too (an inline `role="alert"` line), keeping the retry.
 
 ## Parked
 
