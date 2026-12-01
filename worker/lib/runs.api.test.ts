@@ -118,14 +118,15 @@ describe('submitting runs', () => {
       .bind(fp, 1000)
       .first<{ n: number }>())!.n
     expect(fpBefore).toBe(0)
-    const fast = await submit(a.session, honestRun(3, 21))
-    const slow = await submit(b.session, honestRun(2.9, 22))
+    // Faster than this file's other runs, but under the 250 WPM a run may score (runcheck.ts, MAX_SUSTAINED_WPM).
+    const fast = await submit(a.session, honestRun(1.75, 21))
+    const slow = await submit(b.session, honestRun(1.66, 22))
     expect(slow.body.rank).toBe(fast.body.rank! + 1)
     await db.prepare('UPDATE players SET moderator_hidden = 1 WHERE id = ?').bind(hiddenOne.id).run()
-    const hiddenRun = await submit(hiddenOne.session, honestRun(3.2, 23))
+    const hiddenRun = await submit(hiddenOne.session, honestRun(1.78, 23))
     expect(hiddenRun.body.accepted).toBe(true)
     // The hidden player still sees their own place, but nobody else is pushed down.
-    const slowAgain = await submit(b.session, honestRun(2.95, 24))
+    const slowAgain = await submit(b.session, honestRun(1.68, 24))
     expect(slowAgain.body.rank).toBe(fast.body.rank! + 1)
   })
 

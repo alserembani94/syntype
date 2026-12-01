@@ -11,7 +11,7 @@
  */
 import fc from 'fast-check'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { checkRun, type Claim } from '../../worker/lib/runcheck'
+import { checkRun, MAX_SUSTAINED_WPM, type Claim } from '../../worker/lib/runcheck'
 import { LANGUAGES } from '../languages'
 import type { Language, Snippet } from '../languages/types'
 import { honestRun } from '../test/harness'
@@ -182,31 +182,34 @@ describe("the server's check", () => {
     )
   })
 
-  // A forged log: an honest run cut short anywhere, then anything the server's shape check
-  // accepts, often ending in an insert anywhere in or past the snippet (the exploit
-  // runcheck.test.ts pins down). Claimed at exactly what it replays to, so only the check
-  // itself can turn it away.
-  it('passes a forged log only if it types every character of the snippet', () => {
+  // A forged log: an honest run sped up (up to 10 times), cut short anywhere, then anything
+  // the server's shape check accepts, often ending in an insert anywhere in or past the
+  // snippet (the exploits runcheck.test.ts pins down). Claimed at exactly what it replays to,
+  // so only the check itself can turn it away.
+  it('passes a forged log only if it types every character of the snippet, within the speed limit', () => {
     const forgedArb = snippetArb.chain((pick) =>
       fc.record({
         pick: fc.constant(pick),
         seed: fc.nat(),
-        cut: fc.double({ min: 0, max: 1, noNaN: true }),
-        tail: fc.array(entryArb, { maxLength: 8 }),
-        end: fc.option(fc.tuple(fc.nat({ max: pick.s.code.length + 5 }), fc.nat({ max: 400 }))),
+        speedup: fc.integer({ min: 1, max: 10 }),
+        cut: fc.oneof({ arbitrary: fc.constant(1), weight: 2 }, { arbitrary: fc.double({ min: 0, max: 1, noNaN: true }), weight: 1 }),
+        tail: fc.oneof(fc.constant([]), fc.array(entryArb, { maxLength: 8 })),
+        end: fc.option(fc.tuple(fc.nat({ max: pick.s.code.length + 5 }), fc.constantFrom('x', 'value', pick.s.code.at(-1)!), fc.nat({ max: 400 }))),
       }),
     )
     const aids = { autoIndent: true, autoClose: true, autocomplete: true }
     fc.assert(
-      fc.property(forgedArb, ({ pick: { lang, s }, seed, cut, tail, end }) => {
-        const { log } = honestRun(lang, s, aids, { seed })
-        const forged: LogEntry[] = [...log.slice(0, Math.floor(cut * log.length)), ...tail, ...(end ? [['a', end[0], s.code.at(-1)!, end[1]] as LogEntry] : [])]
+      fc.property(forgedArb, ({ pick: { lang, s }, seed, speedup, cut, tail, end }) => {
+        const fast = honestRun(lang, s, aids, { seed, speed: speedup }).log
+        const forged: LogEntry[] = [...fast.slice(0, Math.floor(cut * fast.length)), ...tail, ...(end ? [['a', ...end] as LogEntry] : [])]
         const replayed = replayLog(s, aids, snippetRules(lang, s.code, true), forged, ENGINE_VERSION)
         const claim = replayed.phase === 'done' ? (resultOf(replayed) as Claim) : { wpm: 0, rawWpm: 0, accuracy: 0, seconds: 0 }
         const checked = checkRun(files.get(`${lang.id}/${s.name}`)!, aids, forged, claim, ENGINE_VERSION)
-        // Passed: then every character was typed (or put there by an aid), and the caret is at the end.
+        // Passed: then every character was typed (or put there by an aid), the caret is at the end,
+        // and the score is one a person could type.
         const untyped = replayed.run.states.flatMap((state, i) => (state === undefined || state === 'pending' ? [i] : []))
-        expect(checked.ok ? { pos: replayed.run.pos, untyped } : null).toEqual(checked.ok ? { pos: s.code.length, untyped: [] } : null)
+        const fair = { pos: s.code.length, untyped: [], fastEnoughToReject: false }
+        expect(checked.ok ? { pos: replayed.run.pos, untyped, fastEnoughToReject: checked.run.wpm > MAX_SUSTAINED_WPM } : fair).toEqual(fair)
       }),
       runs(100),
     )
