@@ -189,7 +189,8 @@ describe("Rust auto-close, from VS Code's Rust configuration", () => {
   it("never pairs ', since Rust uses it for lifetimes and chars", () => {
     const code = "fn f<'a>(s: &'a str) -> char { 'x' }"
     const { closeOf } = computePairs(code, rs)
-    for (let i = 0; i < code.length; i++) if (code[i] === "'") expect(closeOf[i]).toBe(-1)
+    const quotes = [...code].flatMap((ch, i) => (ch === "'" ? [i] : []))
+    expect(quotes.map((i) => closeOf[i])).toEqual(quotes.map(() => -1))
   })
 
   it('still pairs brackets around lifetimes', () => {

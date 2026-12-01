@@ -259,7 +259,8 @@ function SnippetBoard({
   const [current, setCurrent] = useState<{ code: string; fp: string } | null>(null)
   useEffect(() => {
     let live = true
-    if (snippet && !version) fingerprint(snippet.code).then((fp) => live && setCurrent({ code: snippet.code, fp }))
+    // fingerprint() rejects only without crypto.subtle (an insecure page), where the board can't be matched anyway.
+    if (snippet && !version) void fingerprint(snippet.code).then((fp) => live && setCurrent({ code: snippet.code, fp }))
     return () => {
       live = false
     }

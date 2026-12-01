@@ -5,7 +5,7 @@
  * worktree of an older commit when comparing), on PORT (config.ts).
  *
  * The app is built into its own folder, .visual/dist-<variant>/, never dist/,
- * so a check stopped halfway (or bench:renders' profiling build) can't leave
+ * so a check stopped halfway (or measure:renders' profiling build) can't leave
  * a strange build where `npm run build` and deploys look. Whatever builds or
  * starts the server holds .visual/lock until it exits, so two checks can't
  * share a build or the port by accident.
@@ -25,7 +25,7 @@ const childEnv = () => ({ ...process.env, NODE_ENV: 'production', CI: '1', WRANG
 
 const npx = (root: string, args: string[]) => execFileSync('npx', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv() })
 
-/** Where a build of the app for the checks goes: 'app' (the normal build) or 'profile' (bench:renders). */
+/** Where a build of the app for the checks goes: 'app' (the normal build) or 'profile' (measure:renders). */
 const distOf = (root: string, variant = 'app') => join(root, OUT_DIR, `dist-${variant}`)
 
 const alive = (pid: number) => {

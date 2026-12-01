@@ -17,7 +17,8 @@ const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 102
 function useStorageInfo() {
   const [info, setInfo] = useState<Info | null>(null)
   useEffect(() => {
-    storageInfo().then(setInfo)
+    // storageInfo() never rejects: it answers "unknown" instead.
+    void storageInfo().then(setInfo)
   }, [])
   return [info, setInfo] as const
 }
@@ -37,7 +38,11 @@ function ClearButton({ label, store, language, onChanged }: { label: string; sto
   const [confirming, setConfirming] = useState(false)
   const toast = useToast()
   const clear = async (lang?: string) => {
-    await store.clear(lang)
+    try {
+      await store.clear(lang)
+    } catch (err) {
+      return toast.show(`Couldn’t clear your runs: ${(err as Error).message}`, { tone: 'error' })
+    }
     setConfirming(false)
     toast.show(lang && language ? `Cleared your ${language.name} runs.` : 'Cleared all runs on this device.')
     onChanged()
@@ -54,7 +59,7 @@ function ClearButton({ label, store, language, onChanged }: { label: string; sto
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel autoFocus>Cancel</AlertDialogCancel>
-          <Button variant="destructive" onPress={() => clear(language?.id)}>
+          <Button variant="destructive" onPress={() => void clear(language?.id)}>
             {language ? `Clear ${language.name} runs` : 'Clear everything'}
           </Button>
         </AlertDialogFooter>
@@ -70,7 +75,12 @@ export function DeviceData({ store, onChanged = () => {} }: { store: History; on
   const toast = useToast()
 
   const exportFile = async () => {
-    const data = await store.exportAll()
+    let data: Awaited<ReturnType<typeof store.exportAll>>
+    try {
+      data = await store.exportAll()
+    } catch (err) {
+      return toast.show(`Couldn’t export your runs: ${(err as Error).message}`, { tone: 'error' })
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
@@ -98,17 +108,19 @@ export function DeviceData({ store, onChanged = () => {} }: { store: History; on
           <Button
             variant="outline"
             size="sm"
-            onPress={async () => {
-              const kept = await keepSafe()
-              setInfo({ ...info, persisted: kept })
-              toast.show(kept ? 'Your browser will keep your history.' : 'Your browser didn’t agree this time. Export a copy to be sure.')
-            }}
+            // keepSafe() never rejects: it answers false instead.
+            onPress={() =>
+              void keepSafe().then((kept) => {
+                setInfo({ ...info, persisted: kept })
+                toast.show(kept ? 'Your browser will keep your history.' : 'Your browser didn’t agree this time. Export a copy to be sure.')
+              })
+            }
           >
             Keep my history safe
           </Button>
         </Tip>
       )}
-      <Button variant="outline" size="sm" onPress={exportFile}>
+      <Button variant="outline" size="sm" onPress={() => void exportFile()}>
         Export
       </Button>
       <Button variant="outline" size="sm" onPress={() => fileRef.current?.click()}>
@@ -121,7 +133,8 @@ export function DeviceData({ store, onChanged = () => {} }: { store: History; on
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
-          if (f) importFile(f)
+          // importFile() shows its own failure.
+          if (f) void importFile(f)
           e.target.value = ''
         }}
       />

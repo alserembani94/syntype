@@ -93,8 +93,7 @@ describe('deleting an account', () => {
     for (const [column, rule] of Object.entries(AFTER_DELETION)) {
       const [table, col] = column.split('.')
       const left = await count(table, `${col} = ?`, doomed.id)
-      if (rule === 'kept') expect(left, column).toBeGreaterThan(0)
-      else expect(left, column).toBe(0)
+      expect(rule === 'kept' ? left > 0 : left === 0, `${column} (${rule}): ${left} rows left`).toBe(true)
     }
     // The report they made stays, without them; the one about them is gone.
     expect(await db.prepare("SELECT reporter_id, target_player_id FROM reports WHERE id = 'by-doomed'").first()).toEqual({ reporter_id: null, target_player_id: other.id })

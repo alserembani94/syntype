@@ -1,5 +1,5 @@
 /**
- * npm run bench:renders [-- --label <name>]
+ * npm run measure:renders [-- --label <name>]
  *
  * Which parts of the typing screen render while typing, and for how long.
  * Builds with React's profiling build (PROFILE=1, vite.config.ts), types 200

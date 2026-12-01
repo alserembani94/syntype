@@ -59,17 +59,17 @@ describe('the first load stays free of other languages', () => {
   // Every language's snippet names and lengths: for the views loaded on demand, not the first load.
   const onDemand = ['components/LanguagePicker.tsx', 'components/RunsView.tsx', 'components/LeaderboardView.tsx']
   it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports the snippet index only if it loads on demand', (rel, f) => {
-    if (/languages\/snippetIndex'/.test(readFileSync(f, 'utf8'))) expect(onDemand, rel).toContain(rel)
+    const importsIndex = /languages\/snippetIndex'/.test(readFileSync(f, 'utf8'))
+    expect(!importsIndex || onDemand.includes(rel), `${rel} imports the snippet index but isn't loaded on demand`).toBe(true)
   })
 
   // A static import of one of those views anywhere in the first load would pull the index back in.
   it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports those views only lazily, or is one of them', (rel, f) => {
     const code = readFileSync(f, 'utf8')
-    for (const view of onDemand) {
-      const name = view.replace(/^components\/|\.tsx$/g, '')
+    const statically = onDemand
+      .map((view) => view.replace(/^components\/|\.tsx$/g, ''))
       // Across lines too (import {\n  RunsView,\n} from …); type-only imports are erased, so they don't count.
-      const statically = new RegExp(`^import\\s+(?!type\\s)[^;'"]*?from\\s+'[^']*/${name}'`, 'm').test(code)
-      if (statically) expect(onDemand, `${rel} imports ${name}`).toContain(rel)
-    }
+      .filter((name) => new RegExp(`^import\\s+(?!type\\s)[^;'"]*?from\\s+'[^']*/${name}'`, 'm').test(code))
+    expect(onDemand.includes(rel) ? [] : statically, `${rel} imports these statically`).toEqual([])
   })
 })

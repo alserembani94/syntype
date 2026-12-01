@@ -55,7 +55,8 @@ export function Account({ available, onOpenChange, onMyRuns, onPlayer, history }
     const problem = signInProblem()
     const returning = justSignedIn()
     let live = true
-    fetchAccount().then((a) => {
+    // fetchAccount() never rejects: call() turns failures into a reply.
+    void fetchAccount().then((a) => {
       if (!live) return
       setAccount(a)
       if (problem) toast.show(problem, { tone: 'error' })
@@ -105,7 +106,7 @@ export function Account({ available, onOpenChange, onMyRuns, onPlayer, history }
             name={player.name}
             provider={PROVIDER_NAMES[player.provider]}
             trigger={<Avatar name={player.name} label={player.name} account />}
-              onAction={onAction}
+              onAction={(a) => void onAction(a)}
             onOpenChange={setMenu}
             className="max-sm:px-2"
           />

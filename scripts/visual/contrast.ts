@@ -1,5 +1,5 @@
 /**
- * npm run report:contrast [-- --no-build --states a,b --themes a,b --viewports desktop]
+ * npm run measure:contrast [-- --no-build --states a,b --themes a,b --viewports desktop]
  *
  * What the browser actually draws, per theme: axe's colour-contrast rule
  * (WCAG 1.4.3, AA) and color-contrast-enhanced (1.4.6, AAA, for information)

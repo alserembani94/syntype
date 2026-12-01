@@ -119,6 +119,6 @@ describe('run records', () => {
 
   it('refuses a run that has not finished', async () => {
     const unfinished = { ...play(lang, s, { acceptSuggestions: false, service: false }), phase: 'running' as const }
-    await expect(recordRun(lang, unfinished, { autoIndent: true, autoClose: true, autocomplete: true })).rejects.toThrow()
+    await expect(recordRun(lang, unfinished, { autoIndent: true, autoClose: true, autocomplete: true })).rejects.toThrow('Only a finished run can be recorded')
   })
 })

@@ -64,6 +64,6 @@ export function overBudget(size, budget = BUDGET) {
 }
 
 export const OVER_BUDGET_HELP =
-  'Find what grew with `npm run report:bundle` (often a static import of something that should load on demand, ' +
+  'Find what grew with `npm run measure:bundle` (often a static import of something that should load on demand, ' +
   'see CLAUDE.md, Performance) and load it with lazy() or import(). If the growth is worth it, raise the limit ' +
   'in scripts/size-budget.mjs with a comment saying why.'

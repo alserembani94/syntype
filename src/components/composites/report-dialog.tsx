@@ -44,17 +44,20 @@ function ReportForm({ playerName, onSend, onDone }: Pick<ReportDialogProps, 'pla
   const [problem, setProblem] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const id = useId()
+  const send = async (r: ReportReason) => {
+    setSending(true)
+    const result = await onSend({ reason: r, note })
+    setSending(false)
+    if (result) setProblem(result)
+    else onDone()
+  }
   return (
     <form
       className="grid gap-4"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault()
-        if (!reason || sending) return
-        setSending(true)
-        const result = await onSend({ reason, note })
-        setSending(false)
-        if (result) setProblem(result)
-        else onDone()
+        // onSend answers a failure in words rather than rejecting.
+        if (reason && !sending) void send(reason)
       }}
     >
       <DialogHeader>

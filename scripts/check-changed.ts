@@ -372,11 +372,11 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
   if (hit.screen.length) note('Run the review-screen skill on the changed screens (CLAUDE.md, Design system).', 'a screen or component', hit.screen, 'reminder')
 
   // Measurements: answers to a question, not checks. Listed with when to take them; --run never runs them.
-  if (hit.restyle.length) note('npm run bench:restyle', 'before and after an editor CSS or CodeView change: what one keystroke restyles', hit.restyle, 'measure')
+  if (hit.restyle.length) note('npm run measure:restyle', 'before and after an editor CSS or CodeView change: what one keystroke restyles', hit.restyle, 'measure')
   if (hit.typing.length)
-    note('npm run bench:renders', 'when a typing-screen change might add React work per key: time per region in the profiling build (which regions render is a test in verify)', hit.typing, 'measure')
-  if (hit.theme.length) note('npm run report:contrast', 'when a theme is added or its colours change: WCAG contrast of every role pair', hit.theme, 'measure')
-  if (hit.build.length) note('npm run report:bundle', 'when the build’s first load is within about 3 KB of its budget: what’s inside each bundle', hit.build, 'measure')
+    note('npm run measure:renders', 'when a typing-screen change might add React work per key: time per region in the profiling build (which regions render is a test in verify)', hit.typing, 'measure')
+  if (hit.theme.length) note('npm run measure:contrast', 'when a theme is added or its colours change: WCAG contrast of every role pair', hit.theme, 'measure')
+  if (hit.build.length) note('npm run measure:bundle', 'when the build’s first load is within about 3 KB of its budget: what’s inside each bundle', hit.build, 'measure')
   if (hit.screen.length || hit.theme.length) note('npm run check:visual', 'for design-system or theme rounds only: screenshots of every state and theme', [...hit.screen, ...hit.theme], 'measure')
   return checks
 }

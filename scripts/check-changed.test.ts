@@ -11,8 +11,7 @@ const commands = (changed: Changed[], diffs = {}) => plan(changed, diffs).filter
 
 describe('the matrix names real paths', () => {
   it.each(ROWS.flatMap((r) => r.patterns.map((p) => [r.id, p])))('%s: %s', (_, pattern) => {
-    if (isGlob(pattern)) expect(TRACKED.some((f) => matchesGlob(f, pattern))).toBe(true)
-    else expect(existsSync(pattern)).toBe(true)
+    expect(isGlob(pattern) ? TRACKED.some((f) => matchesGlob(f, pattern)) : existsSync(pattern)).toBe(true)
   })
 
   it.each(ROWS.flatMap((r) => r.examples.map((e) => [r.id, e])))('%s catches %s', (id, example) => {
@@ -46,7 +45,7 @@ describe('plan', () => {
     expect(run.at(-1)).toBe('npm run check:pages')
     expect(run.some((c) => /bench:|report:|check:visual/.test(c))).toBe(false)
     const measures = checks.filter((c) => c.kind === 'measure').map((c) => c.command)
-    expect(measures).toEqual(['npm run bench:restyle', 'npm run bench:renders', 'npm run check:visual'])
+    expect(measures).toEqual(['npm run measure:restyle', 'npm run measure:renders', 'npm run check:visual'])
     expect(checks.some((c) => c.kind === 'reminder' && c.command.includes('review-screen'))).toBe(true)
   })
 
@@ -57,7 +56,7 @@ describe('plan', () => {
   it('checks the build: its size budget, then the pages', () => {
     const checks = plan(modified('index.html'))
     expect(commands(modified('index.html')).slice(-2)).toEqual(['npm run build', 'npm run check:pages'])
-    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run report:bundle'])
+    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run measure:bundle'])
   })
 
   it('checks the changed theme, and only that one', () => {
@@ -65,7 +64,7 @@ describe('plan', () => {
     const line = readFileSync(css, 'utf8').split('\n').findIndex((l) => l.includes('[data-syntype-theme="phosphor"]')) + 2
     const checks = plan(modified(css), { [css]: { lines: [line], text: [] } })
     expect(commands(modified(css), { [css]: { lines: [line], text: [] } }).at(-1)).toBe('npm run check:pages -- --themes phosphor')
-    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run report:contrast', 'npm run check:visual'])
+    expect(checks.filter((c) => c.kind === 'measure').map((c) => c.command)).toEqual(['npm run measure:contrast', 'npm run check:visual'])
   })
 
   it('never checks every theme: a shared change checks Light and Dark', () => {

@@ -42,7 +42,9 @@ export function groupOf(lang: Language): ConformanceGroup {
 export function conformanceSuite(group: ConformanceGroup) {
   const langs = LANGUAGES.filter((l) => groupOf(l) === group)
   it(`the ${group} group has languages`, () => expect(langs.length).toBeGreaterThan(0))
-  describe.each(langs.map((l) => [l.name, l] as const))('%s', (_, lang) => rules(lang))
+  describe.each(langs.map((l) => [l.name, l] as const))('%s', (_, lang) => {
+    rules(lang)
+  })
 }
 
 function rules(lang: Language) {
@@ -52,7 +54,7 @@ function rules(lang: Language) {
     expect(lang.name.trim()).not.toBe('')
     expect(CATEGORIES).toContain(lang.category)
     expect(lang.extension).toMatch(/^[a-z0-9]+$/)
-    if (!lang.symbolic) expect(lang.highlight.keywords.length).toBeGreaterThan(0)
+    expect(lang.symbolic || lang.highlight.keywords.length > 0, 'a language with words has highlighting keywords').toBe(true)
   })
 
   it.each(MINIMUMS)('R2 · has at least %i %s snippets', (min, length) => {
@@ -73,41 +75,38 @@ function rules(lang: Language) {
       const lead = line.match(/^[ \t]*/)![0]
       expect(line, `${name}: trailing space`).not.toMatch(/[ \t]$/)
       expect(line.slice(lead.length), `${name}: tab outside indentation: ${line}`).not.toContain('\t')
-      if (tabs) expect(lead, `${name}: indent with tabs only: ${JSON.stringify(line)}`).toMatch(/^\t*$/)
-      else if (lead.length > 0) {
-        const steps = lead.length - offset
-        expect(steps >= 0 && steps % indent === 0, `${name}: indent ${offset} + ${indent}-space steps: ${line}`).toBe(true)
-      }
+      expect(tabs ? lead : '', `${name}: indent with tabs only: ${JSON.stringify(line)}`).toMatch(/^\t*$/)
+      const steps = lead.length - offset
+      const spaced = tabs || lead.length === 0 || (steps >= 0 && steps % indent === 0)
+      expect(spaced, `${name}: indent ${offset} + ${indent}-space steps: ${line}`).toBe(true)
       const columns = lead.length * (tabs ? indent : 1) + line.length - lead.length
       expect(columns, `${name}: line too long: ${line}`).toBeLessThanOrEqual(maxLength)
     }
     expect(lines[0].trim(), `${name}: starts with a blank line`).not.toBe('')
   })
 
-  if (lang.symbolic)
-    it('R5 · highlighting colours every command, and everything else reads as a comment', () => {
-      const commands = lang.highlight.commands ?? {}
-      expect(Object.keys(commands).length, 'a symbolic language lists its commands').toBeGreaterThan(0)
-      for (const s of lang.snippets) {
-        const classes = tokenize(s.code, lang.highlight)
-        ;[...s.code].forEach((ch, i) => {
-          if (commands[ch]) expect(classes[i], `${s.name}: ${ch}`).toBe(commands[ch])
-          else if (!/\s/.test(ch)) expect(classes[i], `${s.name}: ${ch}`).toBe('com')
-        })
-      }
-    })
-  else
-    it('R5 · highlighting colours every snippet and its keywords occur in them', () => {
-      const keywords = new Set(lang.highlight.keywords)
-      let keywordHits = 0
-      for (const s of lang.snippets) {
-        const classes = tokenize(s.code, lang.highlight)
-        expect(classes.length).toBe(s.code.length)
-        keywordHits += classes.filter((c) => c === 'kw').length
-      }
-      expect(keywords.size).toBeGreaterThan(0)
-      expect(keywordHits, 'no keyword was highlighted in any snippet: check highlight rules').toBeGreaterThan(0)
-    })
+  it.runIf(lang.symbolic)('R5 · highlighting colours every command, and everything else reads as a comment', () => {
+    const commands = lang.highlight.commands ?? {}
+    expect(Object.keys(commands).length, 'a symbolic language lists its commands').toBeGreaterThan(0)
+    for (const s of lang.snippets) {
+      const classes = tokenize(s.code, lang.highlight)
+      // Each command in its colour, whitespace in whatever it got, everything else a comment.
+      const expected = [...s.code].map((ch, i) => commands[ch] ?? (/\s/.test(ch) ? classes[i] : 'com'))
+      expect([...classes], s.name).toEqual(expected)
+    }
+  })
+
+  it.skipIf(lang.symbolic)('R5 · highlighting colours every snippet and its keywords occur in them', () => {
+    const keywords = new Set(lang.highlight.keywords)
+    let keywordHits = 0
+    for (const s of lang.snippets) {
+      const classes = tokenize(s.code, lang.highlight)
+      expect(classes.length).toBe(s.code.length)
+      keywordHits += classes.filter((c) => c === 'kw').length
+    }
+    expect(keywords.size).toBeGreaterThan(0)
+    expect(keywordHits, 'no keyword was highlighted in any snippet: check highlight rules').toBeGreaterThan(0)
+  })
 
   it.each(snippets)('R6 · %s plays through with auto-close and basic suggestions, typing literally', (_, s) => {
     const end = play(lang, s, { acceptSuggestions: false, service: false })
@@ -115,17 +114,16 @@ function rules(lang: Language) {
     expect(firstMistake(end)).toBeNull()
   })
 
-  if (hasService(lang)) {
-    it('R7 · has a test completer standing in for its service', () => {
-      expect(TEST_COMPLETERS[lang.id], `add ${lang.id} to TEST_COMPLETERS in src/test/harness.ts`).toBeDefined()
-    })
+  // R7 and R8 apply to languages with a completion service; for the rest they show as skipped.
+  it.runIf(hasService(lang))('R7 · has a test completer standing in for its service', () => {
+    expect(TEST_COMPLETERS[lang.id], `add ${lang.id} to TEST_COMPLETERS in src/test/harness.ts`).toBeDefined()
+  })
 
-    it.each(snippets)('R8 · %s typed literally with the service never lets a commit character insert a wrong word', (_, s) => {
-      const end = play(lang, s, { acceptSuggestions: false, service: true })
-      expect(end.phase).toBe('done')
-      expect(firstMistake(end)).toBeNull()
-    })
-  }
+  it.runIf(hasService(lang)).each(snippets)('R8 · %s typed literally with the service never lets a commit character insert a wrong word', (_, s) => {
+    const end = play(lang, s, { acceptSuggestions: false, service: true })
+    expect(end.phase).toBe('done')
+    expect(firstMistake(end)).toBeNull()
+  })
 
   // R9 plays each snippet once, accepting suggestions. One test per snippet, as R6 has: a single
   // test playing them all ran close to Vitest's 5 s limit for the languages with TypeScript's
@@ -144,18 +142,17 @@ function rules(lang: Language) {
     expect(firstMistake(end)).toBeNull()
   })
 
-  if (!lang.symbolic) {
-    it('R9 · accepting suggestions saves keystrokes overall', () => {
-      let saved = 0
-      let keystrokes = 0
-      for (const s of lang.snippets) {
-        const end = playAccepting(s)
-        saved += Math.max(0, counts(end.run).suggested - end.run.completions)
-        keystrokes += end.run.keystrokes
-      }
-      console.info(`${lang.name}: accepting suggestions takes ${keystrokes} keystrokes and saves ${saved}`)
-      expect(saved).toBeGreaterThan(0)
-      // Run on its own (-t), it plays every snippet itself.
-    }, 30_000)
-  }
+  // Symbolic languages are exempt: they have no words to suggest.
+  it.skipIf(lang.symbolic)('R9 · accepting suggestions saves keystrokes overall', () => {
+    let saved = 0
+    let keystrokes = 0
+    for (const s of lang.snippets) {
+      const end = playAccepting(s)
+      saved += Math.max(0, counts(end.run).suggested - end.run.completions)
+      keystrokes += end.run.keystrokes
+    }
+    console.info(`${lang.name}: accepting suggestions takes ${keystrokes} keystrokes and saves ${saved}`)
+    expect(saved).toBeGreaterThan(0)
+    // Run on its own (-t), it plays every snippet itself.
+  }, 30_000)
 }

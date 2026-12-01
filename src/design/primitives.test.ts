@@ -108,12 +108,9 @@ describe('primitives', () => {
   it("names Syntype's own colours by family and lightness step", () => {
     const own = primitives.filter((p) => p.family === 'syntype')
     const steps = new Map<string, { step: number; L: number; name: string }[]>()
-    for (const p of own) {
+    expect(own.find((p) => p.name === 'syntype-white')?.value).toBe('#ffffff')
+    for (const p of own.filter((p) => p.name !== 'syntype-white')) {
       const c = oklch(p.value)
-      if (p.name === 'syntype-white') {
-        expect(p.value).toBe('#ffffff')
-        continue
-      }
       const m = p.name.match(/^syntype-([a-z]+)-(\d+)$/)
       expect(m, p.name).not.toBeNull()
       const [, family, step] = m!

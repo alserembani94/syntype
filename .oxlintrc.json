@@ -1,31 +1,51 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "typescript",
-    "oxc"
-  ],
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y", "vitest", "import"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": [
-      "warn",
-      {
-        "allowConstantExport": true
-      }
-    ],
-    "react/exhaustive-deps": "error"
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/exhaustive-deps": "error",
+
+    // jsx-a11y runs its default (correctness) rules, minus two that fight decisions made on purpose:
+    // - no-autofocus: React Aria's dialogs move focus into themselves deliberately (A5), and a
+    //   dialog's first field taking focus is that behaviour, not a surprise.
+    // - prefer-tag-over-role: our custom widgets (the suggestion listbox, toasts' status, the
+    //   replay's scroll region, shadcn's groups) carry their roles on purpose, where the native
+    //   element would bring styling or behaviour we don't want.
+    "jsx-a11y/no-autofocus": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+
+    // Vitest's expect takes a message as its second argument.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectUnlessKnown", "expectApart"] }],
+    "vitest/no-conditional-expect": "error",
+    "vitest/no-conditional-tests": "error",
+    // Asks for a type parameter on every vi.fn(); the inferred types are enough.
+    "vitest/require-mock-type-parameters": "off",
+
+    "import/no-cycle": "error",
+
+    // Type-aware (oxlint --type-aware, through oxlint-tsgolint). A promise nobody awaits or
+    // catches loses its error; where firing and forgetting is meant, \`void\` it and say why.
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": "warn",
+    // Type-aware mode turns on its other correctness rules too; these aren't adopted yet (each
+    // has findings to look at first: 49, 17, 4, 3, 2, 2 and 1 on 1 Dec 2026).
+    "typescript/unbound-method": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-implied-eval": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/await-thenable": "off"
   },
   "overrides": [
     {
-      "files": [
-        "src/components/ui/**"
-      ],
+      "files": ["src/components/ui/**"],
       "rules": {
         "react/only-export-components": "off"
       }
     }
   ],
-  "ignorePatterns": [
-    ".claude/**"
-  ]
+  "ignorePatterns": [".claude/**"]
 }

@@ -269,7 +269,7 @@ ${themes.map(themeSection).join('\n')}
 ${cvdSection()}
 
 <section id="method"><h2>How this was measured</h2>
-<p>Two measurements, because each misses what the other sees. The process, thresholds and the steps for a new theme are in <code>docs/contrast-testing.md</code>; <code>npm run report:contrast</code> runs them all and rebuilds this page.</p>
+<p>Two measurements, because each misses what the other sees. The process, thresholds and the steps for a new theme are in <code>docs/contrast-testing.md</code>; <code>npm run measure:contrast</code> runs them all and rebuilds this page.</p>
 <ol class="steps">
 <li><b>Role pairs</b> (<code>src/themes/pairs.ts</code>). Every foreground and background combination the app draws, with where it appears, resolved through each theme's roles; translucent colours are composited first. The editor's dimming is read from <code>editor.css</code>. Rule T6 runs the same list in <code>npm test</code> for every flagged theme.</li>
 <li><b>Pages</b> (<code>scripts/visual/contrast.ts</code>). axe's colour-contrast rule in Chromium on every screen state, theme and viewport, keeping passes and failures, to catch what the pair list misses.</li>

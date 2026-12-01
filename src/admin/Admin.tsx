@@ -127,6 +127,7 @@ export function Admin() {
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {email && (
             <Tip label="Signed in through Cloudflare Access">
+              {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tip shows on focus, so the keyboard needs to reach the email */}
               <span tabIndex={0} className="max-sm:hidden">
                 {email}
               </span>
@@ -230,12 +231,12 @@ function Reports({ onNotice }: { onNotice: Notify }) {
               {status === 'open' && g.player && (
                 <div className="flex flex-wrap gap-2">
                   <Tip label="Dealt with: you took action">
-                    <Button size="sm" onPress={() => close(g, 'resolved')}>
+                    <Button size="sm" onPress={() => void close(g, 'resolved')}>
                       Resolve
                     </Button>
                   </Tip>
                   <Tip label="Nothing wrong">
-                    <Button variant="outline" size="sm" onPress={() => close(g, 'dismissed')}>
+                    <Button variant="outline" size="sm" onPress={() => void close(g, 'dismissed')}>
                       Dismiss
                     </Button>
                   </Tip>
@@ -353,9 +354,10 @@ function PlayerTools({ player, onChange, onNotice }: { player: AdminPlayer; onCh
     return (
       <form
         className="flex flex-wrap items-end gap-2 border-t pt-3"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault()
-          if (await run('rename', { name }, `Renamed to ${name.trim()}. They can't change it for a week.`)) setRenaming(false)
+          // run() reports its own failures; it resolves to whether the action worked.
+          void run('rename', { name }, `Renamed to ${name.trim()}. They can't change it for a week.`).then((ok) => ok && setRenaming(false))
         }}
       >
         <Field className="w-56">
@@ -385,11 +387,11 @@ function PlayerTools({ player, onChange, onNotice }: { player: AdminPlayer; onCh
         Rename…
       </Button>
       {player.hiddenByModerator ? (
-        <Button variant="outline" size="sm" isDisabled={busy} onPress={() => run('show', undefined, `${player.name ?? 'Player'} is back on the leaderboards.`)}>
+        <Button variant="outline" size="sm" isDisabled={busy} onPress={() => void run('show', undefined, `${player.name ?? 'Player'} is back on the leaderboards.`)}>
           Show on leaderboards
         </Button>
       ) : (
-        <Button variant="destructive" size="sm" isDisabled={busy} onPress={() => run('hide', undefined, `${player.name ?? 'Player'} is hidden from the leaderboards.`)}>
+        <Button variant="destructive" size="sm" isDisabled={busy} onPress={() => void run('hide', undefined, `${player.name ?? 'Player'} is hidden from the leaderboards.`)}>
           Hide from leaderboards
         </Button>
       )}
@@ -399,7 +401,7 @@ function PlayerTools({ player, onChange, onNotice }: { player: AdminPlayer; onCh
         description="Every session they have ends now; they can sign in again."
         action="Sign out everywhere"
         isDisabled={busy}
-        onConfirm={() => run('signout', undefined, 'Signed out everywhere.')}
+        onConfirm={() => void run('signout', undefined, 'Signed out everywhere.')}
       />
     </div>
   )
@@ -418,7 +420,8 @@ function Activity() {
       (err) => setError(message(err)),
     )
   useEffect(() => {
-    load()
+    // load() shows its own failure (setError).
+    void load()
   }, [])
 
   if (error)
@@ -460,7 +463,7 @@ function Activity() {
         </DataTable>
       </Card>
       {more && (
-        <Button variant="outline" className="justify-self-start" onPress={() => load(actions[actions.length - 1].createdAt)}>
+        <Button variant="outline" className="justify-self-start" onPress={() => void load(actions[actions.length - 1].createdAt)}>
           Older
         </Button>
       )}
@@ -481,6 +484,18 @@ function RenameDetail({ detail }: { detail: string }) {
 /** For a reported run: watch its replay (if its keystrokes are kept), or take it off the boards. */
 function RunTools({ runId, playerId, hasLog, onRemoved, onNotice }: { runId: string; playerId: string; hasLog: boolean; onRemoved: () => void; onNotice: Notify }) {
   const [busy, setBusy] = useState(false)
+  const remove = async () => {
+    setBusy(true)
+    try {
+      await removeRun(runId, playerId)
+      onNotice('The run is off the leaderboards. Resolve the reports when you’re done.')
+      onRemoved()
+    } catch (err) {
+      onNotice(message(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
       {hasLog ? (
@@ -497,18 +512,7 @@ function RunTools({ runId, playerId, hasLog, onRemoved, onNotice }: { runId: str
         description="Its keystrokes are deleted too. The player keeps their other runs."
         action="Remove run"
         isDisabled={busy}
-        onConfirm={async () => {
-          setBusy(true)
-          try {
-            await removeRun(runId, playerId)
-            onNotice('The run is off the leaderboards. Resolve the reports when you’re done.')
-            onRemoved()
-          } catch (err) {
-            onNotice(message(err), 'error')
-          } finally {
-            setBusy(false)
-          }
-        }}
+        onConfirm={() => void remove()}
       />
     </div>
   )
@@ -566,7 +570,7 @@ function PlayerRuns({ player, onNotice }: { player: AdminPlayer; onNotice: Notif
           <Meta>
             {Math.round(e.wpm)} WPM · {Math.round(e.accuracy)}% · {aidsText(e.aids)} · {when(e.finishedAt)}
           </Meta>
-          <RunTools runId={e.runId} playerId={player.id} hasLog={e.hasLog} onRemoved={load} onNotice={onNotice} />
+          <RunTools runId={e.runId} playerId={player.id} hasLog={e.hasLog} onRemoved={() => void load()} onNotice={onNotice} />
         </li>
       ))}
     </ul>
