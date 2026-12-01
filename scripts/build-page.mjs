@@ -35,7 +35,11 @@ const css = read((f) => f.endsWith('.css'))
 const fontFiles = files.filter((f) => f.endsWith('.woff2'))
 const app = safe(
   fontFiles.reduce(
-    (js, f) => js.split(`/assets/${f}`).join(`data:font/woff2;base64,${fs.readFileSync(path.join(dist, f)).toString('base64')}`),
+    // Referenced as /assets/name or, in this one-chunk build, new URL(`name`, import.meta.url): a data: URL works for both.
+    (js, f) => {
+      const data = `data:font/woff2;base64,${fs.readFileSync(path.join(dist, f)).toString('base64')}`
+      return js.split(`/assets/${f}`).join(data).split(f).join(data)
+    },
     read((f) => f.startsWith('index-') && f.endsWith('.js')),
   ),
 )
