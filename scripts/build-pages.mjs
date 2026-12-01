@@ -9,7 +9,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import { reactAriaStyles } from './react-aria-styles.mjs'
-import { BUDGET, firstLoad, OVER_BUDGET_HELP, overBudget } from './size-budget.mjs'
+import { BUDGET, firstLoad, laterLoad, OVER_BUDGET_HELP, overBudget } from './size-budget.mjs'
 import path from 'node:path'
 import { createServer } from 'vite'
 
@@ -321,3 +321,7 @@ else if (over.length) {
   console.error(`\n${over.join('\n')}\n${OVER_BUDGET_HELP}\n`)
   process.exit(1)
 } else console.log(`first load: ${size.js} of ${BUDGET.js} KB JS, ${size.css} of ${BUDGET.css} KB CSS (gzip)`)
+// And what loads later, reported, not limited: the chunks loaded on demand, the TypeScript worker, admin-only code.
+const later = laterLoad(dist)
+const lazyKb = Math.round(later.lazy.reduce((t, [, kb]) => t + kb, 0) * 10) / 10
+console.log(`later: ${later.lazy.length} chunks on demand, ${lazyKb} KB (largest ${later.lazy.slice(0, 3).map(([f, kb]) => `${f} ${kb}`).join(', ')}); TypeScript worker ${later.worker} KB; admin-only ${later.adminOnly} KB (gzip)`)
