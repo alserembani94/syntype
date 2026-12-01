@@ -147,11 +147,12 @@ let stop: (() => Promise<void>) | undefined
 if (local) {
   // The visual checks' local site: their build (.visual/dist-app/) and server, with made-up data.
   const { build, startServer } = await import('./visual/server')
-  const { BASE } = await import('./visual/config')
   const root = process.cwd()
   if (!args.includes('--no-build')) build(root)
-  stop = (await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))).stop
-  base = BASE
+  // The server picks a free port when 8787 is taken: use the address it started on, never one read before.
+  const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.sql'))
+  stop = server.stop
+  base = server.base
 }
 const browser = await chromium.launch()
 try {

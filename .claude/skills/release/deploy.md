@@ -9,13 +9,23 @@ Reference for `release` steps 3 and 4.
 
 ## Through a pull request
 
-1. **No PR yet** (a large feature): tidy the branch's history first (one commit per logical change, fixups folded in), then `gh pr create --base main`, subscribe to its activity, and wait for CI to go green. A round's PR already exists (`fix-round` step 6).
-2. **`main` moved** since the branch was verified: `git fetch`, `git rebase origin/main` on the branch, run `npm run verify` again, then `git push --force-with-lease origin <branch>` (the work or round branch only, never `main`). CI reruns on the new head; wait for it to go green. That new head is now the verified SHA.
-3. Merge exactly what was verified: `gh pr merge <n> --rebase --match-head-commit <verified sha>`. For a round, `main` then keeps one commit per area (plus the close commit); for a feature, the tidied commits.
+The pull request is how CI runs and gets watched before `main` moves; the merge itself is a push of the verified head, so the commits keep their hashes.
+
+1. **No PR yet** (a large feature): tidy the branch's history first (one commit per logical change, fixups folded in), push it, then `gh pr create --base main`, subscribe to its activity, and wait for CI to go green. A round's PR already exists (`fix-round` step 6). **Without a signed-in `gh`** (`gh auth status` fails): skip the PR, say so in the report, and rely on the local gate (`verify`, `check:changed`) plus CI on the branch push, watched for its result.
+2. **`main` hasn't moved** since the branch was verified (`git fetch`, then `git merge-base --is-ancestor origin/main <verified sha>` succeeds): the preferred merge. Fast-forward `main` to exactly the verified head:
+
+   ```
+   git push origin <verified sha>:refs/heads/main
+   ```
+
+   (`git push origin <branch>:main` when the branch's tip is the verified SHA.) The pre-push hook runs `verify` once more, so check out that SHA first, with a clean tree. GitHub marks the PR merged by itself, since `main` now contains its commits, and every hash stays as it was, `.git-blame-ignore-revs` included.
+3. **`main` moved**: only then rebase. `git rebase origin/main` on the branch, run `npm run verify` again (and `check:changed` if the new `main` touched what the branch changes), then `git push --force-with-lease origin <branch>` (the work or round branch only, never `main`). A rebase gives every commit a new hash: before pushing, find each hash of the branch's commits listed in `.git-blame-ignore-revs` and replace it with the new one (in a commit on the branch, verified with the rest). CI reruns on the new head; wait for it to go green. That new head is now the verified SHA: fast-forward `main` to it as in 2.
+
+Never use GitHub's **Rebase and merge** or **Squash and merge** buttons (or `gh pr merge --rebase`): both write new commits, so what reaches `main` isn't the SHA that was verified, and the hashes in `.git-blame-ignore-revs` break.
 
 ## Straight to main
 
-`git push origin HEAD:main`. If it's rejected because `main` moved, `git fetch`, `git rebase origin/main`, and go back to the verify gate (`release` step 2).
+`git push origin HEAD:main`: a fast-forward of the verified HEAD. If it's rejected because `main` moved, `git fetch`, `git rebase origin/main`, update any rebased hash in `.git-blame-ignore-revs`, and go back to the verify gate (`release` step 2).
 
 ## Waiting for the deploy
 

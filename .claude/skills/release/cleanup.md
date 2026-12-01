@@ -18,7 +18,7 @@ Gather, each with what it was for:
 A branch is on the list only when its work is on `main`, by one of two checks:
 
 - **Squashed** (an agent branch in a round): `git log origin/main --grep "^Squashed from <branch> at $(git rev-parse <branch>)\$"` finds its area commit, so the branch's tip is the commit that was squashed (a branch that gained commits since fails).
-- **Rebase-merged or plain-merged** (`round-<date>`, a feature's PR branch, a branch pushed straight to main): `git cherry origin/main <branch>` prints only `-` lines (every commit has an equivalent on `main`).
+- **Fast-forwarded or rebased onto main** (`round-<date>`, a feature's PR branch, a branch pushed straight to main): `git merge-base --is-ancestor <branch> origin/main` succeeds (a fast-forward keeps the commits themselves), or, for a branch whose commits were rebased since, `git cherry origin/main <branch>` prints only `-` lines (every commit has an equivalent on `main`).
 
 A branch that passes neither check stays off the list, whatever its name. Never include `main`, the integration branch of a round still open, or anything you can't say what it was for.
 
@@ -31,7 +31,7 @@ Show Atif the whole list in one message and ask once. Remove only what Atif conf
 Name every item; never delete with wildcards.
 
 - Worktree: `git worktree remove <path>`, then `git worktree list` no longer shows it. A visual worktree under `.visual/worktrees/<name>`: `git worktree remove .visual/worktrees/<name>` if git knows it, else `rm -rf .visual/worktrees/<name>`; then `ls` it.
-- Local branch: `git branch -D <name>` (squashed and rebased work doesn't count as merged to git, so `-d` refuses it); it passed a check in step 1. Then `git branch --list <name>` is empty.
+- Local branch: `git branch -D <name>` (squashed and rebased work doesn't count as merged to git, so `-d` may refuse it); it passed a check in step 1. Then `git branch --list <name>` is empty.
 - Preview artifact: delete it with the Artifact tool, one by one; the listing no longer shows it.
 - Network host: remove it with update_environment (`remove_allowed_hosts`), which asks Atif to approve; get_environment no longer lists it.
 

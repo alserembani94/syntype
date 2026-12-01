@@ -19,9 +19,9 @@ Find what changed: `git diff --name-only <base>` (default base: `origin/main`; f
 | `RunsView`, `ReplayView`, `AidTags` | `runs-overview`, `runs-snippet`, `runs-replay` |
 | `LeaderboardView` | `board-overview`, `board-snippet`, `board-report`, `board-replay` |
 | `Account*`, `AboutDialog`, `LanguagePicker`, `ThemePicker` | the Overlays states (`picker-*`, `about`, `sign-in`, `account-*`, `name-step`, `delete-account`, `toast`) |
-| `src/admin/` | `admin-reports`, `admin-players`, `admin-activity` |
+| `src/admin/` | `admin-reports`, `admin-players`, `admin-activity`, `admin-recheck` |
 | `scripts/build-pages.mjs`, `src/seo/` | `privacy`, `fair-play`, `about` |
-| `ViewParts.tsx`, `src/components/ui/`, `composites/` | `gallery`, `gallery-focus`, plus every screen that imports the file |
+| `ViewParts.tsx`, `src/components/ui/`, `src/components/composites/` | `gallery`, `gallery-focus`, plus every screen that imports the file |
 | `src/styles/` (other), `src/themes/`, `src/design/` | every state |
 
 Scope is done when every changed file is mapped to its screens, or noted as not UI.

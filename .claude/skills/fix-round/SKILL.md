@@ -32,27 +32,28 @@ Keep a **docs ledger** in the round file: every change an author says `CLAUDE.md
 
 ## 4. Senior review loop
 
-For each finished branch, launch a senior reviewer with [review-brief.md](review-brief.md), the author's findings and report, and your **focus questions** (the riskiest parts you see: a replay hazard, a shared file, a test that may be flaky).
+For each finished branch, launch a senior reviewer with [review-brief.md](review-brief.md), the author's findings and report, and your **focus questions** (the riskiest parts you see: a replay hazard, a shared file, a test that may be flaky). A branch that touches `worker/**`, `src/lib/runcore.ts`, `src/lib/runlog.ts` or `checkRun` also gets the brief's **security lens**: its checklist (forged input, expensive patterns, limits, auth order, privacy) and the `security-review` skill. Say so in your message, so the reviewer can't miss it.
 
 - Severities: **blocking**, **should fix**, **nit**. **Approve** only when no blocking and no should-fix item remains open; nits may stay.
 - You relay every message: reviewer findings to the author, the author's answers back. The author **fixes** each item or **declines** it with a reason; the reviewer accepts or disputes each decline.
 - The **same reviewer** reviews every round of a branch, so it remembers what it asked.
 - **At most 3 rounds.** Open items at the cap are marked "to backlog" in the round file (they move in the close commit, step 6), and you tell Atif which. A dispute the reviewer and author don't settle goes to Atif with both sides in two lines each; the branch waits on that item only.
+- **The post-cap exception.** An item open at the cap that is **blocking or security-relevant** may still be fixed by its author after round 3, without another review round. Name each such fix in the round file ("post-cap fix: R2-3, what changed"), and give the list to the merge review (step 5), which must check each one. Everything else at the cap goes to the backlog, and Atif is told.
 
-A branch is ready to merge when the reviewer approves, or the cap is reached and its leftovers are marked for the backlog.
+A branch is ready to merge when the reviewer approves, or the cap is reached and each leftover is either fixed post-cap (and listed for the merge review) or marked for the backlog.
 
 ## 5. Merge
 
 Merge approved branches into `round-<date>` in foundation order, following [merging.md](merging.md): duplicate check first, one squashed commit per area, checks after each merge, push after each merge. Start the next wave of authors from the updated integration branch.
 
-After the last merge: `npm run verify`, then `npm run check:changed -- --run` (the slow checks for what the round changed; `--help` gives the exact flags), then the **merge review** in [merging.md](merging.md). Fix what it finds and rerun the affected checks.
+After the last merge: `npm run verify`, then `npm run check:changed -- --run` (the slow checks for what the round changed; `--help` gives the exact flags), then the **merge review** in [merging.md](merging.md), told about every post-cap fix. Fix what it finds and rerun the affected checks.
 
 ## 6. Close the round, then the pull request
 
 1. **Close commit** on `round-<date>`, `Round <date>: close`: move every finding not done (not chosen, declined, left at the cap) to `docs/backlog.md`, dated, with impact, effort and why, and delete `docs/rounds/<date>.md` (the commits and the backlog now hold what it held; the file passes through `main` only in history). If players will notice the round, add its changelog entry in the same commit (`release` step 1 says how), so it ships verified. Rerun `npm run verify`.
-2. Push `round-<date>` and open a pull request to `main` (`gh pr create --base main`): its body lists each area commit, the findings it fixes and the checks run.
-3. Subscribe to the pull request's activity and watch CI. A failure: fix it on `round-<date>`, push, and wait again.
-4. When CI is green, ask Atif to proceed (unless Atif already did for this round; proceed includes the deploy), then run the `release` skill, which merges the verified head with **Rebase and merge** so `main` keeps one commit per area.
+2. Push `round-<date>` and open a pull request to `main` (`gh pr create --base main`): its body lists each area commit, the findings it fixes and the checks run. Without a signed-in `gh`, skip the pull request, say so in the report, and rely on the local gate (`verify`, `check:changed`) plus CI on the branch push.
+3. Watch CI on the pushed head: subscribe to the pull request's activity, or without one, CI's run for the branch push. A failure: fix it on `round-<date>`, push, and wait again.
+4. When CI is green, ask Atif to proceed (unless Atif already did for this round; proceed includes the deploy), then run the `release` skill. It takes the verified head to `main` by a fast-forward push when `main` hasn't moved, so `main` keeps the round's commits, one per area, with their hashes ([deploy.md](../release/deploy.md)).
 
 ## 7. After the release
 
@@ -60,4 +61,4 @@ Remove the round's worktrees and local branches in `release`'s cleanup step.
 
 ## Report to Atif
 
-For each finding: **done** (its area commit), **partly** (what's left, now in the backlog) or **not done** (why). Then: the review rounds per branch and any disputes and how Atif settled them; every conflict and how it was resolved; the checks after the last merge and their results; the pull request link and CI result; what moved to the backlog; what Atif will notice in the app.
+For each finding: **done** (its area commit), **partly** (what's left, now in the backlog) or **not done** (why). Then: the review rounds per branch, any disputes and how Atif settled them, and each post-cap fix; every conflict and how it was resolved; the checks after the last merge and their results; the pull request link (or that `gh` wasn't available) and CI result; what moved to the backlog; what Atif will notice in the app.

@@ -11,11 +11,11 @@ Take finished work to `main`, see it live, update what depends on it, and clean 
 
 **When not:** pushing a work branch or `round-<date>` (that's part of the work, not a release); a preview artifact for Atif to look at (publish it from the work branch).
 
-**Route to main:** a round or a large feature goes through a pull request; everything else goes straight to main. [deploy.md](deploy.md) defines "large" and gives the commands for both routes and the deploy wait.
+**Route to main:** a round or a large feature goes through a pull request (for CI; without a signed-in `gh`, through the local gate and CI on the branch push); everything else goes straight to main. Either way `main` gets the verified head by a fast-forward push, so commit hashes stay; a rebase only when `main` has moved. [deploy.md](deploy.md) defines "large" and gives the commands for both routes and the deploy wait.
 
 ## Before step 1: senior review (a feature touching more than one area)
 
-A feature that touches more than one area (the areas in `evaluate-codebase`) gets the senior review loop before it ships; a one-area feature with a migration goes through a PR but not this review. Run the loop as `fix-round` step 4 describes, with [review-brief.md](../fix-round/review-brief.md), and the diff base `origin/main` instead of a round branch. You are both lead and author: answer each item yourself, fixing it or declining it with a reason. The rules and the 3-round cap are the same, and the release starts when the reviewer approves. A round has had its review already.
+A feature that touches more than one area (the areas in `evaluate-codebase`) gets the senior review loop before it ships; a one-area feature with a migration goes through a PR but not this review. Run the loop as `fix-round` step 4 describes, with [review-brief.md](../fix-round/review-brief.md), and the diff base `origin/main` instead of a round branch. You are both lead and author: answer each item yourself, fixing it or declining it with a reason. The rules and the 3-round cap are the same (with `fix-round`'s post-cap exception for blocking or security-relevant items), and the release starts when the reviewer approves. When the feature touches `worker/**`, `src/lib/runcore.ts`, `src/lib/runlog.ts` or `checkRun`, tell the reviewer to apply the brief's **security lens**: its checklist and the `security-review` skill. A round has had its review already.
 
 ## 1. Changelog entry (only if players can see the change)
 
@@ -27,7 +27,11 @@ Before the gate, so the entry ships in the verified commit. Add it at the top of
 - **Short title.** One or two sentences a player understands.
 ```
 
-If today's heading is already there, add bullets under it. Commit it on the work branch as `Changelog: <title>`. A round's entry is in its close commit (`fix-round` step 6): check it's there and skip this step.
+If today's heading is already there, add bullets under it.
+
+**Check every claim against the code** before committing: each thing the entry says players can do or will see must be true in the code that ships, for the settings it names. An example of language behaviour (a key that auto-closes, a suggestion that appears, an indent) must hold for that language's own settings (its `index.ts`: `autoClosingPairs`, `completion`, `indentSize`), so try it in the harness or the game, or read the setting. A claim you can't confirm is reworded or cut.
+
+Commit it on the work branch as `Changelog: <title>`. A round's entry is in its close commit (`fix-round` step 6): check it's there, check its claims the same way, and skip the rest of this step.
 
 ## 2. Verify gate
 
@@ -37,7 +41,7 @@ A round's verify result from `fix-round` step 6 counts while the branch's head S
 
 ## 3. Merge or push
 
-Before pushing, note the name of the entry script the live home page loads, for step 4. Then follow [deploy.md](deploy.md) for your route: through the pull request (opening one for a large feature, rebasing if `main` moved, merging exactly the verified head) or straight to main.
+Before pushing, note the name of the entry script the live home page loads, for step 4. Then follow [deploy.md](deploy.md) for your route: through the pull request (opening one for a large feature when `gh` works, then a fast-forward push of exactly the verified head to `main`; a rebase, verify again and updated `.git-blame-ignore-revs` hashes only if `main` moved) or straight to main.
 
 ## 4. Wait for the deploy
 
@@ -66,7 +70,7 @@ Build one list of what the work left behind and ask Atif to confirm it once; the
 
 ## Report to Atif
 
-- What shipped: the commits on `main` (`git log --oneline <old main>..origin/main`), and the route (PR link, or straight to main).
+- What shipped: the commits on `main` (`git log --oneline <old main>..origin/main`), and the route (PR link; no PR because `gh` wasn't signed in; or straight to main).
 - The verify gate's result, the deploy wait, and each `check:live` result.
 - The migration check, if one shipped.
 - Which artifacts were republished, with their links.

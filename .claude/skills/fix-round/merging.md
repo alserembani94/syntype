@@ -21,10 +21,11 @@ Done when every new export has been searched for.
 1. `git merge --squash <branch>`. Resolve each conflict, and record it in the round file: the file, what each side wanted, how you resolved it. The merge review reads this list.
 2. Apply this area's docs ledger entries (`CLAUDE.md`, `README.md`, `docs/`), so the area's commit carries its docs.
 3. Commit once for the area: `<Area>: <what changed, briefly>`, with the round's findings by number in the body and a line `Squashed from <branch> at <sha>` with the branch tip you squashed (`git rev-parse <branch>`; cleanup finds the branch's commit by it), authored by the repo's configured identity and ending with the session's attribution lines.
-4. Run `npx tsc -b`, `npm run lint`, and `npx vitest run` on the test files for every conflicted file (the file's own `*.test.ts` and the tests that import it). All three pass before the next merge.
-5. `git push origin round-<date>`. Never push to `main`.
+4. If the merge changed `package-lock.json`, run `npm install` before the checks (in this worktree, and in the main checkout once the change reaches it): otherwise `tsc` and the tests fail on packages that aren't installed. `check:changed` reminds you too.
+5. Run `npx tsc -b`, `npm run lint`, and `npx vitest run` on the test files for every conflicted file (the file's own `*.test.ts` and the tests that import it). All three pass before the next merge.
+6. `git push origin round-<date>`. Never push to `main`.
 
-One commit per area is what `main` keeps (the pull request is rebase-merged). A fix needed after an area's commit, such as one from the merge review, goes in a final commit `Round <date>: fixes after merge review`.
+One commit per area is what `main` keeps: the release fast-forwards `main` to the verified head, so the commits keep their hashes (`release`, [deploy.md](../release/deploy.md)). A fix needed after an area's commit, such as one from the merge review, goes in a final commit `Round <date>: fixes after merge review`.
 
 ## After the last merge
 
@@ -37,6 +38,7 @@ A senior reviewer (the same brief, `review-brief.md`, with "merge review" as its
 
 - every conflict resolution in the round file, against both branches' intent;
 - the combined change, `git diff origin/main...round-<date>`, for interactions no single branch showed (two fixes to one behaviour, a test one branch broke for another, docs that now disagree);
-- the full results of `verify` and `check:changed`, pasted in.
+- the full results of `verify` and `check:changed`, pasted in;
+- every post-cap fix named in the round file (`SKILL.md`, step 4), each checked against the open item it closes.
 
 Same severities and approval rule as the branch review, same 3-round cap. Fix on `round-<date>`, rerun what the fix touches, and push.

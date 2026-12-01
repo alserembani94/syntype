@@ -15,6 +15,8 @@ Turn a release into images and posts Atif can share: choose with Atif, preview, 
 
 Read the entry for this release in `docs/changelog.md`, and the ones before it if the promo covers several. The promo says what that entry says, in fewer words; it never promises what the changelog doesn't.
 
+Then check each claim you'll use against the code on `main`, as `release` step 1 does for the entry: a feature works as described, and an example of language behaviour (a key that auto-closes, a suggestion, an indent) holds for that language's settings. The code scene must show it really happening. A claim that isn't true is left out of the promo and reported to Atif, so the changelog can be corrected too.
+
 ## 2. Choose, with Atif
 
 Read `scripts/promo/README.md` for the exact flags and sizes. The template takes:
@@ -40,4 +42,4 @@ Send the final images and a text file of the posts with SendUserFile, so Atif ha
 
 ## Report to Atif
 
-The choices made (theme, headline, sub-line, scene), the files delivered and their sizes, the posts quoted in full, and anything the template couldn't do that a later promo would want (for `scripts/promo/`'s backlog).
+The choices made (theme, headline, sub-line, scene), the files delivered and their sizes, the posts quoted in full, any changelog claim that didn't hold, and anything the template couldn't do that a later promo would want (for `scripts/promo/`'s backlog).

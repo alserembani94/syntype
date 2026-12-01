@@ -175,7 +175,7 @@ export const ROWS: Row[] = [
   },
 ]
 
-/** The test that every path and npm script CLAUDE.md names exists. */
+/** The test that every path and npm script CLAUDE.md, the docs and the skills name exists. */
 const CLAUDE_MD_TEST = 'src/test/claude-md.test.ts'
 
 /**
@@ -195,7 +195,10 @@ export const FILE_READERS: { patterns: string[]; tests: string[] }[] = [
   { patterns: ['docs/languages.md'], tests: ['src/languages/spec.test.ts'] },
   { patterns: ['index.html', '*.html'], tests: ['src/seo/site.test.ts', 'src/themes/storage.test.ts'] },
   { patterns: ['worker/**'], tests: ['worker/lib/imports.test.ts'] },
-  { patterns: ['CLAUDE.md', 'package.json'], tests: [CLAUDE_MD_TEST] },
+  // The pre-push hook, which nothing imports: its test runs it.
+  { patterns: ['.githooks/**'], tests: ['scripts/pre-push.test.ts'] },
+  // The npm scripts and paths that CLAUDE.md, the docs and the skills name.
+  { patterns: ['CLAUDE.md', 'README.md', 'package.json', 'docs/**/*.md', '.claude/skills/**/*.md', 'scripts/**/*.md'], tests: [CLAUDE_MD_TEST] },
 ]
 
 const matches = (path: string, patterns: string[]) => patterns.some((p) => matchesGlob(path, p))
@@ -312,6 +315,11 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
   /** A reminder or a measurement: printed only. */
   const note = (text: string, why: string, files: string[], kind: 'reminder' | 'measure') => checks.push({ command: text, why, files, kind })
 
+  // A changed lockfile (a merge that brought packages, say) means node_modules may not match it, and
+  // tsc and the tests then fail on what's missing: the first thing to do, so the first reminder.
+  const lockfile = changed.filter((c) => c.path === 'package-lock.json' && c.status !== 'D').map((c) => c.path)
+  if (lockfile.length) note('Run npm install before the checks above: package-lock.json changed, so node_modules may not match it.', 'the lockfile', lockfile, 'reminder')
+
   // Quick checks first: types, lint, unused code, tests.
   let everyTest = false
   if (hit.code.length) {
@@ -329,7 +337,7 @@ export function plan(changed: Changed[], diffs: Record<string, ThemeDiff> = {}):
     const files = changed.map((c) => c.path).filter((p) => matches(p, r.patterns))
     for (const t of files.length ? r.tests : []) readers.set(t, [...(readers.get(t) ?? []), ...files])
   }
-  // A deleted or renamed file may be one CLAUDE.md names.
+  // A deleted or renamed file may be one CLAUDE.md or a skill names.
   if (deleted.length) readers.set(CLAUDE_MD_TEST, [...(readers.get(CLAUDE_MD_TEST) ?? []), ...deleted])
   if (readers.size && !everyTest) {
     const files = [...new Set([...readers.values()].flat())]

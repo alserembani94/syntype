@@ -27,12 +27,12 @@ Subsets: `--states a,b --themes a,b --viewports phone,desktop`. `--no-build` reu
 
 - **One at a time, on their own.** Each check builds the app and starts its own local server, and the timings (`measure:*`) are only comparable on an otherwise idle machine. Whatever builds or starts the server holds `.visual/lock` until it exits; a second one stops at once with "`<script>` is already running (pid …)". A lock left by a process that's gone (killed, crashed) is stale and taken over, so it never needs deleting by hand.
 - **Their own build.** The app is built into `.visual/dist-app/` (`.visual/dist-profile/` for `measure:renders`' profiling build) and served from there with `wrangler dev --assets`, never from `dist/`: a check stopped halfway can't leave a strange build where `npm run build` and deploys look.
-- **Port.** The server listens on `VISUAL_PORT`, 8787 by default (`VISUAL_PORT=8790 npm run check:csp`), for when something else has 8787. The Worker accepts any `http://localhost` or `http://127.0.0.1` port as a development origin. `check:visual --compare <ref>` runs the older commit's own scripts, which may predate `VISUAL_PORT` (and the lock) and always use 8787.
+- **Port.** Without `VISUAL_PORT`, the server takes the first free port from 8787 up, chosen just before `wrangler dev` starts (and the next one if another check took it meanwhile), and prints it ("Local server: http://localhost:8788 …"). So checks in several worktrees at once need nothing set by hand; `.visual/lock` still guards one checkout. `VISUAL_PORT` wins when set (`VISUAL_PORT=8790 npm run check:csp`), and something already serving there is an error. The Worker accepts any `http://localhost` or `http://127.0.0.1` port as a development origin. `check:visual --compare <ref>` runs the older commit's own scripts, which may predate `VISUAL_PORT` (and the lock) and always use 8787.
 - **How long.** Each starts with a build and a server start, about a minute. Rough times after that, on a laptop: `check:a11y` (default scope) 5–10 minutes and a few times that with `--themes all`; `check:visual` 20–40 minutes for every state × theme × viewport, twice that with `--compare`; `check:controls`, `check:csp`, `measure:renders` and `measure:restyle` a few minutes each; `check:pages` one build plus the three it runs. Use the subset options when working on one screen.
 
 ## How it stays repeatable
 
-- **A local site with made-up data.** Each run builds the app, starts `wrangler dev` on port 8787 (or `VISUAL_PORT`) with a fresh local database (`.visual/state`), applies the migrations and `fixtures/seed.sql`. My runs states import `fixtures/history.json` through the app's own Import. Nothing comes from real players.
+- **A local site with made-up data.** Each run builds the app, starts `wrangler dev` on the first free port from 8787 (or `VISUAL_PORT`) with a fresh local database (`.visual/state`), applies the migrations and `fixtures/seed.sql`. My runs states import `fixtures/history.json` through the app's own Import. Nothing comes from real players.
 - **Throwaway secrets.** The server gets test values with `--var` (`config.ts`); `.dev.vars` is never read. Signed-in states carry a cookie signed with the test secret.
 - **A fixed moment.** Playwright's clock starts at `FIXED_NOW`. Typing states pause it and replay a recorded run from the fixtures key by key, advancing the clock by each recorded gap, so results are identical every run.
 - **No motion.** Reduced motion, animations frozen at capture, the text caret hidden and the smooth caret switched off (it glides into place frame by frame and can rest a sub-pixel apart). Every font face is loaded first, and a capture waits until no element has moved for 300 ms.
@@ -47,9 +47,10 @@ About one page opening in ten still draws its text a shade differently: a few hu
 
 ## Files
 
-- `states.ts`: the 25 states and how each is opened. Add a state here when a screen is added.
+- `states.ts`: the 26 states and how each is opened. Add a state here when a screen is added.
 - `walk.ts`: opens each state once per viewport and switches themes in place (the theme picker is reopened per theme). Captures settle the page again after each switch; `check:a11y` only finishes the theme's cross-fade (`quickThemes`).
 - `server.ts`: the build (into `.visual/dist-<variant>/`), the local server and the lock; `runAlone` runs a check as its own command.
+- `port.ts`: finds the free port. `config.ts` holds `FIRST_PORT` (8787), `FIXED_PORT` (from `VISUAL_PORT`) and `BASE`, which `startServer` sets through `setPort` once the server is up and also returns as `base`. The server is known to be this run's by a token it writes into the build (`visual-run.txt`) and reads back.
 - `pages.ts`: `check:pages`. `csp.ts`, `controls.ts` and `a11y.ts` each export their check (`checkCsp`, `checkControls`, `checkA11y`), which expects the server running, and run it alone when they're the script asked for (`isEntry`).
 - `make-fixtures.ts`: plays every fixture run through the real game (`src/test/harness.ts`).
 - `run.mjs`: runs a script through Vite, which understands the languages' `?raw` imports.
