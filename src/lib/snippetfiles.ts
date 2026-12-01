@@ -33,6 +33,12 @@ export interface SnippetFile {
   pairs: CompactPairs
   /** The language's word characters, as a RegExp source (SnippetRules.wordChar). */
   wordChar: string
+  /**
+   * Whether its suggestions come from a completion service (TypeScript's), whose names are
+   * open (`"GET"`, a quoted key with a space), rather than only from the snippet's words and
+   * the language's vocabulary. The server checks an accepted suggestion's shape only without one.
+   */
+  service: boolean
 }
 
 export interface SnippetIndexEntry {
@@ -71,6 +77,7 @@ export async function snippetFiles(languages: Language[]): Promise<SnippetFile[]
         code: s.code,
         pairs: compactPairs(computePairs(s.code, lang)),
         wordChar: wordCharOf(lang).source,
+        service: !!lang.completion?.service,
       })
     }
   }

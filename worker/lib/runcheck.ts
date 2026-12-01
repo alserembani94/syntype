@@ -131,12 +131,13 @@ export function humanProblem(log: LogEntry[]): Rejection | null {
 }
 
 /**
- * Whether an accepted suggestion's text is one the game could offer: one word of the
- * language's word characters, as the local suggestions and vocabulary packs give, or what
- * TypeScript's service names: a private member (`#items`), a scoped package or path
- * (`@playwright/test`), a word with dashes (YAML's `runs-on`). Every snippet played with
- * suggestions accepted inserts nothing else (runcheck.test.ts checks honest runs of all of
- * them). The rest of a line, with its spaces, brackets and operators, isn't one.
+ * Whether an accepted suggestion's text is one the game could offer in a language without a
+ * completion service: one word of the language's word characters, as the snippet's words and
+ * vocabulary packs give, words with dashes (YAML's `runs-on`) included. Every snippet played
+ * with suggestions accepted inserts nothing else (honest runs of all of them pass in
+ * runcheck.test.ts). The rest of a line, with its spaces, brackets and operators, isn't one.
+ * The `#` and `@` prefixes and `.`/`/` joins are what TypeScript's service names (`#items`,
+ * `@playwright/test`), kept so a word rule never refuses them.
  */
 function possibleSuggestion(text: string, wordChar: string): boolean {
   const word = `(?:${wordChar})+`
@@ -156,7 +157,11 @@ export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, c
   const durationMs = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)
   if (durationMs > MAX_RUN_MINUTES * 60_000) return { ok: false, reason: 'too-long' }
 
-  if (log.some((e) => e[0] === 'a' && !possibleSuggestion(e[2], snippet.wordChar))) return { ok: false, reason: 'impossible-suggestion' }
+  // Only where suggestions come from a closed vocabulary. A completion service's names are open
+  // (`"GET"` for a literal type, a quoted key with a space), so its languages skip the shape
+  // check; the 250 WPM cap bounds what accepted text could gain them, since only typed
+  // characters count.
+  if (!snippet.service && log.some((e) => e[0] === 'a' && !possibleSuggestion(e[2], snippet.wordChar))) return { ok: false, reason: 'impossible-suggestion' }
 
   // An accepted suggestion replaces the word being typed, which starts at or before the caret.
   // The engine would move the caret to a later start, skipping everything between, so a short
