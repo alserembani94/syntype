@@ -26,20 +26,27 @@ import type { SnippetLength } from '../../src/languages/types'
 /** Logs a page reads at most, and by default (the admin page halves it after a failed page). */
 const RECHECK_MAX = 12
 /**
- * A page's replays stop once their estimated cost passes this: each log costs LOG_BASE plus its
- * gzipped size in bytes. Measured (checkRun with gunzip, warm, on a laptop): the longest
- * snippet's honest log, 6 KB gzipped, 2.7 ms; a short one's, 0.3 KB, 0.5 ms. So about 2 of the
- * longest or 12 short ones, near 5 ms. A page always replays at least one log; one too costly
- * even alone is passed over with `skip`.
+ * A page's replays stop once their estimated CPU cost, in microseconds, passes PAGE_BUDGET. A
+ * log is unpacked first (gunzip and JSON.parse cost little next to a replay), then costed by its
+ * entries: LOG_BASE + PER_ENTRY × entries. Its gzipped size doesn't do: a forged log padded with
+ * repeated keys or moves gzips to almost nothing. Measured (warm, on a laptop, December 2026)
+ * on the longest, a mid-length and the shortest snippets, honest and padded to checkRun's
+ * entry cap with moves or with key-and-Backspace pairs: replay 0.09 to 0.77 µs an entry, and
+ * unpacking about 0.2 µs an entry plus a fixed part. So a short honest log costs about 350, the
+ * longest honest one about 2,500, and one padded to the cap 2,500 to 11,000: a page holds about
+ * 14 short logs, 2 of the longest, or one padded log. A page always replays at least one log; one
+ * too costly even alone is passed over with `skip`.
  */
-const PAGE_BUDGET = 16_000
-const LOG_BASE = 1_000
+const PAGE_BUDGET = 5_000
+const LOG_BASE = 200
+const PER_ENTRY = 1
 /** The most bests over the speed cap without a log listed at once. */
 const OVER_CAP_MAX = 200
 
 /** Where the last page stopped: its last log's fingerprint and run id. */
 const CURSOR = /^([0-9a-f]{64}):([\w-]{1,128})$/
-const RECHECK_ID = /^[0-9a-f-]{36}$/
+/** A re-check's id: a UUID, chosen by the admin page so that a first page asked for again reuses it. */
+const RECHECK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Why a run couldn't be re-checked, beside checkRun's own reasons. */
 const UNCHECKED = {
@@ -54,8 +61,6 @@ type Unchecked = keyof typeof UNCHECKED
 interface Row {
   run_id: string
   log: ArrayBuffer
-  /** The gzipped log's size, for the page's cost. */
-  bytes: number
   engine: number
   rules: string | null
   player_id: string
@@ -75,10 +80,12 @@ interface Row {
   word_char: string | null
 }
 
+/** A page's counts, as admin_actions keeps them: `unchecked` without the logs passed over (`skipped`). */
 interface Counts {
   checked: number
   failed: number
   unchecked: number
+  skipped: number
 }
 
 const KEPT = `FROM logs l
@@ -88,10 +95,11 @@ const KEPT = `FROM logs l
        JOIN snippet_versions v ON v.fingerprint = l.fingerprint`
 
 /**
- * One page of the re-check. The body: `cursor` (null or left out for the first
- * page; then the `next` the last page gave), `recheck` (the first page's id, on
- * every later page), `limit` (logs, at most RECHECK_MAX), and `skip`: list the
- * next log as too costly, without replaying it (when even a page of one fails).
+ * One page of the re-check. The body: `recheck` (its id, a UUID the admin page
+ * chooses; left out, the server chooses one), `cursor` (null or left out for
+ * the first page; then the `next` the last page gave), `limit` (logs, at most
+ * RECHECK_MAX), and `skip`: list the next log as too costly, without replaying
+ * it (when even a page of one fails).
  */
 export async function recheckPage(db: Db, assets: Assets, admin: string, body: unknown, now: Date): Promise<Result<RecheckPage>> {
   const b = (body ?? {}) as { cursor?: unknown; limit?: unknown; recheck?: unknown; skip?: unknown }
@@ -103,16 +111,16 @@ export async function recheckPage(db: Db, assets: Assets, admin: string, body: u
   const at = cursor === null ? null : typeof cursor === 'string' ? CURSOR.exec(cursor) : null
   if (cursor !== null && !at) return fail(400, 'That’s not where a re-check stopped.')
   const id = b.recheck ?? null
-  if (at && (typeof id !== 'string' || !RECHECK_ID.test(id))) return fail(400, 'Say which re-check this page belongs to.')
-  if (!at && id !== null) return fail(400, 'A re-check starts without one.')
-  if (typeof id === 'string' && !(await db.prepare("SELECT 1 AS found FROM admin_actions WHERE id = ? AND action = 'recheck'").bind(id).first())) {
-    return fail(404, 'No such re-check.')
-  }
+  if (id !== null && (typeof id !== 'string' || !RECHECK_ID.test(id))) return fail(400, 'That’s not a re-check’s id.')
+  if (at && id === null) return fail(400, 'Say which re-check this page belongs to.')
+  const existing = typeof id === 'string' ? await db.prepare('SELECT action FROM admin_actions WHERE id = ?').bind(id).first<{ action: string }>() : null
+  // A later page needs its re-check; a first page may come again (its answer lost) with the same id.
+  if (existing ? existing.action !== 'recheck' : at) return fail(404, 'No such re-check.')
 
   // Through the (fingerprint, run_id) index (migration 0008), so a page reads its own rows only.
   const page = (where: string) =>
     db.prepare(
-      `SELECT l.run_id, l.log, length(l.log) AS bytes, l.engine, l.rules, b.player_id, p.name, b.wpm, b.raw_wpm, b.accuracy, b.seconds, b.run_aids,
+      `SELECT l.run_id, l.log, l.engine, l.rules, b.player_id, p.name, b.wpm, b.raw_wpm, b.accuracy, b.seconds, b.run_aids,
               b.finished_at, l.fingerprint, v.language, v.name AS snippet, v.length, v.code, v.pairs, v.word_char
        ${KEPT} ${where} ORDER BY l.fingerprint, l.run_id LIMIT ?`,
     )
@@ -122,11 +130,18 @@ export async function recheckPage(db: Db, assets: Assets, admin: string, body: u
   const failed: RecheckFinding[] = []
   const unchecked: RecheckFinding[] = []
   const snippets = snippetSource(assets)
-  let checked = 0
+  const counts: Counts = { checked: 0, failed: 0, unchecked: 0, skipped: 0 }
   let spent = 0
   const done: Row[] = []
   for (const row of rows) {
-    const cost = LOG_BASE + row.bytes
+    // Unpacked first, so the page is costed by what it will replay.
+    let log: unknown
+    try {
+      log = skip ? null : await unpackLog(row.log)
+    } catch {
+      log = undefined
+    }
+    const cost = LOG_BASE + PER_ENTRY * (Array.isArray(log) ? log.length : 0)
     if (done.length && spent + cost > PAGE_BUDGET) break
     spent += cost
     done.push(row)
@@ -142,31 +157,35 @@ export async function recheckPage(db: Db, assets: Assets, admin: string, body: u
       hasLog: true,
       rules,
     })
-    const outcome = skip ? { reason: 'too-costly', rules: null } : await recheckOne(row, snippets)
-    if (outcome.reason === 'passed') checked++
-    else if (Object.hasOwn(UNCHECKED, outcome.reason)) unchecked.push(finding(outcome.reason, UNCHECKED[outcome.reason as Unchecked], outcome.rules))
-    else {
-      checked++
+    const outcome: Outcome = skip ? { reason: 'too-costly', rules: null } : log === undefined ? { reason: 'unreadable', rules: null } : await recheckOne(row, log, snippets)
+    if (outcome.reason === 'passed') counts.checked++
+    else if (Object.hasOwn(UNCHECKED, outcome.reason)) {
+      unchecked.push(finding(outcome.reason, UNCHECKED[outcome.reason as Unchecked], outcome.rules))
+      if (outcome.reason === 'too-costly') counts.skipped++
+      else counts.unchecked++
+    } else {
+      counts.checked++
       failed.push(finding(outcome.reason, REJECTIONS[outcome.reason as keyof typeof REJECTIONS], outcome.rules))
     }
   }
 
   // Once, on the first page: runs faster than anyone can type, whose logs aren't kept to replay.
   if (!at) failed.push(...(await overCapWithoutLog(db)))
+  counts.failed = failed.length
 
   const last = done.at(-1)
   const more = done.length < rows.length || rows.length === read
   const next = more && last ? `${last.fingerprint}:${last.run_id}` : null
   const recheck = typeof id === 'string' ? id : crypto.randomUUID()
-  await record(db, { id: recheck, admin, cursor: typeof cursor === 'string' ? cursor : null, next, now }, { checked, failed: failed.length, unchecked: unchecked.length })
-  return { ok: true, recheck, checked, failed, unchecked, next, total: at ? null : await keptLogs(db) }
+  await record(db, { id: recheck, admin, cursor: typeof cursor === 'string' ? cursor : null, next, now }, counts)
+  return { ok: true, recheck, checked: counts.checked, failed, unchecked, next, total: at ? null : await keptLogs(db) }
 }
 
 /** 'passed', one of UNCHECKED, or checkRun's Rejection. */
 type Outcome = { reason: string; rules: RecheckRules | null }
 
-/** A kept run through today's check: 'passed', or why not, and where its rules came from. */
-async function recheckOne(row: Row, snippets: ReturnType<typeof snippetSource>): Promise<Outcome> {
+/** A kept run, its log unpacked, through today's check: 'passed', or why not, and where its rules came from. */
+async function recheckOne(row: Row, log: unknown, snippets: ReturnType<typeof snippetSource>): Promise<Outcome> {
   if (!isEngineVersion(row.engine)) return { reason: 'unknown-engine', rules: null }
   if (!/^[01]{3}$/.test(row.run_aids)) return { reason: 'unreadable', rules: null }
   let kept
@@ -180,10 +199,10 @@ async function recheckOne(row: Row, snippets: ReturnType<typeof snippetSource>):
   const claim: Claim = { wpm: row.wpm, rawWpm: row.raw_wpm, accuracy: row.accuracy, seconds: row.seconds }
   try {
     // checkRun checks the log's shape and caps its length before replaying it.
-    const checked = checkRun(kept.file, aidsOf(row.run_aids), await unpackLog(row.log), claim, row.engine)
+    const checked = checkRun(kept.file, aidsOf(row.run_aids), log, claim, row.engine)
     return { reason: checked.ok ? 'passed' : checked.reason, rules: kept.rules }
   } catch {
-    // Not gzip or not JSON, or kept rules of the wrong shape: one run, not the whole page.
+    // Kept rules of the wrong shape: one run, not the whole page.
     return { reason: 'unreadable', rules: kept.rules }
   }
 }
@@ -280,26 +299,41 @@ async function overCapWithoutLog(db: Db): Promise<RecheckFinding[]> {
 const keptLogs = async (db: Db) => (await db.prepare(`SELECT count(*) AS n ${KEPT}`).first<{ n: number }>())?.n ?? 0
 
 /**
- * The re-check's row in admin_actions: started on the first page, each page's
+ * The re-check's row in admin_actions: started by its first page, each page's
  * counts added to it. The row keeps where the last counted page stopped
- * (`next`), and a page adds its counts only if it starts there: a page asked
- * for again (its answer lost on the way) isn't counted twice.
+ * (`next`), and a page adds its counts only if it starts there, so a page asked
+ * for again (its answer lost on the way) isn't counted twice. A page asked for
+ * again with fewer logs ends before the kept `next`; the page after it then
+ * starts behind the kept `next` and ends past it, and moves `next` on without
+ * counting, so the row always catches up and reaches `done`. (The logs between
+ * are counted once, by the earlier page.)
  */
-function record(db: Db, page: { id: string; admin: string; cursor: string | null; next: string | null; now: Date }, counts: Counts) {
+async function record(db: Db, page: { id: string; admin: string; cursor: string | null; next: string | null; now: Date }, counts: Counts) {
   const done = page.next === null
   if (page.cursor === null) {
-    return db
-      .prepare("INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES (?, 'recheck', NULL, NULL, ?, ?, ?)")
+    const inserted = await db
+      .prepare(
+        "INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES (?, 'recheck', NULL, NULL, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+      )
       .bind(page.id, JSON.stringify({ ...counts, done, next: page.next }), page.now.toISOString(), page.admin)
       .run()
+    if (inserted.meta.changes) return
   }
-  return db
+  // ?1 the page's cursor (null: a first page again, which never counts twice), ?2 its next.
+  await db
     .prepare(
-      `UPDATE admin_actions SET detail = json_object(
-         'checked', json_extract(detail, '$.checked') + ?, 'failed', json_extract(detail, '$.failed') + ?,
-         'unchecked', json_extract(detail, '$.unchecked') + ?, 'done', json(?), 'next', ?)
-       WHERE id = ? AND action = 'recheck' AND json_extract(detail, '$.next') IS ?`,
+      `UPDATE admin_actions SET detail = CASE
+         WHEN ?1 IS NOT NULL AND json_extract(detail, '$.next') IS ?1 THEN json_object(
+           'checked', json_extract(detail, '$.checked') + ?3, 'failed', json_extract(detail, '$.failed') + ?4,
+           'unchecked', json_extract(detail, '$.unchecked') + ?5, 'skipped', json_extract(detail, '$.skipped') + ?6,
+           'done', json(?7), 'next', ?2)
+         ELSE json_set(detail, '$.done', json(?7), '$.next', ?2)
+       END
+       WHERE id = ?8 AND action = 'recheck' AND (
+         (?1 IS NOT NULL AND json_extract(detail, '$.next') IS ?1)
+         OR (json_extract(detail, '$.next') IS NOT NULL AND coalesce(?1, '') < json_extract(detail, '$.next')
+             AND (?2 IS NULL OR ?2 > json_extract(detail, '$.next'))))`,
     )
-    .bind(counts.checked, counts.failed, counts.unchecked, done ? 'true' : 'false', page.next, page.id, page.cursor)
+    .bind(page.cursor, page.next, counts.checked, counts.failed, counts.unchecked, counts.skipped, done ? 'true' : 'false', page.id)
     .run()
 }

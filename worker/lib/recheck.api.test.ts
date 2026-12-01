@@ -215,6 +215,9 @@ describe('re-checking kept runs', () => {
     return (await res.json()) as RecheckPage
   }
 
+  const detailOf = async (id: string) =>
+    JSON.parse((await db.prepare('SELECT detail FROM admin_actions WHERE id = ?').bind(id).first<{ detail: string }>())!.detail) as Record<string, unknown>
+
   /** Every page, `limit` logs at a time. */
   async function walk(limit?: number) {
     const pages = [await page(limit === undefined ? {} : { limit })]
@@ -253,7 +256,7 @@ describe('re-checking kept runs', () => {
     expect(await boardsNow()).toEqual(before)
     const row = await db.prepare('SELECT * FROM admin_actions WHERE id = ?').bind(p.recheck).first<{ action: string; admin: string; detail: string }>()
     expect(row).toMatchObject({ action: 'recheck', admin: 'owner@example.com' })
-    expect(JSON.parse(row!.detail)).toEqual({ checked: 8, failed: 4, unchecked: 2, done: true, next: null })
+    expect(JSON.parse(row!.detail)).toEqual({ checked: 8, failed: 4, unchecked: 2, skipped: 0, done: true, next: null })
   })
 
   it('goes page by page, each log once, adding each page to the same admin_actions row', async () => {
@@ -274,7 +277,7 @@ describe('re-checking kept runs', () => {
     ).toEqual([])
     expect(pages.reduce((n, p) => n + p.checked, 0)).toBe(whole.checked)
     const detail = await db.prepare('SELECT detail FROM admin_actions WHERE id = ?').bind(pages[0].recheck).first<{ detail: string }>()
-    expect(JSON.parse(detail!.detail)).toEqual({ checked: 8, failed: 4, unchecked: 2, done: true, next: null })
+    expect(JSON.parse(detail!.detail)).toEqual({ checked: 8, failed: 4, unchecked: 2, skipped: 0, done: true, next: null })
     // One row per re-check: this one, the one above, and the walk(12) here.
     expect((await db.prepare("SELECT count(*) AS n FROM admin_actions WHERE action = 'recheck'").first<{ n: number }>())!.n).toBe(3)
     // Its own log line reads as a re-check, newest first.
@@ -298,7 +301,8 @@ describe('re-checking kept runs', () => {
     expect((await recheck({ cursor: 'x', recheck: first.recheck })).status).toBe(400)
     expect((await recheck({ cursor: `${'a'.repeat(64)}:run' OR 1=1 --`, recheck: first.recheck })).status).toBe(400)
     expect((await recheck({ cursor: first.next })).status).toBe(400)
-    expect((await recheck({ recheck: first.recheck })).status).toBe(400)
+    expect((await recheck({ recheck: 'not-a-uuid' })).status).toBe(400)
+    expect((await recheck({ recheck: 7 })).status).toBe(400)
     expect((await recheck({ cursor: first.next, recheck: crypto.randomUUID() })).status).toBe(404)
     // Another admin action's id isn't a re-check.
     const other = crypto.randomUUID()
@@ -350,19 +354,55 @@ describe('re-checking kept runs', () => {
     // The over-cap best without a log is still listed, on the first page.
     expect(first.failed.map((f) => f.runId)).toEqual(['run-no-log'])
     expect(second.failed).toEqual([])
+    // Counted apart from the runs that couldn't be re-checked.
+    expect(await detailOf(first.recheck)).toMatchObject({ checked: 0, unchecked: 0, skipped: 2, failed: 1 })
   })
 
-  it('stops a page once its replays’ estimated cost passes the budget, and goes on from there', async () => {
-    // Two large logs (random bytes: no gzip, so unreadable), last in order: each costs more than
-    // half a page's budget, so each gets a page of its own.
-    const [p1, p2] = await seedPlayers(['large-1', 'large-2'])
-    for (const [i, player] of [p1, p2].entries()) {
-      await keep(player, shorts[0].name, `run-large-${i}`, [['k', 'x', 0]], OFF, { fingerprint: 'f'.repeat(64), logBytes: crypto.getRandomValues(new Uint8Array(12_000)) })
-    }
+  it('a first page asked for again with its id is the same re-check, counted once', async () => {
+    const id = crypto.randomUUID()
+    const first = await page({ recheck: id, limit: 3 })
+    expect(first.recheck).toBe(id)
+    const again = await page({ recheck: id, limit: 3 })
+    expect(again.recheck).toBe(id)
+    const detail = await detailOf(id)
+    expect(detail).toMatchObject({ checked: first.checked, next: first.next, done: false })
+    expect((await db.prepare('SELECT count(*) AS n FROM admin_actions WHERE id = ?').bind(id).first<{ n: number }>())!.n).toBe(1)
+  })
+
+  it('catches up after a page asked for again with fewer logs, and reaches done', async () => {
+    // The first page's answer is lost after the server kept it; the admin page asks again for fewer.
+    const id = crypto.randomUUID()
+    const lost = await page({ recheck: id, limit: 4 })
+    const retried = await page({ recheck: id, limit: 2 })
+    expect(retried.next! < lost.next!).toBe(true)
+    // From the smaller page's end: behind the kept next, then past it.
+    const pages = [retried]
+    while (pages.at(-1)!.next) pages.push(await page({ cursor: pages.at(-1)!.next, recheck: id, limit: 3 }))
+    const detail = await detailOf(id)
+    expect(detail).toMatchObject({ done: true, next: null })
+    // Every log counted at most once: no more than a whole walk replays.
+    const whole = (await walk())[0]
+    expect(detail.checked as number).toBeLessThanOrEqual(whole.checked)
+    expect(detail.checked as number).toBeGreaterThanOrEqual(lost.checked)
+  })
+
+  it('costs a log by its entries, so a padded log that gzips to little gets a page of its own', async () => {
+    // Two logs of Python's longest snippet padded with moves after its last key, up to checkRun's
+    // entry cap: a few kilobytes gzipped, as much as an honest log, but over 5,000 entries to replay. Last in order.
+    const longest = PYTHON.snippets.reduce((a, b) => (b.code.length > a.code.length ? b : a))
+    const honestLog = honestRun(PYTHON, longest, OFF, { seed: 40 }).log
+    const padded = [...honestLog, ...Array.from({ length: 4 * longest.code.length + 2000 - honestLog.length }, (): LogEntry => ['m', 'right', 1])]
+    expect((await packLog(padded)).byteLength).toBeLessThan((await packLog(honestLog)).byteLength + 1_000)
+    const [p1, p2] = await seedPlayers(['padded-1', 'padded-2'])
+    for (const [i, player] of [p1, p2].entries()) await keep(player, longest.name, `run-padded-${i}`, padded, OFF, { fingerprint: 'f'.repeat(64) })
     const pages = await walk()
-    expect(pages.map((p) => p.unchecked.filter((u) => u.runId.startsWith('run-large')).map((u) => u.runId))).toEqual([[], ['run-large-0'], ['run-large-1']])
-    expect(pages[1].next).toBe(`${'f'.repeat(64)}:run-large-0`)
-    expect(pages.at(-1)!.next).toBeNull()
-    expect(pages.reduce((n, p) => n + p.checked, 0)).toBe(8)
+    const ids = (p: RecheckPage) => [...p.failed, ...p.unchecked].map((x) => x.runId)
+    // Each padded log on a page of its own; the page before ends where the first starts.
+    expect(pages).toHaveLength(3)
+    expect(pages[1].next).toBe(`${'f'.repeat(64)}:run-padded-0`)
+    expect(pages[2].next).toBeNull()
+    expect(pages[0].checked).toBe(8)
+    expect(pages[1].checked + pages[2].checked).toBe(2)
+    expect(ids(pages[0])).not.toContain('run-padded-0')
   })
 })
