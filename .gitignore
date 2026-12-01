@@ -30,6 +30,7 @@ dist-languages
 # Wrangler (Cloudflare) local dev state
 .wrangler
 scripts/og/.render.html
+scripts/.brand-render.html
 
 # Local Worker secrets (wrangler dev); real ones live in the Cloudflare dashboard
 .dev.vars

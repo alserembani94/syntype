@@ -34,7 +34,8 @@
     "promo": "node scripts/visual/run.mjs scripts/promo/render.ts",
     "measure:restyle": "node scripts/visual/run.mjs scripts/visual/restyle.ts",
     "measure:renders": "node scripts/visual/run.mjs scripts/visual/renders.ts",
-    "measure:contrast": "node scripts/design/measure-contrast.mjs"
+    "measure:contrast": "node scripts/design/measure-contrast.mjs",
+    "brand:assets": "node scripts/visual/run.mjs scripts/brand-assets.ts"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

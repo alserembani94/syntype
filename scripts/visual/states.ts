@@ -329,6 +329,7 @@ export const STATES: State[] = [
   },
   { id: 'privacy', area: 'Pages', title: 'Privacy', open: (p) => p.goto('/privacy').then(() => undefined) },
   { id: 'fair-play', area: 'Pages', title: 'Fair play', open: (p) => p.goto('/fair-play').then(() => undefined) },
+  { id: 'brand', area: 'Pages', title: 'Brand guide', open: (p) => p.goto('/brand').then(() => undefined) },
 
   // ——— Admin (the local-only admin email stands in for Cloudflare Access) ———
   { id: 'admin-reports', area: 'Admin', title: 'Reports', open: (p) => p.goto('/admin#reports').then(() => p.getByRole('button', { name: 'Resolve' }).first().waitFor()) },

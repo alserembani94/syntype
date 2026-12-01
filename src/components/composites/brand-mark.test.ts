@@ -17,6 +17,10 @@ it('public/favicon.svg uses the same paths as BrandMark', () => {
   expect(paths(read('../../../public/favicon.svg'))).toEqual(component)
 })
 
+it('the brand download public/brand/syntype-mark.svg uses the same paths as BrandMark', () => {
+  expect(paths(read('../../../public/brand/syntype-mark.svg'))).toEqual(component)
+})
+
 it("the promo template's mark uses the same paths as BrandMark", () => {
   expect(paths(read('../../../scripts/promo/promo.html'))).toEqual(component)
 })

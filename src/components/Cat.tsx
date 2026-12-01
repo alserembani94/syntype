@@ -20,7 +20,7 @@
  */
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { TestState } from '../lib/typing'
-import { CELLS, framePaths, POSES, type Pose } from './cat/sprite'
+import { CELLS, framePaths, gridPath, HEART, POSES, type Pose } from './cat/sprite'
 
 type Phase = TestState['phase']
 /** How the cat greets the results: every run, a personal best, faster than the player's usual, or both. */
@@ -46,9 +46,6 @@ const DOZE_AFTER_MS = 1500
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** A small pixel grid as one SVG path. */
-const gridPath = (rows: string[]) => rows.flatMap((row, y) => [...row].map((c, x) => (c === 'o' ? `M${x} ${y}h1v1h-1z` : ''))).join('')
-const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
 const PURR = ['.oo..', 'o..oo']
 const SPARKLE = ['.o.', 'ooo', '.o.']
 const SPEED_LINES = ['oooo....', '..oooooo', '........', '.ooooo..']

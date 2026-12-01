@@ -283,6 +283,12 @@ export const FRAMES = {
 
 export type FrameName = keyof typeof FRAMES
 
+/** The heart the cat sends when petted (Cat.tsx), also on the brand page and its Syncat image. */
+export const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
+
+/** A small pixel grid as one SVG path, one unit a cell. */
+export const gridPath = (rows: string[], dx = 0, dy = 0) => rows.flatMap((row, y) => [...row].map((c, x) => (c === 'o' ? `M${x + dx} ${y + dy}h1v1h-1z` : ''))).join('')
+
 /** What the cat does: its frames in order, and frames per second. */
 export const POSES = {
   sit: { frames: ['sit'], fps: 1 },

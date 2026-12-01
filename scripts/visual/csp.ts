@@ -11,7 +11,7 @@ import { chromium } from 'playwright'
 import { BASE } from './config'
 import { isEntry, runAlone } from './server'
 
-const PAGES = ['/', '/python', '/runs', '/leaderboard', '/privacy', '/fair-play', '/admin', '/admin/gallery']
+const PAGES = ['/', '/python', '/runs', '/leaderboard', '/privacy', '/fair-play', '/brand', '/admin', '/admin/gallery']
 
 /** The check, on the local server already running; true if it passed. */
 export async function checkCsp(): Promise<boolean> {

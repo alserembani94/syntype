@@ -3,7 +3,7 @@
   The link preview image (public/og.png, 1200 × 630), in Syntype Light, using
   the theme roles from src/themes/themes.css. scripts/og-image.mjs renders it
   (from scripts/og/, so the stylesheet path is relative to there);
-  {{LANGUAGES}} becomes the number of languages. logo.svg is the detailed
+  {{LANGUAGES}} becomes the number of languages. public/brand/syntype-logo.svg is the detailed
   logo (docs/brand.md).
 -->
 <html lang="en" data-syntype-theme="light">
@@ -39,7 +39,7 @@
 <body>
   <div class="top">
     <div>
-      <div class="brand"><img src="logo.svg" alt="" /><h1 class="logo">Syn<span>type</span></h1></div>
+      <div class="brand"><img src="../../public/brand/syntype-logo.svg" alt="" /><h1 class="logo">Syn<span>type</span></h1></div>
       <p class="tagline">Typing speed, measured in code</p>
     </div>
     <div class="facts"><b>{{LANGUAGES}} languages</b>, real snippets<br />VS Code-style autocomplete</div>

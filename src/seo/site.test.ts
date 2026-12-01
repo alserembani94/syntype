@@ -2,7 +2,7 @@
  * SEO rules: every language has its own page, and every page has a title and
  * description of its own, short enough for search results to show whole.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
 import { allPages, isRunsPath, languageAddress, isSitePath, languageFromPath, robotsTxt, SITE_URL, sitemapXml } from './site'
@@ -94,6 +94,35 @@ describe('privacy and fair-play pages', () => {
     }
     // The privacy page goes up only with a way to contact whoever runs the site.
     expect(policyPages().includes(privacyPage)).toBe(PRIVACY_CONTACT !== null)
+  })
+})
+
+describe('brand page', () => {
+  it('has its own address, a title within 60 characters and a description of 70–160', async () => {
+    const { brandPage } = await import('./brand')
+    expect(brandPage.title.length, brandPage.title).toBeLessThanOrEqual(60)
+    expect(brandPage.description.length, brandPage.description).toBeGreaterThanOrEqual(70)
+    expect(brandPage.description.length, brandPage.description).toBeLessThanOrEqual(160)
+    expect(LANGUAGES.some((l) => `/${l.id}` === brandPage.path)).toBe(false)
+  })
+
+  it('names colours as primitives.css has them', async () => {
+    const { BRAND_COLOURS } = await import('./brand')
+    const css = readFileSync(new URL('../design/primitives.css', import.meta.url), 'utf8')
+    for (const c of BRAND_COLOURS) expect(css, c.primitive).toMatch(new RegExp(`${c.primitive}:\\s*${c.hex};`, 'i'))
+  })
+
+  it('offers downloads that exist in public/', async () => {
+    const { DOWNLOADS } = await import('./brand')
+    for (const d of DOWNLOADS) expect(existsSync(new URL(`../../public${d.file}`, import.meta.url)), d.file).toBe(true)
+  })
+
+  it('shows Syncat frames and themes that exist', async () => {
+    const { SYNCAT_POSES, THEME_SHOWCASE } = await import('./brand')
+    const { FRAMES } = await import('../components/cat/sprite')
+    const { THEMES } = await import('../themes')
+    for (const c of SYNCAT_POSES) expect(Object.keys(FRAMES)).toContain(c.frame)
+    for (const id of THEME_SHOWCASE) expect(THEMES.map((t) => t.id)).toContain(id)
   })
 })
 
