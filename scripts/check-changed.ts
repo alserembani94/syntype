@@ -195,6 +195,8 @@ export const FILE_READERS: { patterns: string[]; tests: string[] }[] = [
   { patterns: ['docs/languages.md'], tests: ['src/languages/spec.test.ts'] },
   { patterns: ['index.html', '*.html'], tests: ['src/seo/site.test.ts', 'src/themes/storage.test.ts'] },
   { patterns: ['worker/**'], tests: ['worker/lib/imports.test.ts'] },
+  // The pre-push hook, which nothing imports: its test runs it.
+  { patterns: ['.githooks/**'], tests: ['scripts/pre-push.test.ts'] },
   // The npm scripts and paths that CLAUDE.md, the docs and the skills name.
   { patterns: ['CLAUDE.md', 'README.md', 'package.json', 'docs/**/*.md', '.claude/skills/**/*.md', 'scripts/**/*.md'], tests: [CLAUDE_MD_TEST] },
 ]

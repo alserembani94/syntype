@@ -112,6 +112,10 @@ describe('plan', () => {
     ).toMatch(/Languages artifact.*og-image/)
   })
 
+  it('runs the hook’s test for a change to the pre-push hook', () => {
+    expect(commands(modified('.githooks/pre-push'))).toEqual(['npx vitest run scripts/pre-push.test.ts'])
+  })
+
   it('runs only the CLAUDE.md test for CLAUDE.md, a doc or a skill', () => {
     for (const file of ['CLAUDE.md', 'README.md', 'docs/backlog.md', '.claude/skills/release/deploy.md', 'scripts/visual/README.md'])
       expect(commands(modified(file)), file).toEqual(['npx vitest run src/test/claude-md.test.ts'])

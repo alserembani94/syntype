@@ -55,6 +55,10 @@ rm -f "$log.status"
 # The names sort by time, so the newest 10 are the first 10 in reverse order.
 ls -1 "$log_dir" | grep '\.log$' | sort -r | tail -n +11 | while IFS= read -r old; do rm -f "$log_dir/$old"; done
 
+if [ -z "$status" ]; then
+  echo "pre-push: npm run verify's result couldn't be recorded (stopped, or the log folder isn't writable), so nothing was pushed. Its output so far is in $log" >&2
+  exit 1
+fi
 if [ "$status" != 0 ]; then
   echo "pre-push: npm run verify failed, so nothing was pushed. Its output is in $log" >&2
   exit 1
