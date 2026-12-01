@@ -294,6 +294,12 @@ export function blockOwners(css: string): (string[] | 'all' | undefined)[] {
 }
 
 /** A command line as a person would type it: arguments quoted where a shell would need it. */
+/** The environment for a check: ours without NODE_ENV, which Vite (running this script) sets to development, so a build would bundle React's development runtime. */
+export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const { NODE_ENV: _, ...rest } = env
+  return rest
+}
+
 export const shown = (argv: string[]) => argv.map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ')
 
 /** The checks for these changed files, in the order --run runs them. */
@@ -483,7 +489,7 @@ function main() {
   for (const r of results) {
     console.log(`\n▶ ${r.command}`)
     const started = Date.now()
-    const done = spawnSync(r.argv[0], r.argv.slice(1), { stdio: 'inherit' })
+    const done = spawnSync(r.argv[0], r.argv.slice(1), { stdio: 'inherit', env: childEnv(process.env) })
     r.seconds = Math.round((Date.now() - started) / 1000)
     r.status = done.status === 0 ? 'passed' : 'failed'
     if (r.status === 'failed') break

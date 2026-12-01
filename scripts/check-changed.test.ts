@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blockOwners, changedThemes, FILE_READERS, parseDiff, plan, ROWS, rowFiles, shown, type Changed } from './check-changed'
+import { blockOwners, changedThemes, childEnv, FILE_READERS, parseDiff, plan, ROWS, rowFiles, shown, type Changed } from './check-changed'
 
 const TRACKED = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
 const isGlob = (p: string) => /[*?{[]/.test(p)
@@ -175,5 +175,15 @@ describe('parseDiff', () => {
   it('reads changed line numbers and text', () => {
     const diff = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -3 +3 @@', '-old', '+new', '@@ -10,2 +9,0 @@', '-gone', '-also'].join('\n')
     expect(parseDiff(diff)).toEqual({ lines: [3, 9], text: ['old', 'new', 'gone', 'also'] })
+  })
+})
+
+describe('running the checks', () => {
+  // check:changed runs inside Vite, which sets NODE_ENV=development: a build started
+  // with that inherited bundles React's development runtime and fails the size budget.
+  it("doesn't pass its own NODE_ENV to the checks it runs", () => {
+    const env = childEnv({ NODE_ENV: 'development', PATH: '/bin', HOME: '/root' })
+    expect(env).not.toHaveProperty('NODE_ENV')
+    expect(env).toMatchObject({ PATH: '/bin', HOME: '/root' })
   })
 })
