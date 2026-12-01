@@ -23,7 +23,7 @@ import { myPlace } from './boards'
 import { ORDER, VISIBLE } from './sql'
 import { SNIPPET_DATA_PATH, type SnippetFile } from '../../src/lib/snippetfiles'
 import { isEngineVersion, LEGACY_ENGINE, type LogEntry, type TypingAids } from '../../src/lib/runcore'
-import type { SubmittedRun } from '../../src/lib/apiTypes'
+import type { SubmitBody, SubmittedRun } from '../../src/lib/apiTypes'
 import { aidsKey } from '../../src/lib/aids'
 
 /** Reads one of the site's static files (the Worker's ASSETS binding). */
@@ -147,7 +147,8 @@ interface Deps {
 
 export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, now: Date): Promise<SubmitResult> {
   const { db, config } = deps
-  const b = (body ?? {}) as { token?: unknown; aids?: unknown; log?: unknown; result?: unknown; turnstile?: unknown; engine?: unknown }
+  // What the game sends (SubmitBody), every part checked before use.
+  const b = (body ?? {}) as { [K in keyof SubmitBody]?: unknown }
   const bad = (error: string): SubmitResult => ({ ok: false, status: 400, reason: 'bad-request', error })
   if (!player.name) return { ok: false, status: 403, reason: 'bad-request', error: 'Choose your leaderboard name first.' }
 

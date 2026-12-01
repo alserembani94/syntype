@@ -2,38 +2,22 @@
  * The leaderboard API (docs/leaderboard.md). Plain functions of a Request,
  * so they run the same in the Worker and in tests.
  *
- *   GET  /api/health                      the Worker and database are up
- *   GET  /api/auth/:provider/start        begin signing in (?return=/path)
- *   GET  /api/auth/:provider/callback     the provider sends the player back here
- *   POST /api/auth/signout                sign out
- *   GET  /api/me                          the signed-in player, or { signedIn: false }
- *   POST /api/me/name                     set or change the leaderboard name
- *   POST /api/me/hide                     hide from the boards, or show again ({ hidden })
- *   GET  /api/me/runs                     the player's leaderboard entries
- *   POST /api/me/runs/:runId/delete       delete one of them
- *   GET  /api/me/data                     download everything kept about the player
- *   POST /api/me/delete                   delete the account ({ confirm: their name })
- *   POST /api/me/signout-everywhere       end every session the player has, on every device
- *   POST /api/reports                     report a player or one of their runs
- *   POST /api/runs/start                  a run token, when a signed-in player starts a snippet
- *   POST /api/runs                        submit a finished run (runs.ts)
- *   GET  /api/boards?lang=                a language's boards: each snippet's top score (boards.ts)
- *   GET  /api/boards/:fingerprint?aids=   one board's top 15
- *   GET  /api/boards/:fingerprint/me      the signed-in player's place on it
- *   GET  /api/replays/:runId              a kept run on the boards, to replay
+ * Every route is a row of ROUTES below: its method and path (a key of the
+ * route map, Routes in src/lib/apiTypes.ts, which types what it takes and
+ * answers), who may call it, and whether the edge caches its answer. The
+ * router does the checks the `auth` column names, in the order the routes
+ * always had them:
  *
- * The admin page's API, behind Cloudflare Access (access.ts checks its token
- * on every request):
+ *   public   anyone. A POST must come from the site's own pages (Origin).
+ *   player   a signed-in player: Origin first for a POST, then the session
+ *            (401 when signed out).
+ *   admin    Cloudflare Access's signed token (accessEmail, access.ts; 403
+ *            without it), then Origin for a POST. Any other /api/admin/* path
+ *            is checked the same way before its 404.
  *
- *   GET  /api/admin/me                    the admin's email
- *   GET  /api/admin/players?q=            find players
- *   POST /api/admin/players/:id/:action   rename, hide, show, signout
- *   GET  /api/admin/reports?status=       the report queue: open or closed
- *   POST /api/admin/reports/close         resolve or dismiss reports about a player or run
- *   GET  /api/admin/actions?before=       the action log
- *   GET  /api/admin/players/:id/runs      a player's leaderboard entries
- *   GET  /api/admin/replays/:runId        any kept run, to replay
- *   POST /api/admin/runs/:runId/remove    take a run off the boards
+ * A route with `cache` answers the same for everyone: its 200s are sent as
+ * public for BOARD_CACHE_SECONDS, and worker/index.ts keeps them in the edge
+ * cache under the key cachekey.ts derives from `cache`.
  */
 import type { Db } from './db'
 import { cookie, readCookies } from './cookies'
@@ -48,6 +32,7 @@ import { MAX_BODY, rejectionMessage, startRun, submitRun, type Assets } from './
 import { unpackLog } from './logs'
 import type { Result } from './result'
 import { getPlayer, playerFor, publicPlayer, setName, touch, type PlayerRow } from './players'
+import type { BoardReplay, ErrorAnswer, Params, Res, RouteKey } from '../../src/lib/apiTypes'
 
 export interface ApiConfig extends OAuthConfig, AccessConfig {
   SITE_URL: string
@@ -65,13 +50,6 @@ export interface Deps {
   /** Cloudflare Rate Limiting bindings, where configured (wrangler.jsonc "ratelimits"). */
   limits?: { hide?: RateLimiter }
   now?: () => Date
-}
-
-/** A request's JSON body, capped (body.ts). Too large: a 413 to send back. Missing or not JSON: null, which each route answers itself. */
-async function bodyOf(request: Request, maxBytes?: number): Promise<{ value: unknown } | Response> {
-  const r = await readJson(request, maxBytes)
-  if (r.ok) return { value: r.value }
-  return r.status === 413 ? json({ error: 'That request is too large.' }, 413) : { value: null }
 }
 
 export const SESSION_COOKIE = 'syntype_session'
@@ -97,13 +75,11 @@ export function safeReturn(path: string | null): string {
   return path && /^\/(?!\/)[^\\\s]*$/.test(path) ? path : '/'
 }
 
+/** Any JSON answer. Routes answer through their context's typed `reply`; this is for the router's own failures. */
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
 
-/** A Result as a response: `ok` builds the answer to send when it succeeded. */
-function reply<T>(result: Result<T>, ok: (r: { ok: true } & T) => Response | Promise<Response> = (r) => json(r)): Response | Promise<Response> {
-  return result.ok ? ok(result) : json({ error: result.error }, result.status)
-}
+const failure = (status: number, error: string) => json({ error } satisfies ErrorAnswer, status)
 
 const redirect = (to: string, cookies: string[] = []) => {
   const headers = new Headers({ Location: to, 'Cache-Control': 'no-store' })
@@ -151,42 +127,102 @@ function fromOurPages(request: Request, config: ApiConfig): boolean {
   return request.headers.get('Origin') === originOf(request, config)
 }
 
-/** A change a signed-in player asks for: from the site's own pages, with its JSON body; or the response that turns it away. */
-async function playerPost(request: Request, deps: Deps, signIn = 'Sign in first.'): Promise<{ player: PlayerRow; body: unknown } | Response> {
-  if (!fromOurPages(request, deps.config)) return json({ error: 'Not allowed from here.' }, 403)
-  const player = await signedIn(request, deps)
-  if (!player) return json({ error: signIn }, 401)
-  const read = await bodyOf(request)
-  if (read instanceof Response) return read
-  return { player, body: read.value }
-}
-
 /** A kept run with its keystrokes unpacked, for a replay. */
-async function replayOf(db: Db, runId: string, admin: boolean) {
+async function replayOf(db: Db, runId: string, admin: boolean): Promise<BoardReplay | null> {
   const run = await runForReplay(db, runId, { admin })
   return run && { ...run, log: await unpackLog(run.log) }
 }
 
-export async function handle(request: Request, deps: Deps): Promise<Response> {
-  const url = new URL(request.url)
-  const { config, db } = deps
-  const now = deps.now?.() ?? new Date()
-  const secure = url.protocol === 'https:'
-  const method = request.method
+// ——— The router ———
 
-  if (url.pathname === '/api/health' && method === 'GET') {
-    // Up, and with its tables: the migrations in migrations/ have been applied.
-    const row = await db.prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')").first<{ tables: number }>()
-    return json({ ok: true, database: row !== null, tables: row?.tables === 4 })
-  }
+type Auth = 'public' | 'player' | 'admin'
 
-  const auth = url.pathname.match(/^\/api\/auth\/(github|google)\/(start|callback)$/)
-  if (auth && method === 'GET') {
-    const provider = auth[1] as Provider
-    if (!PROVIDERS.includes(provider)) return json({ error: 'Unknown sign-in provider.' }, 404)
-    const origin = originOf(request, config)
+/** What a route's handler gets. */
+interface Context<K extends RouteKey> {
+  request: Request
+  url: URL
+  deps: Deps
+  db: Db
+  config: ApiConfig
+  now: Date
+  secure: boolean
+  /** The path's parameters, decoded. */
+  params: [Params<K>] extends [never] ? Record<string, never> : Params<K>
+  /** A POST's JSON body (null if missing or not JSON); a GET's or a `rawBody` route's is null. */
+  body: unknown
+  /** The route's answer, typed by the route map; sent public and cacheable when the route has `cache` and it's a 200. */
+  reply(body: Res<K>, status?: number, headers?: HeadersInit): Response
+  /** A failure, as `{ error }`. */
+  fail(status: number, error: string): Response
+  /** A Result as a response: `ok` builds the answer when it succeeded (by default, the result itself). */
+  result<T>(r: Result<T>, ok?: (r: { ok: true } & T) => Response | Promise<Response>): Response | Promise<Response>
+  /** The signed-in player, if any (a public route that answers both ways). */
+  signedIn(): Promise<PlayerRow | null>
+}
 
-    if (auth[2] === 'start') {
+/** Who the router let through: the player for a player route, the admin's email for an admin route. */
+type Who<A extends Auth> = A extends 'player' ? { player: PlayerRow } : A extends 'admin' ? { email: string } : unknown
+
+interface RouteSpec<K extends RouteKey, A extends Auth> {
+  auth: A
+  /** A RegExp source for each path parameter that isn't the default `[\w-]{1,64}`. */
+  params?: { [P in keyof Params<K>]?: string }
+  /**
+   * The edge cache's key for this route, after its path: built only from the
+   * parameters the route reads, so extra or reordered query strings can't miss
+   * the cache and reach the database. Null: this request isn't cached.
+   */
+  cache?: (url: URL) => string | null
+  /** What a signed-out request to a player route is told (401). */
+  signIn?: string
+  /** The handler reads the body itself (its own size limit), or needs none. */
+  rawBody?: boolean
+  handle(ctx: Context<K> & Who<A>): Response | Promise<Response>
+}
+
+export interface Route {
+  key: RouteKey
+  method: 'GET' | 'POST'
+  /** The path with `:name` for each parameter, as in the key. */
+  path: string
+  pattern: RegExp
+  auth: Auth
+  cache?: (url: URL) => string | null
+  signIn?: string
+  rawBody?: boolean
+  handle(ctx: Context<RouteKey> & { player?: PlayerRow; email?: string }): Response | Promise<Response>
+}
+
+const DEFAULT_PARAM = '[\\w-]{1,64}'
+
+function route<K extends RouteKey, A extends Auth>(key: K, spec: RouteSpec<K, A>): Route {
+  const [method, path] = key.split(' ') as ['GET' | 'POST', string]
+  const sources = (spec.params ?? {}) as Record<string, string | undefined>
+  const pattern = new RegExp(`^${path.replace(/:(\w+)/g, (_, name: string) => `(?<${name}>${sources[name] ?? DEFAULT_PARAM})`)}$`)
+  return { ...spec, key, method, path, pattern, handle: spec.handle as unknown as Route['handle'] }
+}
+
+/** Boards and replays are the same for everyone (cached at the edge for BOARD_CACHE_SECONDS). */
+const LANGUAGE = /^[a-z0-9-]{1,40}$/
+
+export const ROUTES: Route[] = [
+  route('GET /api/health', {
+    auth: 'public',
+    async handle(ctx) {
+      // Up, and with its tables: the migrations in migrations/ have been applied.
+      const row = await ctx.db.prepare("SELECT count(*) AS tables FROM sqlite_master WHERE type = 'table' AND name IN ('players', 'bests', 'logs', 'reports')").first<{ tables: number }>()
+      return ctx.reply({ ok: true, database: row !== null, tables: row?.tables === 4 })
+    },
+  }),
+
+  // ——— Signing in (oauth.ts) ———
+
+  route('GET /api/auth/:provider/start', {
+    auth: 'public',
+    params: { provider: 'github|google' },
+    async handle({ params, request, url, config, now, secure }) {
+      const provider = params.provider
+      if (!PROVIDERS.includes(provider)) return failure(404, 'Unknown sign-in provider.')
       const state = randomToken()
       const verifier = randomToken(48)
       const pending = await sign(config.SESSION_SECRET, {
@@ -196,176 +232,307 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         pr: provider,
         r: safeReturn(url.searchParams.get('return')),
         exp: now.getTime() + SIGNIN_MINUTES * 60_000,
-      })
-      return redirect(authorizeUrl(provider, config, origin, state, await sha256(verifier)), [
+      } satisfies PendingSignIn)
+      return redirect(authorizeUrl(provider, config, originOf(request, config), state, await sha256(verifier)), [
         cookie(SIGNIN_COOKIE, pending, { maxAge: SIGNIN_MINUTES * 60, secure, path: '/api/auth' }),
       ])
-    }
+    },
+  }),
 
-    // The callback: check it answers the sign-in this browser started.
-    const signin = await verify<PendingSignIn>(
-      config.SESSION_SECRET,
-      readCookies(request.headers.get('Cookie'))[SIGNIN_COOKIE],
-      now.getTime(),
-    )
-    const pending = signin?.k === 'signin' ? signin : null
-    const clearPending = cookie(SIGNIN_COOKIE, '', { maxAge: 0, secure, path: '/api/auth' })
-    const back = (r: string, error?: string) => redirect(error ? `${r}${r.includes('?') ? '&' : '?'}signin=${encodeURIComponent(error)}` : r, [clearPending])
-    if (url.searchParams.get('error')) return back(pending?.r ?? '/', 'cancelled')
-    const code = url.searchParams.get('code')
-    if (!pending || pending.pr !== provider || !code || url.searchParams.get('state') !== pending.s) return back(pending?.r ?? '/', 'expired')
+  route('GET /api/auth/:provider/callback', {
+    auth: 'public',
+    params: { provider: 'github|google' },
+    async handle({ params, request, url, config, db, deps, now, secure }) {
+      const provider: Provider = params.provider
+      if (!PROVIDERS.includes(provider)) return failure(404, 'Unknown sign-in provider.')
+      // Check it answers the sign-in this browser started.
+      const signin = await verify<PendingSignIn>(config.SESSION_SECRET, readCookies(request.headers.get('Cookie'))[SIGNIN_COOKIE], now.getTime())
+      const pending = signin?.k === 'signin' ? signin : null
+      const clearPending = cookie(SIGNIN_COOKIE, '', { maxAge: 0, secure, path: '/api/auth' })
+      const back = (r: string, error?: string) => redirect(error ? `${r}${r.includes('?') ? '&' : '?'}signin=${encodeURIComponent(error)}` : r, [clearPending])
+      if (url.searchParams.get('error')) return back(pending?.r ?? '/', 'cancelled')
+      const code = url.searchParams.get('code')
+      if (!pending || pending.pr !== provider || !code || url.searchParams.get('state') !== pending.s) return back(pending?.r ?? '/', 'expired')
+      try {
+        const profile = await exchange(provider, config, originOf(request, config), code, pending.cv, deps.fetch, now.getTime())
+        const player = await playerFor(db, provider, profile, now)
+        await touch(db, player, now)
+        const session = await sign(config.SESSION_SECRET, { k: 'session', p: player.id, v: player.session_version, exp: now.getTime() + SESSION_DAYS * 86_400_000 } satisfies Session)
+        return redirect(pending.r, [clearPending, cookie(SESSION_COOKIE, session, { maxAge: SESSION_DAYS * 86_400, secure })])
+      } catch (err) {
+        console.warn('Sign-in failed:', err instanceof Error ? err.message : err)
+        return back(pending.r, err instanceof SignInError ? 'refused' : 'failed')
+      }
+    },
+  }),
+
+  route('POST /api/auth/signout', {
+    auth: 'public',
+    rawBody: true,
+    handle: (ctx) => ctx.reply({ signedIn: false }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }) }),
+  }),
+
+  // ——— The player (players.ts) and their own data (account.ts) ———
+
+  route('GET /api/me', {
+    auth: 'public',
+    async handle(ctx) {
+      const player = await ctx.signedIn()
+      if (!player) return ctx.reply({ signedIn: false })
+      await touch(ctx.db, player, ctx.now)
+      return ctx.reply({ signedIn: true, player: publicPlayer(player), turnstileSiteKey: ctx.config.TURNSTILE_SITE_KEY })
+    },
+  }),
+
+  route('POST /api/me/name', {
+    auth: 'player',
+    async handle(ctx) {
+      const result = await setName(ctx.db, ctx.player, (ctx.body as { name?: unknown } | null)?.name, ctx.now)
+      return ctx.result(result, (r) => ctx.reply({ signedIn: true, player: publicPlayer(r.player) }))
+    },
+  }),
+
+  route('POST /api/me/hide', {
+    auth: 'player',
+    async handle(ctx) {
+      const r = await setHidden(ctx.db, ctx.player, (ctx.body as { hidden?: unknown } | null)?.hidden, ctx.deps.limits?.hide)
+      return ctx.result(r, async () => ctx.reply({ signedIn: true, player: publicPlayer((await getPlayer(ctx.db, ctx.player.id))!) }))
+    },
+  }),
+
+  route('GET /api/me/runs', {
+    auth: 'player',
+    handle: async (ctx) => ctx.reply({ entries: await myEntries(ctx.db, ctx.player) }),
+  }),
+
+  route('POST /api/me/runs/:runId/delete', {
+    auth: 'player',
+    handle: async (ctx) => ctx.result(await deleteMyRun(ctx.db, ctx.player, ctx.params.runId), () => ctx.reply({ ok: true })),
+  }),
+
+  route('GET /api/me/data', {
+    auth: 'player',
+    handle: async (ctx) => ctx.reply(await myData(ctx.db, ctx.player, ctx.now), 200, { 'Content-Disposition': 'attachment; filename="syntype-account-data.json"' }),
+  }),
+
+  route('POST /api/me/delete', {
+    auth: 'player',
+    handle: async (ctx) =>
+      ctx.result(await deleteAccount(ctx.db, ctx.player, ctx.body), () => ctx.reply({ deleted: true }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }) })),
+  }),
+
+  route('POST /api/me/signout-everywhere', {
+    auth: 'player',
+    async handle(ctx) {
+      // Every session this player has, on every device, stops working (sessions carry the version they were made with).
+      await ctx.db.prepare('UPDATE players SET session_version = session_version + 1 WHERE id = ?').bind(ctx.player.id).run()
+      return ctx.reply({ signedIn: false }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }) })
+    },
+  }),
+
+  // ——— Reports (moderation.ts) and runs (runs.ts) ———
+
+  route('POST /api/reports', {
+    auth: 'player',
+    signIn: 'Sign in to report.',
+    handle: async (ctx) => ctx.result(await report(ctx.db, ctx.player, ctx.body, ctx.now), () => ctx.reply({ ok: true }, 201)),
+  }),
+
+  route('POST /api/runs/start', {
+    auth: 'player',
+    signIn: 'Sign in to submit runs.',
+    async handle(ctx) {
+      if (!ctx.player.name) return ctx.fail(403, 'Choose your leaderboard name first.')
+      return ctx.result(await startRun(ctx.config, ctx.deps.assets, ctx.player, ctx.body, ctx.now), (r) => ctx.reply({ token: r.token }))
+    },
+  }),
+
+  route('POST /api/runs', {
+    auth: 'player',
+    signIn: 'Sign in to submit runs.',
+    // A run's log is larger than other bodies, and too large is a rejection of the run.
+    rawBody: true,
+    async handle(ctx) {
+      const read = await readJson(ctx.request, MAX_BODY)
+      if (!read.ok) return read.status === 413 ? json({ accepted: false, reason: 'too-long', error: rejectionMessage('too-long') } satisfies ErrorAnswer, 413) : ctx.fail(400, 'Send JSON.')
+      const { db, config, deps } = ctx
+      const result = await submitRun({ db, config, assets: deps.assets, fetch: deps.fetch, ip: ctx.request.headers.get('CF-Connecting-IP') }, ctx.player, read.value, ctx.now)
+      return result.ok ? ctx.reply({ accepted: true, ...result.run }) : json({ accepted: false, reason: result.reason, error: result.error } satisfies ErrorAnswer, result.status)
+    },
+  }),
+
+  // ——— Boards and replays (boards.ts), the same for everyone ———
+
+  route('GET /api/boards', {
+    auth: 'public',
+    cache: (url) => {
+      const lang = url.searchParams.get('lang') ?? ''
+      return LANGUAGE.test(lang) ? `?lang=${lang}` : null
+    },
+    async handle(ctx) {
+      const language = ctx.url.searchParams.get('lang') ?? ''
+      if (!LANGUAGE.test(language)) return ctx.fail(400, 'Which language?')
+      return ctx.reply(await languageBoards(ctx.db, ctx.deps.assets, language, ctx.now.getTime()))
+    },
+  }),
+
+  route('GET /api/boards/:fingerprint', {
+    auth: 'public',
+    params: { fingerprint: '[0-9a-f]{64}' },
+    cache: (url) => `?aids=${validAids(url.searchParams.get('aids'))}`,
+    async handle(ctx) {
+      const b = await board(ctx.db, ctx.deps.assets, ctx.params.fingerprint, validAids(ctx.url.searchParams.get('aids')), ctx.now.getTime())
+      return b ? ctx.reply(b) : ctx.fail(404, 'No such board.')
+    },
+  }),
+
+  route('GET /api/boards/:fingerprint/me', {
+    auth: 'public',
+    params: { fingerprint: '[0-9a-f]{64}' },
+    async handle(ctx) {
+      const player = await ctx.signedIn()
+      if (!player) return ctx.reply({ signedIn: false })
+      return ctx.reply({ signedIn: true, row: await myPlace(ctx.db, player.id, ctx.params.fingerprint, validAids(ctx.url.searchParams.get('aids'))) })
+    },
+  }),
+
+  route('GET /api/replays/:runId', {
+    auth: 'public',
+    cache: () => '',
+    async handle(ctx) {
+      const run = await replayOf(ctx.db, ctx.params.runId, false)
+      return run ? ctx.reply(run) : ctx.fail(404, 'That run can’t be replayed.')
+    },
+  }),
+
+  // ——— The admin page (moderation.ts), behind Cloudflare Access ———
+
+  route('GET /api/admin/me', { auth: 'admin', handle: (ctx) => ctx.reply({ email: ctx.email }) }),
+
+  route('GET /api/admin/players', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.reply({ players: await findPlayers(ctx.db, ctx.url.searchParams.get('q')) }),
+  }),
+
+  route('GET /api/admin/players/:id/runs', {
+    auth: 'admin',
+    params: { id: '[^/]+' },
+    handle: async (ctx) => ctx.reply({ entries: await myEntries(ctx.db, { id: ctx.params.id }) }),
+  }),
+
+  route('POST /api/admin/players/:id/:action', {
+    auth: 'admin',
+    params: { id: '[^/]+', action: '[a-z]+' },
+    async handle(ctx) {
+      const action = ctx.params.action
+      if (!PLAYER_ACTIONS.includes(action as PlayerAction)) return ctx.fail(404, 'Not found')
+      return ctx.result(await actOnPlayer(ctx.db, ctx.email, ctx.params.id, action, ctx.body, ctx.now), (r) => ctx.reply(r))
+    },
+  }),
+
+  route('GET /api/admin/reports', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.reply({ groups: await reportQueue(ctx.db, ctx.url.searchParams.get('status') === 'closed' ? 'closed' : 'open') }),
+  }),
+
+  route('POST /api/admin/reports/close', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.result(await closeReports(ctx.db, ctx.email, ctx.body, ctx.now), (r) => ctx.reply(r)),
+  }),
+
+  route('GET /api/admin/actions', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.reply({ actions: await actionLog(ctx.db, ctx.url.searchParams.get('before')) }),
+  }),
+
+  route('GET /api/admin/replays/:runId', {
+    auth: 'admin',
+    async handle(ctx) {
+      const run = await replayOf(ctx.db, ctx.params.runId, true)
+      return run ? ctx.reply(run) : ctx.fail(404, 'That run’s keystrokes aren’t kept.')
+    },
+  }),
+
+  route('POST /api/admin/runs/:runId/remove', {
+    auth: 'admin',
+    handle: async (ctx) => ctx.result(await removeRun(ctx.db, ctx.email, ctx.params.runId, ctx.body, ctx.now), (r) => ctx.reply(r)),
+  }),
+]
+
+/** The route a request is for, with its path's parameters (decoded); null for none, or for a parameter that isn't valid encoding. */
+export function matchRoute(method: string, pathname: string): { route: Route; params: Record<string, string> } | null {
+  for (const r of ROUTES) {
+    if (r.method !== method) continue
+    const m = r.pattern.exec(pathname)
+    if (!m) continue
     try {
-      const profile = await exchange(provider, config, origin, code, pending.cv, deps.fetch, now.getTime())
-      const player = await playerFor(db, provider, profile, now)
-      await touch(db, player, now)
-      const session = await sign(config.SESSION_SECRET, { k: 'session', p: player.id, v: player.session_version, exp: now.getTime() + SESSION_DAYS * 86_400_000 } satisfies Session)
-      return redirect(pending.r, [clearPending, cookie(SESSION_COOKIE, session, { maxAge: SESSION_DAYS * 86_400, secure })])
-    } catch (err) {
-      console.warn('Sign-in failed:', err instanceof Error ? err.message : err)
-      return back(pending.r, err instanceof SignInError ? 'refused' : 'failed')
+      const params = Object.fromEntries(Object.entries(m.groups ?? {}).map(([k, v]) => [k, decodeURIComponent(v)]))
+      return { route: r, params }
+    } catch {
+      return null
     }
   }
-
-  if (url.pathname === '/api/auth/signout' && method === 'POST') {
-    if (!fromOurPages(request, config)) return json({ error: 'Not allowed from here.' }, 403)
-    return json({ signedIn: false }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure }) })
-  }
-
-  if (url.pathname === '/api/me' && method === 'GET') {
-    const player = await signedIn(request, deps)
-    if (!player) return json({ signedIn: false })
-    await touch(db, player, now)
-    return json({ signedIn: true, player: publicPlayer(player), turnstileSiteKey: config.TURNSTILE_SITE_KEY })
-  }
-
-  if (url.pathname === '/api/me/name' && method === 'POST') {
-    const req = await playerPost(request, deps)
-    if (req instanceof Response) return req
-    const result = await setName(db, req.player, (req.body as { name?: unknown } | null)?.name, now)
-    return reply(result, (r) => json({ signedIn: true, player: publicPlayer(r.player) }))
-  }
-
-  // The player's own data (account.ts).
-  const mine = url.pathname.match(/^\/api\/me\/(hide|runs|data|delete|signout-everywhere)$|^\/api\/me\/runs\/([\w-]{1,64})\/delete$/)
-  if (mine) {
-    const action = mine[1] ?? 'delete-run'
-    const post = action !== 'runs' && action !== 'data'
-    if (method !== (post ? 'POST' : 'GET')) return json({ error: 'Not found' }, 404)
-    let player: PlayerRow | null
-    let body: unknown = null
-    if (post) {
-      const req = await playerPost(request, deps)
-      if (req instanceof Response) return req
-      ;({ player, body } = req)
-    } else {
-      player = await signedIn(request, deps)
-      if (!player) return json({ error: 'Sign in first.' }, 401)
-    }
-    switch (action) {
-      case 'hide': {
-        const r = await setHidden(db, player, (body as { hidden?: unknown } | null)?.hidden, deps.limits?.hide)
-        return reply(r, async () => json({ signedIn: true, player: publicPlayer((await getPlayer(db, player.id))!) }))
-      }
-      case 'runs':
-        return json({ entries: await myEntries(db, player) })
-      case 'delete-run':
-        return reply(await deleteMyRun(db, player, mine[2]))
-      case 'signout-everywhere': {
-        // Every session this player has, on every device, stops working (sessions carry the version they were made with).
-        await db.prepare('UPDATE players SET session_version = session_version + 1 WHERE id = ?').bind(player.id).run()
-        return json({ signedIn: false }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure }) })
-      }
-      case 'data':
-        return json(await myData(db, player, now), 200, { 'Content-Disposition': 'attachment; filename="syntype-account-data.json"' })
-      case 'delete':
-        return reply(await deleteAccount(db, player, body), () => json({ deleted: true }, 200, { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0, secure }) }))
-    }
-  }
-
-  if (url.pathname === '/api/reports' && method === 'POST') {
-    const req = await playerPost(request, deps, 'Sign in to report.')
-    if (req instanceof Response) return req
-    return reply(await report(db, req.player, req.body, now), () => json({ ok: true }, 201))
-  }
-
-  if (url.pathname === '/api/runs/start' && method === 'POST') {
-    const req = await playerPost(request, deps, 'Sign in to submit runs.')
-    if (req instanceof Response) return req
-    if (!req.player.name) return json({ error: 'Choose your leaderboard name first.' }, 403)
-    return reply(await startRun(config, deps.assets, req.player, req.body, now), (r) => json({ token: r.token }))
-  }
-
-  if (url.pathname === '/api/runs' && method === 'POST') {
-    if (!fromOurPages(request, config)) return json({ error: 'Not allowed from here.' }, 403)
-    const player = await signedIn(request, deps)
-    if (!player) return json({ error: 'Sign in to submit runs.' }, 401)
-    const read = await readJson(request, MAX_BODY)
-    if (!read.ok) return read.status === 413 ? json({ accepted: false, reason: 'too-long', error: rejectionMessage('too-long') }, 413) : json({ error: 'Send JSON.' }, 400)
-    const body = read.value
-    const result = await submitRun({ db, config, assets: deps.assets, fetch: deps.fetch, ip: request.headers.get('CF-Connecting-IP') }, player, body, now)
-    return result.ok ? json({ accepted: true, ...result.run }) : json({ accepted: false, reason: result.reason, error: result.error }, result.status)
-  }
-
-  // Boards and replays are the same for everyone: cached for a minute (worker/index.ts).
-  const shared = { 'Cache-Control': `public, max-age=${BOARD_CACHE_SECONDS}` }
-  if (url.pathname === '/api/boards' && method === 'GET') {
-    const language = url.searchParams.get('lang') ?? ''
-    if (!/^[a-z0-9-]{1,40}$/.test(language)) return json({ error: 'Which language?' }, 400)
-    return json(await languageBoards(db, deps.assets, language, now.getTime()), 200, shared)
-  }
-  const boardPath = url.pathname.match(/^\/api\/boards\/([0-9a-f]{64})(\/me)?$/)
-  if (boardPath && method === 'GET') {
-    const aids = validAids(url.searchParams.get('aids'))
-    if (boardPath[2]) {
-      const player = await signedIn(request, deps)
-      if (!player) return json({ signedIn: false })
-      return json({ signedIn: true, row: await myPlace(db, player.id, boardPath[1], aids) })
-    }
-    const b = await board(db, deps.assets, boardPath[1], aids, now.getTime())
-    return b ? json(b, 200, shared) : json({ error: 'No such board.' }, 404)
-  }
-  const replayPath = url.pathname.match(/^\/api\/replays\/([\w-]{1,64})$/)
-  if (replayPath && method === 'GET') {
-    const run = await replayOf(db, replayPath[1], false)
-    return run ? json(run, 200, shared) : json({ error: 'That run can’t be replayed.' }, 404)
-  }
-
-  if (url.pathname.startsWith('/api/admin/')) return admin(request, url, deps, now)
-
-  return json({ error: 'Not found' }, 404)
+  return null
 }
 
-async function admin(request: Request, url: URL, deps: Deps, now: Date): Promise<Response> {
-  const { config, db } = deps
-  const email = await accessEmail(request, config, deps.fetch, now.getTime())
-  if (!email) return json({ error: 'Admins only. Sign in through Cloudflare Access.' }, 403)
-  const path = url.pathname.slice('/api/admin'.length)
+const ADMIN_ONLY = 'Admins only. Sign in through Cloudflare Access.'
+const NOT_ALLOWED = 'Not allowed from here.'
+
+export async function handle(request: Request, deps: Deps): Promise<Response> {
+  const url = new URL(request.url)
+  const { config } = deps
+  const now = deps.now?.() ?? new Date()
   const method = request.method
-  if (method === 'POST' && !fromOurPages(request, config)) return json({ error: 'Not allowed from here.' }, 403)
-  const body = async () => {
-    const r = await readJson(request)
-    return r.ok ? r.value : null
+  const found = matchRoute(method, url.pathname)
+
+  if (!found) {
+    // Nothing under /api/admin/ is told apart from the rest without Access.
+    if (url.pathname.startsWith('/api/admin/') && !(await accessEmail(request, config, deps.fetch, now.getTime()))) return failure(403, ADMIN_ONLY)
+    return failure(404, 'Not found')
+  }
+  const { route: r, params } = found
+  const post = r.method === 'POST'
+
+  // Who may call it, in the order these checks have always run.
+  let player: PlayerRow | undefined
+  let email: string | undefined
+  if (r.auth === 'admin') {
+    email = (await accessEmail(request, config, deps.fetch, now.getTime())) ?? undefined
+    if (!email) return failure(403, ADMIN_ONLY)
+    if (post && !fromOurPages(request, config)) return failure(403, NOT_ALLOWED)
+  } else {
+    if (post && !fromOurPages(request, config)) return failure(403, NOT_ALLOWED)
+    if (r.auth === 'player') {
+      player = (await signedIn(request, deps)) ?? undefined
+      if (!player) return failure(401, r.signIn ?? 'Sign in first.')
+    }
   }
 
-  if (path === '/me' && method === 'GET') return json({ email })
-  if (path === '/players' && method === 'GET') return json({ players: await findPlayers(db, url.searchParams.get('q')) })
-  const runsOf = path.match(/^\/players\/([^/]+)\/runs$/)
-  if (runsOf && method === 'GET') return json({ entries: await myEntries(db, { id: decodeURIComponent(runsOf[1]) }) })
-  const act = path.match(/^\/players\/([^/]+)\/([a-z]+)$/)
-  if (act && method === 'POST' && PLAYER_ACTIONS.includes(act[2] as PlayerAction)) {
-    return reply(await actOnPlayer(db, email, decodeURIComponent(act[1]), act[2] as PlayerAction, await body(), now))
+  // A POST's JSON body, capped (body.ts). Too large is a 413 for players; missing or not JSON is null, which each route answers itself.
+  let body: unknown = null
+  if (post && !r.rawBody) {
+    const read = await readJson(request)
+    if (read.ok) body = read.value
+    else if (read.status === 413 && r.auth !== 'admin') return failure(413, 'That request is too large.')
   }
-  if (path === '/reports' && method === 'GET') {
-    return json({ groups: await reportQueue(db, url.searchParams.get('status') === 'closed' ? 'closed' : 'open') })
+
+  const shared = { 'Cache-Control': `public, max-age=${BOARD_CACHE_SECONDS}` }
+  const ctx: Context<RouteKey> & { player?: PlayerRow; email?: string } = {
+    request,
+    url,
+    deps,
+    db: deps.db,
+    config,
+    now,
+    secure: url.protocol === 'https:',
+    params: params as Context<RouteKey>['params'],
+    body,
+    player,
+    email,
+    reply: (b, status = 200, headers = {}) => json(b, status, r.cache && status === 200 ? { ...headers, ...shared } : headers),
+    fail: failure,
+    result: (res, ok = (x) => json(x)) => (res.ok ? ok(res) : failure(res.status, res.error)),
+    signedIn: () => (player ? Promise.resolve(player) : signedIn(request, deps)),
   }
-  if (path === '/reports/close' && method === 'POST') return reply(await closeReports(db, email, await body(), now))
-  if (path === '/actions' && method === 'GET') return json({ actions: await actionLog(db, url.searchParams.get('before')) })
-  const replay = path.match(/^\/replays\/([\w-]{1,64})$/)
-  if (replay && method === 'GET') {
-    const run = await replayOf(db, replay[1], true)
-    return run ? json(run) : json({ error: 'That run’s keystrokes aren’t kept.' }, 404)
-  }
-  const remove = path.match(/^\/runs\/([\w-]{1,64})\/remove$/)
-  if (remove && method === 'POST') return reply(await removeRun(db, email, remove[1], await body(), now))
-  return json({ error: 'Not found' }, 404)
+  return r.handle(ctx)
 }

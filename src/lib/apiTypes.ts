@@ -211,7 +211,7 @@ export interface AccountData {
   withheld: string
 }
 
-export type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstileSiteKey: string }
+type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstileSiteKey: string }
 
 // ——— Routes ———
 
