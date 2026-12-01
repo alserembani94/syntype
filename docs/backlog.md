@@ -12,6 +12,7 @@ Each item has a title, then `added <date> · impact · effort`, then why it matt
 - **Find the per-key work that grows with the snippet.** added 2026-11-29 · medium · M. A keystroke costs twice as much on the 2,277-character `test_checkout.py` as on an 853-character snippet (`docs/performance.md`, "Typing cost and snippet size"), so some of App's work per key is O(n) though `CodeView` re-renders only the caret's line. Profile with `measure:restyle` and `measure:renders`, find what walks the whole snippet, and make it proportional to the line.
 - **Fix `shop.lol`.** added 2026-11-29 · low · S. `IM IN YR shop WILE …` isn't valid LOLCODE 1.2: a loop with a condition needs an operation and a variable (`IM IN YR shop UPPIN YR i WILE …`). Found while checking the extended snippets.
 - **A best still loading when the account menu opens is lost.** added 2026-12-01 · low · S. On a very short first run with a slow history read, opening the account menu at once drops that run's "New personal best" and the cat's cheer (`useRunOutcome`'s early return on `recorded.current`); the run itself is recorded. Keep the early return only once that run's best is known.
+- **A blocked Google Fonts request on /admin.** added 2026-12-01 · low · S. A reviewer saw a CSP `connect-src` block of a fonts.googleapis.com request on the local /admin page. Find what makes it (a code font loaded through fetch?) and either allow it or stop it; `check:pages` should then cover /admin's console.
 
 ## Waiting on something
 
