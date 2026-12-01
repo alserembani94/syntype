@@ -312,7 +312,7 @@ console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTI
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.
 const size = firstLoad(dist)
-// A profiling build (PROFILE=1, npm run bench:renders) swaps in React's profiling build, about 5 KB
+// A profiling build (PROFILE=1, npm run measure:renders) swaps in React's profiling build, about 5 KB
 // more; it's never deployed, so the budget, which is about what visitors load, doesn't apply to it.
 const profiling = !!process.env.PROFILE
 const over = profiling ? [] : overBudget(size)

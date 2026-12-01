@@ -1,5 +1,5 @@
 /**
- * npm run bench:restyle [-- --no-build] [--label <name>]
+ * npm run measure:restyle [-- --no-build] [--label <name>]
  *
  * How much style work one keystroke causes, counted rather than timed: the
  * number of elements Chrome restyles (UpdateLayoutTree's elementCount, from a

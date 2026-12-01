@@ -26,13 +26,13 @@
     "check:controls": "node scripts/visual/run.mjs scripts/visual/controls.ts",
     "check:pages": "node scripts/visual/run.mjs scripts/visual/pages.ts",
     "check:csp": "node scripts/visual/run.mjs scripts/visual/csp.ts",
-    "report:bundle": "rm -rf .visual/bundle && ANALYZE=1 vite build --outDir .visual/bundle/dist && ANALYZE=1 vite build --config vite.admin.config.ts --outDir .visual/bundle/dist",
+    "measure:bundle": "rm -rf .visual/bundle && ANALYZE=1 vite build --outDir .visual/bundle/dist && ANALYZE=1 vite build --config vite.admin.config.ts --outDir .visual/bundle/dist",
     "check:changed": "node scripts/visual/run.mjs scripts/check-changed.ts",
     "check:live": "node scripts/visual/run.mjs scripts/check-live.ts",
     "promo": "node scripts/visual/run.mjs scripts/promo/render.ts",
-    "bench:restyle": "node scripts/visual/run.mjs scripts/visual/restyle.ts",
-    "bench:renders": "node scripts/visual/run.mjs scripts/visual/renders.ts",
-    "report:contrast": "node scripts/visual/run.mjs scripts/design/contrast-roles.ts --out .visual/contrast/roles.json && node scripts/visual/run.mjs scripts/design/cvd-study.ts --out .visual/contrast/cvd.json && node scripts/visual/run.mjs scripts/visual/contrast.ts && node scripts/visual/run.mjs scripts/design/contrast-report.ts"
+    "measure:restyle": "node scripts/visual/run.mjs scripts/visual/restyle.ts",
+    "measure:renders": "node scripts/visual/run.mjs scripts/visual/renders.ts",
+    "measure:contrast": "node scripts/design/measure-contrast.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
