@@ -11,6 +11,7 @@
  */
 import type { SnippetLength } from '../languages/types'
 import type { History } from './history'
+import type { RunRecord } from './runlog'
 import type { TypingAids } from './runcore'
 import { readSetting, writeSetting } from './settings'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
@@ -50,19 +51,57 @@ export interface Before {
 }
 
 /**
- * The best and usual speed before a run, read from history once `pending` (the
- * previous run, still being saved) is in; from the fallback map without history.
+ * Where runs are measured from: each language's runs, read from history the
+ * first time they're needed and then kept here, with every finished run added
+ * as it's saved. Loading a snippet, a retry or a changed aid costs no read;
+ * `forget()` drops them, to read history again (after a clear or an import).
+ * Without history, the fallback map stands in.
  */
-export async function loadBefore(history: Promise<History | null>, pending: Promise<unknown>, of: BestOf): Promise<Before> {
-  const h = await history
-  if (!h) return { best: readSetting('bests')[bestKey(of)] ?? 0, usual: null }
-  await pending.catch(() => {})
-  const runs = await h.runs({ language: of.language }).catch(() => [])
-  return { best: bestWpm(runs, of), usual: usualWpm(runs, { ...of, before: Date.now() }) }
+export interface BestSource {
+  /** The best and usual speed before a run, once the run before it (still being saved) is in. */
+  before(of: BestOf): Promise<Before>
+  /** Saves a finished run, to history or (without it) the fallback map. */
+  save(record: Promise<RunRecord>): Promise<RunRecord>
+  forget(): void
+}
+
+export function bestSource(history: Promise<History | null>): BestSource {
+  const runs = new Map<string, Promise<Scored[]>>()
+  let saving: Promise<unknown> = Promise.resolve()
+  return {
+    async before(of) {
+      await saving
+      const h = await history
+      if (!h) return { best: readSetting('bests')[bestKey(of)] ?? 0, usual: null }
+      let list = runs.get(of.language)
+      if (!list) {
+        list = h.runs({ language: of.language }).catch(() => [])
+        runs.set(of.language, list)
+      }
+      const all = await list
+      return { best: bestWpm(all, of), usual: usualWpm(all, { ...of, before: Date.now() }) }
+    },
+    save(record) {
+      const saved = record.then(async (r) => {
+        const h = await history
+        if (!h) {
+          keepBestWithoutHistory(r)
+          return r
+        }
+        await h.add(r)
+        const list = runs.get(r.language)
+        if (list) runs.set(r.language, list.then((all) => [...all, r]))
+        return r
+      })
+      saving = saved.catch(() => {})
+      return saved
+    },
+    forget: () => runs.clear(),
+  }
 }
 
 /** Without history: keeps a finished run in the fallback map if it's a new best. */
-export function keepBestWithoutHistory(run: Scored) {
+function keepBestWithoutHistory(run: Scored) {
   const bests = readSetting('bests')
   const key = bestKey(run)
   if (counts(run, run) && run.wpm > (bests[key] ?? 0)) writeSetting('bests', { ...bests, [key]: run.wpm })

@@ -278,15 +278,6 @@ export default function App() {
       window.removeEventListener('pointerdown', go, { capture: true })
     }
   }, [service])
-  const serviceLabel =
-    serviceStatus === 'starting'
-      ? `${language.name} autocomplete starting…`
-      : serviceStatus === 'failed'
-        ? `${language.name} autocomplete unavailable, using basic suggestions`
-        : serviceStatus === 'ready'
-          ? `${language.name} autocomplete`
-          : null
-
   // Stable, so the memoised CodeView skips renders where nothing it shows changed.
   const onMobileInput = useCallback(
     (text: string, deleted: boolean) => {
@@ -337,8 +328,7 @@ export default function App() {
       if (!target) return
       setLanguageId(lang.id)
       writeSetting('language', lang.id)
-      setLength(target.length)
-      writeSetting('length', target.length)
+      setLengthNow(target.length)
       start(target, { languageId: lang.id })
       setView('type')
       navigate('push', lang, 'type')
@@ -348,14 +338,28 @@ export default function App() {
     closeOverlay()
     if (id !== languageId) changeLanguage(id)
   }
-  const changeLanguage = (id: string) =>
-    whenLoaded(id, (lang) => {
+  /**
+   * The length as last chosen, even before React has rendered it: a language that loads after a
+   * length change (Back to another language and length, or a board's place) starts a snippet of
+   * the new length, so the snippet, the best that's read and the run recorded all agree.
+   */
+  const lengthNow = useRef(length)
+  const setLengthNow = (l: SnippetLength) => {
+    lengthNow.current = l
+    setLength(l)
+    writeSetting('length', l)
+  }
+  /** Changes the language and (optionally) the length together, once the language has loaded: one snippet, one start. */
+  const changePlace = (place: { language: string; length?: SnippetLength }) =>
+    whenLoaded(place.language, (lang) => {
       setLanguageId(lang.id)
       writeSetting('language', lang.id)
+      if (place.length) setLengthNow(place.length)
       // Only the typing view's address names the language; elsewhere the address stays.
       navigate('replace', lang)
-      start(pickSnippet(lang.snippets, length), { languageId: lang.id })
+      start(pickSnippet(lang.snippets, lengthNow.current), { languageId: lang.id })
     })
+  const changeLanguage = (id: string) => changePlace({ language: id })
   /**
    * start() puts focus in the editor, so a click on a setting leaves you ready to type.
    * A setting changed from the keyboard (its control focus-visible) keeps focus instead,
@@ -369,8 +373,7 @@ export default function App() {
   }
   const changeLength = (l: SnippetLength) =>
     keepingKeyboardFocus(() => {
-      setLength(l)
-      writeSetting('length', l)
+      setLengthNow(l)
       start(pickSnippet(language.snippets, l))
     })
   const toggleAid = (id: keyof TypingAids) =>
@@ -386,8 +389,9 @@ export default function App() {
     const place = addressPlace()
     setView(place.view)
     navigate('popped', language, place.view)
-    if (place.language && place.language !== languageId) changeLanguage(place.language)
-    if (place.length && place.length !== length) changeLength(place.length)
+    const newLength = place.length && place.length !== length ? place.length : undefined
+    if (place.language && place.language !== languageId) changePlace({ language: place.language, length: newLength })
+    else if (newLength) changeLength(newLength)
   })
   useEffect(() => {
     if (!onSite) return
@@ -564,8 +568,8 @@ export default function App() {
                   {phase === 'done' &&
                     `best (${[language.name, length, aids.autoClose && 'auto-close', aids.autocomplete && 'autocomplete'].filter(Boolean).join(', ')}): ${best ? `${Math.round(best)} wpm` : '—'}`}
                 </span>
-                {serviceLabel && serviceStatus && serviceStatus !== 'idle' && (
-                  <ServiceStatus status={serviceStatus} label={serviceLabel} failure={serviceStatus === 'failed' ? service?.failure?.() : undefined} />
+                {serviceStatus && serviceStatus !== 'idle' && (
+                  <ServiceStatus status={serviceStatus} languageName={language.name} failure={serviceStatus === 'failed' ? service?.failure?.() : undefined} />
                 )}
                 <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {language.indentSize ?? 2}</span>
                 <span>UTF-8</span>

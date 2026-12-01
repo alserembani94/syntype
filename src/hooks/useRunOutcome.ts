@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Language, SnippetLength } from '../languages/types'
-import { keepBestWithoutHistory, loadBefore, type Before } from '../lib/bests'
+import { bestSource, type Before } from '../lib/bests'
 import type { History } from '../lib/history'
 import type { TypingAids } from '../lib/runcore'
 import { recordRun, type RunRecord } from '../lib/runlog'
@@ -39,36 +39,38 @@ export function useRunOutcome({ state, result, language, length, aids, history, 
   const { phase, runId } = state
   const of = useMemo(() => ({ language: language.id, length, aids }), [language.id, length, aids])
 
-  // The previous run, while it's being saved: the next run's best waits for it.
-  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  // The language's runs, read once and kept up to date (src/lib/bests.ts). Leaving the typing
+  // view drops them, so a clear or an import in Settings or My runs is read on coming back.
+  const [source] = useState(() => bestSource(history))
+  useEffect(() => {
+    if (!active) source.forget()
+  }, [active, source])
   // The last run recorded: its best was read before it, and stays as it was.
   const recorded = useRef(-1)
   const [before, setBefore] = useState<{ runId: number } & Before>()
   useEffect(() => {
     if (!active || recorded.current === runId) return
     let live = true
-    loadBefore(history, saving.current, of).then((b) => {
+    source.before(of).then((b) => {
       if (live) setBefore((now) => (now?.runId === runId && now.best === b.best && now.usual === b.usual ? now : { runId, ...b }))
     })
     return () => {
       live = false
     }
-  }, [history, of, runId, active])
+  }, [source, of, runId, active])
 
   // Every finished run goes into local history once; where the browser won't keep it, a
   // new best goes into the fallback map instead.
   useEffect(() => {
     if (phase !== 'done' || recorded.current === runId) return
     recorded.current = runId
-    saving.current = recordRun(language, state, aids)
-      .then(async (record) => {
-        const h = await history
-        if (h) await h.add(record)
-        else keepBestWithoutHistory(record)
-        onRecorded(runId, record)
-      })
+    // recordRun needs crypto.subtle (the snippet's fingerprint): on an insecure page it rejects,
+    // and the run, and so its best, isn't recorded.
+    source
+      .save(recordRun(language, state, aids))
+      .then((record) => onRecorded(runId, record))
       .catch((err) => console.warn('This run could not be saved to local history:', err))
-  }, [phase, runId, state, language, aids, history, onRecorded])
+  }, [phase, runId, state, language, aids, source, onRecorded])
 
   const known = before?.runId === runId ? before : null
   const isBest = !!result && !!known && result.wpm > known.best && result.accuracy >= MIN_ACCURACY_FOR_BEST
