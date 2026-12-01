@@ -189,7 +189,8 @@
  * The scales, as Tailwind theme variables: each becomes both a CSS variable
  * (var(--text-sm)) and Tailwind's utilities (text-sm, rounded-lg, shadow-md,
  * font-mono, p-4). "static" emits every variable whether or not a class uses
- * it, because the legacy CSS reads them with var(). Tailwind's own type scale
+ * it, because the editor's stylesheet (src/styles/editor.css) and the themes'
+ * cross-fade read them with var(), which Tailwind doesn't see. Tailwind's own type scale
  * is switched off, so only these sizes exist. A browser reading this file
  * without Tailwind (the link-preview page) ignores this block.
  */
