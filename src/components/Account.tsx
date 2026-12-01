@@ -143,8 +143,14 @@ export function Account({ available, onOpenChange, onMyRuns, onPlayer, history }
             onRename={() => setOpen('name')}
             onPlayer={(p) => setAccount((a) => (a.state === 'signed-in' ? { ...a, player: p } : a))}
             onDeleted={async (clearLocal) => {
-              if (clearLocal) await (await history)?.clear()
+              // The account is gone whatever happens to this device's history.
               setAccount({ state: 'signed-out' })
+              if (!clearLocal) return
+              try {
+                await (await history)?.clear()
+              } catch (err) {
+                toast.show(`Your account is deleted, but this device’s run history couldn’t be cleared: ${(err as Error).message}. Clear it in Settings.`, { tone: 'error' })
+              }
             }}
             onSignedOut={() => {
               setAccount({ state: 'signed-out' })
