@@ -102,6 +102,9 @@ States: open, with its focus inside; closing returns focus.
 
 **LabelledSwitch** and **LabelledCheckbox** (`composites/labelled.tsx`). See Checkbox and Switch.
 
+**BrandMark** (`composites/brand-mark.tsx`). Use: the logo, always beside the name "Syntype" (header, admin, gallery); it's decorative (`aria-hidden`), so the name carries the meaning. Size with `size-*`. Draws in `primary` with the prompt in `primary-foreground`, so it follows the theme. Rules for the logo itself: `docs/brand.md`.
+✗ The mark alone as a link or button without a label.
+
 **Crumbs** (`composites/crumbs.tsx`). Use: where a view sits (`My runs › Python › short › clamp.py`); the parts you can go back to take `onPress`.
 
 **DataTable** (`composites/data-table.tsx`). Use: any table of data. A real `<table>`; `numeric` right-aligns figures in tabular numbers; `onOpen` on a row opens it on a click anywhere, while the row's own link or button is the keyboard's way in. Wrap it in `Card className="py-0"`.

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FlagIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AccountMenu } from '@/components/composites/account-menu'
+import { BrandMark } from '@/components/composites/brand-mark'
 import { Choice, Toggles } from '@/components/composites/choices'
 import { Crumbs } from '@/components/composites/crumbs'
 import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/composites/data-table'
@@ -146,6 +147,28 @@ export function Composites() {
         <State label="Length and typing aids">
           <ChoiceRows />
         </State>
+      </Section>
+
+      <Section
+        id="brand-mark"
+        title="Brand mark"
+        note="The cat keycap with a prompt, in the theme's primary colour. Decorative: always beside the name. docs/brand.md has the rules."
+      >
+        <States>
+          {(['size-16', 'size-8', 'size-6', 'size-4'] as const).map((size) => (
+            <State key={size} label={size}>
+              <BrandMark className={size} />
+            </State>
+          ))}
+          <State label="With the name">
+            <span className="flex items-center gap-2.5 font-display text-3xl font-bold tracking-tight">
+              <BrandMark className="size-8 shrink-0" />
+              <span>
+                Syn<span className="text-primary">type</span>
+              </span>
+            </span>
+          </State>
+        </States>
       </Section>
 
       <Section id="crumbs" title="Crumbs" note="Where a view sits; the parts you can go back to are links.">

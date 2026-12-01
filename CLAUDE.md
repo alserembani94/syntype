@@ -58,7 +58,7 @@ A borrowed theme takes its colours from the editor theme's source files, added t
 
 ## Design system
 
-`docs/design-system.md` says what each layer, component and composite is for; the gallery (`/admin/gallery`) shows each in every state and theme. Read both before building UI, and run the `review-screen` skill after changing a screen. Styles are Tailwind CSS 4 (`src/styles/system.css`) on the theme roles; the editor alone keeps hand-written CSS (`src/styles/editor.css`), because every keystroke goes through it.
+`docs/design-system.md` says what each layer, component and composite is for; the gallery (`/admin/gallery`) shows each in every state and theme. The logo and its rules are in `docs/brand.md`. Read both before building UI, and run the `review-screen` skill after changing a screen. Styles are Tailwind CSS 4 (`src/styles/system.css`) on the theme roles; the editor alone keeps hand-written CSS (`src/styles/editor.css`), because every keystroke goes through it.
 
 - **D1 · Scale.** Sizes, spacing, radii, shadows and durations come from the primitives' scales; a missing size becomes a step in `primitives.css` first. Arbitrary values are for layout geometry only, and no arbitrary properties; `src/styles/tailwind.test.ts` checks. Exceptions: shadcn's components as installed, and the editor's 13px and 10px.
 - **D2 · Roles only.** Colours are theme roles, never primitives, palette classes or literals; translucent uses mix a role (`bg-overlay/45`).

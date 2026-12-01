@@ -2,6 +2,7 @@
  * The admin page (/admin, behind Cloudflare Access): the report queue, player
  * search, the action log, and the re-check of every kept run. docs/leaderboard.md, "Moderation", has the rules.
  */
+import { BrandMark } from '@/components/composites/brand-mark'
 import { date, dateTime } from '../lib/format'
 import { useToast, type ToastTone } from '@/components/composites/use-toast'
 import { PROVIDER_NAMES, REPORT_REASON_LABELS } from '../lib/labels'
@@ -139,7 +140,8 @@ export function Admin() {
     <div className="mx-auto grid max-w-5xl gap-5">
       <header className="flex flex-wrap items-center gap-3 sm:gap-5">
         <div className="flex items-center gap-2.5">
-          <h1 className="m-0 font-display text-3xl font-bold tracking-tight">
+          <h1 className="m-0 flex items-center gap-2.5 font-display text-3xl font-bold tracking-tight">
+            <BrandMark className="size-8 shrink-0" />
             Syn<span className="text-primary">type</span>
           </h1>
           <Badge variant="destructive" className="font-mono tracking-wider uppercase">

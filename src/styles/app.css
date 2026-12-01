@@ -16,6 +16,7 @@
 @source not "../components/ui";
 @source not "../components/composites";
 @source "../components/composites/account-menu.tsx";
+@source "../components/composites/brand-mark.tsx";
 @source "../components/composites/choices.tsx";
 @source "../components/composites/crumbs.tsx";
 @source "../components/composites/data-table.tsx";

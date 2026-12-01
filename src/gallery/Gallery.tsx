@@ -3,6 +3,7 @@
  * npm run build:gallery): every shadcn component and composite, in each
  * state, in any theme. Made-up content only: no data, no API, no sign-in.
  */
+import { BrandMark } from '@/components/composites/brand-mark'
 import { useState } from 'react'
 import { PaletteIcon } from 'lucide-react'
 import { Picker } from '@/components/composites/picker'
@@ -63,7 +64,8 @@ export function Gallery() {
     <div className="min-h-screen bg-background font-sans text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="font-display text-2xl font-bold">
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
+            <BrandMark className="size-7 shrink-0" />
             Syn<span className="text-primary">type</span> <span className="text-base font-medium text-muted-foreground">design system</span>
           </h1>
           <div className="ml-auto flex items-center gap-2">

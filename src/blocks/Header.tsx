@@ -7,6 +7,7 @@ import { memo } from 'react'
 import { ContrastIcon, InfoIcon, SettingsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/composites/tip'
+import { BrandMark } from '@/components/composites/brand-mark'
 import { Account } from '../components/Account'
 import { RenderMark } from '../lib/renderMark'
 import type { Player } from '../lib/account'
@@ -48,8 +49,11 @@ export const Header = memo(function Header({
   return (
     <RenderMark id="header">
       <header className="flex flex-wrap items-center gap-3 sm:gap-5">
-        <h1 className="m-0 font-display text-3xl font-bold tracking-tight text-shadow-glow">
-          Syn<span className="text-primary">type</span>
+        <h1 className="m-0 flex items-center gap-2.5 font-display text-3xl font-bold tracking-tight text-shadow-glow">
+          <BrandMark className="size-8 shrink-0" />
+          <span>
+            Syn<span className="text-primary">type</span>
+          </span>
         </h1>
         <nav aria-label="Sections" className="flex gap-1 rounded-lg border border-border bg-card p-1">
           {NAV.filter((n) => onSite || !n.siteOnly).map(({ view: v, label, Icon }) => (

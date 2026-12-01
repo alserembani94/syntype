@@ -25,7 +25,10 @@ try {
 
   const icon = await browser.newPage({ viewport: { width: 180, height: 180 } })
   const svg = fs.readFileSync('public/favicon.svg', 'utf8')
-  await icon.setContent(`<style>html,body{margin:0}svg{display:block;width:180px;height:180px}</style>${svg}`)
+  // iOS fills transparent corners with black, so the mark sits on Syntype Dark's background.
+  await icon.setContent(
+    `<style>html,body{margin:0;background:#12151c}body{display:grid;place-items:center;width:180px;height:180px}svg{display:block;width:144px;height:144px}</style>${svg}`,
+  )
   await icon.screenshot({ path: 'public/apple-touch-icon.png' })
 } finally {
   await browser.close()

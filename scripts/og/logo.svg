@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+  <path id="face" d="M38 176V100C38 86 41 66 53.4 44Q59.4 30 71.4 38L94.8 71Q102.8 76 112.8 76H143.2Q153.2 76 161.2 71L184.6 38Q196.6 30 202.6 44C215 66 218 86 218 100V176Q218 206 188 206H68Q38 206 38 176Z"/>
+  <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc583"/><stop offset="0.55" stop-color="#f7a04a"/><stop offset="1" stop-color="#ec8424"/></linearGradient>
+  <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2601c"/><stop offset="1" stop-color="#6a2c07"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8" stop-opacity="0.55"/><stop offset="0.35" stop-color="#ffe2bd" stop-opacity="0.25"/><stop offset="1" stop-color="#9a420c" stop-opacity="0.6"/></linearGradient>
+  <linearGradient id="dish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8561a" stop-opacity="0.22"/><stop offset="0.5" stop-color="#b8561a" stop-opacity="0"/><stop offset="1" stop-color="#fff3df" stop-opacity="0.22"/></linearGradient>
+  <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c75f16" stop-opacity="0.75"/><stop offset="1" stop-color="#c75f16" stop-opacity="0"/></linearGradient>
+  <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<use href="#face" fill="#f2a04b" opacity="0.35" filter="url(#glow)" transform="translate(0 12)"/>
+<ellipse cx="128" cy="232" rx="90" ry="9" fill="#000" opacity="0.55" filter="url(#blur)"/>
+<use href="#face" fill="url(#side)" transform="translate(128 146) scale(1.05) translate(-128 -128)"/>
+<use href="#face" fill="url(#top)"/>
+<use href="#face" fill="url(#dish)" transform="translate(128 131) scale(0.87) translate(-128 -128)"/>
+<path d="M58 62Q61 46 69 51L88 74Q78 78 68 79Q57 78 58 62Z M198 62Q195 46 187 51L168 74Q178 78 188 79Q199 78 198 62Z" fill="url(#ear)"/>
+<use href="#face" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+<g fill="#ffe7c7" opacity="0.55" transform="translate(0 1.6)"><path d="M70 49V185L346 306Q366 315 388.0 321.0Q410 327 423 329Q410 331 388.0 336.5Q366 342 346 351L70 472V609L530 401V258Z" transform="translate(72.46 181.25) scale(0.1071 -0.1071)" /><rect x="138.84" y="165.80" width="37.20" height="10.20" rx="2.70"/></g>
+<g fill="#3a1803"><path d="M70 49V185L346 306Q366 315 388.0 321.0Q410 327 423 329Q410 331 388.0 336.5Q366 342 346 351L70 472V609L530 401V258Z" transform="translate(72.46 181.25) scale(0.1071 -0.1071)" /><rect x="138.84" y="165.80" width="37.20" height="10.20" rx="2.70"/></g>
+</svg>
