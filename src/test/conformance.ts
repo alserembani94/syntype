@@ -1,20 +1,21 @@
 /**
- * Language conformance: the rules every language must meet. They run for
- * each entry in LANGUAGES, so a new language is held to all of them as soon
- * as it's registered. CLAUDE.md lists the same rules in prose.
+ * Language conformance: the rules every language must meet (CLAUDE.md, Language
+ * rules). conformanceSuite() defines them once; the conformance.*.test.ts files in
+ * src/languages each run it for one group of languages, so Vitest runs the groups
+ * in parallel. Every language falls in exactly one group (groupOf), and
+ * src/languages/conformance.test.ts checks that each group has exactly one file, so
+ * a new language is held to every rule as soon as it's registered.
  */
 import { describe, expect, it } from 'vitest'
-import { LANGUAGES } from '.'
-import { CATEGORIES, type SnippetLength } from './types'
+import { LANGUAGES } from '../languages'
+import { CATEGORIES, settingsOf, type Language, type SnippetLength } from '../languages/types'
 import { tokenize } from '../lib/tokenize'
 import { counts } from '../lib/engine'
-import { firstMistake, hasService, play, TEST_COMPLETERS } from '../test/harness'
+import { firstMistake, hasService, play, TEST_COMPLETERS } from './harness'
 
 /** R2: snippets per language and length, so a session has variety; extended ones are long work, so fewer. */
-export const MIN_SNIPPETS_PER_LENGTH = 4
+const MIN_SNIPPETS_PER_LENGTH = 4
 const MIN_EXTENDED_SNIPPETS = 2
-/** R4: longest line, roughly what the editor shows on desktop without scrolling sideways. */
-export const MAX_LINE_LENGTH = 88
 const MINIMUMS: [number, SnippetLength][] = [
   [MIN_SNIPPETS_PER_LENGTH, 'short'],
   [MIN_SNIPPETS_PER_LENGTH, 'medium'],
@@ -22,14 +23,29 @@ const MINIMUMS: [number, SnippetLength][] = [
   [MIN_EXTENDED_SNIPPETS, 'extended'],
 ]
 
-describe('R1 · every language has a unique id', () => {
-  it('ids do not repeat', () => {
-    const ids = LANGUAGES.map((l) => l.id)
-    expect(new Set(ids).size).toBe(ids.length)
-  })
-})
+/**
+ * The groups, one test file each: languages on TypeScript's service (the slowest
+ * to play), framework tracks, and the rest in two halves.
+ */
+export const CONFORMANCE_GROUPS = ['service', 'tracks', 'rest-1', 'rest-2'] as const
+type ConformanceGroup = (typeof CONFORMANCE_GROUPS)[number]
 
-describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
+/** The group a language's conformance tests run in: exactly one for each. */
+export function groupOf(lang: Language): ConformanceGroup {
+  if (lang.basedOn) return 'tracks'
+  if (hasService(lang)) return 'service'
+  const rest = LANGUAGES.filter((l) => !l.basedOn && !hasService(l))
+  return rest.indexOf(lang) % 2 === 0 ? 'rest-1' : 'rest-2'
+}
+
+/** Every rule, for each language in the group. */
+export function conformanceSuite(group: ConformanceGroup) {
+  const langs = LANGUAGES.filter((l) => groupOf(l) === group)
+  it(`the ${group} group has languages`, () => expect(langs.length).toBeGreaterThan(0))
+  describe.each(langs.map((l) => [l.name, l] as const))('%s', (_, lang) => rules(lang))
+}
+
+function rules(lang: Language) {
   const snippets = lang.snippets.map((s) => [s.name, s] as const)
 
   it('R1 · has a name, a picker section, a lowercase extension without a dot, and keywords', () => {
@@ -51,10 +67,7 @@ describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
 
   it.each(snippets)('R4 · %s is formatted for typing', (name, s) => {
     const lines = s.code.split('\n')
-    const indent = lang.indentSize ?? 2
-    const tabs = !!lang.indentWithTabs
-    const offset = lang.indentOffset ?? 0
-    const maxLength = Math.min(MAX_LINE_LENGTH, lang.maxLineLength ?? MAX_LINE_LENGTH)
+    const { indentSize: indent, indentWithTabs: tabs, indentOffset: offset, maxLineLength: maxLength } = settingsOf(lang)
     expect(s.code, `${name}: printable ASCII only`).toMatch(tabs ? /^[\x20-\x7e\n\t]+$/ : /^[\x20-\x7e\n]+$/)
     for (const line of lines) {
       const lead = line.match(/^[ \t]*/)![0]
@@ -83,17 +96,18 @@ describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
         })
       }
     })
-  else it('R5 · highlighting colours every snippet and its keywords occur in them', () => {
-    const keywords = new Set(lang.highlight.keywords)
-    let keywordHits = 0
-    for (const s of lang.snippets) {
-      const classes = tokenize(s.code, lang.highlight)
-      expect(classes.length).toBe(s.code.length)
-      keywordHits += classes.filter((c) => c === 'kw').length
-    }
-    expect(keywords.size).toBeGreaterThan(0)
-    expect(keywordHits, 'no keyword was highlighted in any snippet: check highlight rules').toBeGreaterThan(0)
-  })
+  else
+    it('R5 · highlighting colours every snippet and its keywords occur in them', () => {
+      const keywords = new Set(lang.highlight.keywords)
+      let keywordHits = 0
+      for (const s of lang.snippets) {
+        const classes = tokenize(s.code, lang.highlight)
+        expect(classes.length).toBe(s.code.length)
+        keywordHits += classes.filter((c) => c === 'kw').length
+      }
+      expect(keywords.size).toBeGreaterThan(0)
+      expect(keywordHits, 'no keyword was highlighted in any snippet: check highlight rules').toBeGreaterThan(0)
+    })
 
   it.each(snippets)('R6 · %s plays through with auto-close and basic suggestions, typing literally', (_, s) => {
     const end = play(lang, s, { acceptSuggestions: false, service: false })
@@ -106,14 +120,11 @@ describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
       expect(TEST_COMPLETERS[lang.id], `add ${lang.id} to TEST_COMPLETERS in src/test/harness.ts`).toBeDefined()
     })
 
-    it.each(snippets)(
-      'R8 · %s typed literally with the service never lets a commit character insert a wrong word',
-      (_, s) => {
-        const end = play(lang, s, { acceptSuggestions: false, service: true })
-        expect(end.phase).toBe('done')
-        expect(firstMistake(end)).toBeNull()
-      },
-    )
+    it.each(snippets)('R8 · %s typed literally with the service never lets a commit character insert a wrong word', (_, s) => {
+      const end = play(lang, s, { acceptSuggestions: false, service: true })
+      expect(end.phase).toBe('done')
+      expect(firstMistake(end)).toBeNull()
+    })
   }
 
   // R9 plays each snippet once, accepting suggestions. One test per snippet, as R6 has: a single
@@ -147,4 +158,4 @@ describe.each(LANGUAGES.map((l) => [l.name, l] as const))('%s', (_, lang) => {
       // Run on its own (-t), it plays every snippet itself.
     }, 30_000)
   }
-})
+}

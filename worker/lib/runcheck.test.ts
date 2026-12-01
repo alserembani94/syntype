@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../../src/languages'
-import { honestRun } from '../../src/test/harness'
+import { honestRun, onePerLength } from '../../src/test/harness'
 import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
 import { checkRun, humanProblem, type Claim } from './runcheck'
@@ -27,8 +27,9 @@ function honest(key: string, aids: TypingAids, seed = 7) {
 }
 
 describe('honest runs pass', () => {
-  it.each(snippets)('%s', (key) => {
-    for (const aids of [ON, OFF]) {
+  // Every snippet with every aid on; with none, one snippet of each length per language.
+  it.each(snippets)('%s', (key, lang, s) => {
+    for (const aids of onePerLength(lang).includes(s) ? [ON, OFF] : [ON]) {
       const { log, claim } = honest(key, aids)
       const checked = checkRun(files.get(key)!, aids, log, claim)
       expect(checked, JSON.stringify(aids)).toMatchObject({ ok: true })

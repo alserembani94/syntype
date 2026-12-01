@@ -8,7 +8,7 @@ import { buildSuggestConfig } from '../lib/suggest'
 import { computePairs } from '../lib/pairs'
 import type { CompletionService } from '../lib/service'
 import type { Completer } from '../lib/ts/completer'
-import type { Language, Snippet } from '../languages/types'
+import { LENGTHS, type Language, type Snippet } from '../languages/types'
 import { tsCompleter } from './tsCompleter'
 import { encodeLog, replayLog, resultOf, type LogEntry } from '../lib/runcore'
 
@@ -26,6 +26,12 @@ const syncService: CompletionService = {
 }
 
 export const hasService = (lang: Language) => !!lang.completion?.service
+
+/**
+ * One snippet of each length per language: the sample the slower aid combinations replay
+ * (runlog.test.ts, runcheck.test.ts), while every snippet still plays with the default aids.
+ */
+export const onePerLength = (lang: Language): Snippet[] => LENGTHS.flatMap((length) => lang.snippets.find((s) => s.length === length) ?? [])
 
 export interface Aids {
   autoIndent: boolean
