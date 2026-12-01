@@ -14,7 +14,7 @@ What's in it, roughly (shares from the November 2026 analysis, before languages 
 | App code | The shell, the editor (typing engine, `CodeView`, suggestions, auto-close), the result screen. |
 | React Aria | Its core (about 21 KB gzip); overlay code (`Dialog.js`, 31 KB) loads with the first dialog. |
 | `cn` | Class merging, about 11 KB gzip. Stays: see below. |
-| The language catalog | Names and sections of every language. Snippet names and lengths (`src/languages/snippetIndex.ts`, about 3.8 KB) load with the picker, My runs and the leaderboards; each language's rules and snippets are their own file. |
+| The language catalog | Names and sections of every language. Snippet names and lengths (`src/languages/snippetIndex.ts`, about 3.8 KB gzip, estimated) load with the picker, My runs and the leaderboards; each language's rules and snippets are their own file. |
 | Icons, runtime | lucide-react ships only the icons used. |
 
 For reference, two published budgets for first-load JavaScript: web.dev's 2018 figure of 170 KB, and Alex Russell's 2024 figure of 365 KB compressed for a 3-second load on a budget Android phone over a slow network (the Performance Inequality Gap). Syntype was at 172 KB before languages moved out.

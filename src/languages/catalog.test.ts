@@ -67,7 +67,8 @@ describe('the first load stays free of other languages', () => {
     const code = readFileSync(f, 'utf8')
     for (const view of onDemand) {
       const name = view.replace(/^components\/|\.tsx$/g, '')
-      const statically = new RegExp(`^import (?!type )[^\\n]*from '[^']*/${name}'`, 'm').test(code)
+      // Across lines too (import {\n  RunsView,\n} from …); type-only imports are erased, so they don't count.
+      const statically = new RegExp(`^import\\s+(?!type\\s)[^;'"]*?from\\s+'[^']*/${name}'`, 'm').test(code)
       if (statically) expect(onDemand, `${rel} imports ${name}`).toContain(rel)
     }
   })
