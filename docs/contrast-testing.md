@@ -27,8 +27,8 @@ compositing).
 Nine of ten themes meet WCAG 2.2 AA in every pair and are flagged
 `wcag: 'AA'`: System, Syntype Light and Dark, Dark and Light High Contrast,
 GitHub Light, Green Phosphor and the three colour vision themes.
-`KNOWN_AA_FAILURES` is empty, so any new failure in a flagged theme fails
-`npm test`.
+A flagged theme must pass every pair: there is no list of known failures, so
+any failure in one fails `npm test`.
 
 One Dark Pro is the one theme left outside AA, by choice: it keeps One Dark
 Pro's own colours, and three of them fall short:
@@ -85,10 +85,11 @@ others (One Dark Pro, GitHub Light, Green Phosphor) stay faithful to their
 sources: they meet the floor in T3, and the report shows their WCAG results
 for information.
 
-Failures known when the flag went on are listed in `KNOWN_AA_FAILURES`, one
-line per theme and pair (`"light: Comment"`, with `(as seen)` for a colour
-vision theme's simulated view). A new failure fails the test, and so does a
-listed pair that now passes, until it's taken off. The list may only shrink.
+A flagged theme passes every pair, with no exceptions: the test fails on any
+pair below its ratio, naming the theme and pair (`"light: Comment"`, with
+`(as seen)` for a colour vision theme's simulated view). The list of known
+failures the flag once allowed emptied in the first round and is gone, so a
+theme is flagged only once it's clean.
 
 ## Adding or changing a theme
 
