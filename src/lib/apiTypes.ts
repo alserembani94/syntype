@@ -180,7 +180,16 @@ export interface RecheckFinding {
   why: string
   /** False for a best over the speed cap without a kept log (listed on the first page). */
   hasLog: boolean
+  /** Where the rules it was replayed with came from; null when it wasn't replayed. */
+  rules: RecheckRules | null
 }
+
+/**
+ * The rules a re-checked log was replayed with: its own ('log', kept since migration 0007), or,
+ * for an older log, its snippet version's first ('snippet') or today's snippet file ('today'),
+ * which may not be the ones it was typed with.
+ */
+export type RecheckRules = 'log' | 'snippet' | 'today'
 
 /** One page of a re-check of the kept runs (POST /api/admin/recheck). */
 export interface RecheckPage {
@@ -286,8 +295,8 @@ interface Routes {
   'GET /api/admin/actions': { query: { before?: string }; res: { actions: AdminAction[] } }
   'GET /api/admin/replays/:runId': { params: { runId: string }; res: BoardReplay }
   'POST /api/admin/runs/:runId/remove': { params: { runId: string }; body: { player: string }; res: { ok: true; removed: number } }
-  /** A page of the re-check: no cursor or id for the first page, then the last page's `next` and `recheck`. */
-  'POST /api/admin/recheck': { body: { cursor?: string | null; limit?: number; recheck?: string | null }; res: { ok: true } & RecheckPage }
+  /** A page of the re-check: no cursor or id for the first page, then the last page's `next` and `recheck`; `skip` passes over the next log unreplayed. */
+  'POST /api/admin/recheck': { body: { cursor?: string | null; limit?: number; recheck?: string | null; skip?: boolean }; res: { ok: true } & RecheckPage }
 }
 
 export type RouteKey = keyof Routes
