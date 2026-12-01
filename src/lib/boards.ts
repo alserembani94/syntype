@@ -1,8 +1,8 @@
 /** The game's side of the leaderboards' API (worker/lib/boards.ts). */
-import type { Board, BoardReplay, BoardRow, LanguageBoards, ReportBody, ReportReason } from './apiTypes'
+import type { Board, BoardReplay, BoardRow, LanguageBoards, ReportBody } from './apiTypes'
 import { call, type Reply } from './http'
 
-export type { Board, BoardReplay, BoardRow, LanguageBoards, ReportReason }
+export type { Board, BoardReplay, BoardRow, LanguageBoards }
 
 const fallback = 'The leaderboard couldn’t be reached.'
 

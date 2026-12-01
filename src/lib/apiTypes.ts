@@ -224,7 +224,7 @@ type MeAnswer = { signedIn: false } | { signedIn: true; player: Player; turnstil
  * succeeds (`res`). Failures answer `{ error }` with their status (ErrorAnswer).
  * Sign-in's two routes redirect rather than answer, so they have no `res`.
  */
-export interface Routes {
+interface Routes {
   'GET /api/health': { res: { ok: true; database: boolean; tables: boolean } }
   'GET /api/auth/:provider/start': { params: { provider: Provider }; query: { return?: string }; res: never }
   'GET /api/auth/:provider/callback': { params: { provider: Provider }; query: { code?: string; state?: string; error?: string }; res: never }

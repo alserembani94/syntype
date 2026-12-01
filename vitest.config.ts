@@ -12,8 +12,8 @@ export default mergeConfig(
       projects: [
         {
           extends: true,
-          // .visual/ holds worktrees of older commits (scripts/visual): their tests aren't this checkout's.
-          test: { name: 'node', exclude: [...configDefaults.exclude, '.visual/**', BROWSER] },
+          // .visual/ and .claude/worktrees hold other checkouts (old commits, agents' branches): their tests aren't this one's.
+          test: { name: 'node', exclude: [...configDefaults.exclude, '.visual/**', '.claude/**', BROWSER] },
         },
         {
           extends: true,
