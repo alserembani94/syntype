@@ -104,12 +104,19 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Text', name: 'Typing-aid tag that is off', fg: 'muted-foreground', bg: 'card', kind: 'text', where: 'My runs and board tables (struck through)' },
 
   // ——— Brand, state and status as text ———
-  { group: 'Accent text', name: 'Primary text on the page', fg: 'primary', bg: 'background', kind: 'text', where: 'links, the brand, selected nav label' },
+  { group: 'Accent text', name: 'Primary text on the page', fg: 'primary', bg: 'background', kind: 'text', where: 'links, the brand (wordmark and logo mark), selected nav label' },
   { group: 'Accent text', name: 'Primary text on cards', fg: 'primary', bg: 'card', kind: 'text', where: 'best WPM figures, “open ›” links, results labels' },
   { group: 'Accent text', name: 'Primary text in dialogs', fg: 'primary', bg: 'popover', kind: 'text', where: 'links in dialogs, picker checks' },
   { group: 'Accent text', name: 'Selected chip or nav label', fg: 'primary', bg: 'accent', kind: 'text', where: 'length, aids, Type / My runs / Leaderboard' },
   { group: 'Accent text', name: 'Big numbers (large)', fg: 'primary', bg: 'card', kind: 'large', where: 'results WPM and accuracy, stat values' },
-  { group: 'Accent text', name: 'Button label on primary', fg: 'primary-foreground', bg: 'primary', kind: 'text', where: 'default buttons (Type this snippet, Resolve)' },
+  {
+    group: 'Accent text',
+    name: 'Button label on primary',
+    fg: 'primary-foreground',
+    bg: 'primary',
+    kind: 'text',
+    where: "default buttons (Type this snippet, Resolve), the logo mark's prompt",
+  },
   {
     group: 'Text',
     name: 'Secondary text on your leaderboard row',

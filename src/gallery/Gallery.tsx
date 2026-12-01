@@ -66,7 +66,9 @@ export function Gallery() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
             <BrandMark className="size-7 shrink-0" />
-            Syn<span className="text-primary">type</span> <span className="text-base font-medium text-muted-foreground">design system</span>
+            <span>
+              Syn<span className="text-primary">type</span> <span className="text-base font-medium text-muted-foreground">design system</span>
+            </span>
           </h1>
           <div className="ml-auto flex items-center gap-2">
             <ThemeSwitcher />

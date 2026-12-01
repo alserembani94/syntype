@@ -142,7 +142,9 @@ export function Admin() {
         <div className="flex items-center gap-2.5">
           <h1 className="m-0 flex items-center gap-2.5 font-display text-3xl font-bold tracking-tight">
             <BrandMark className="size-8 shrink-0" />
-            Syn<span className="text-primary">type</span>
+            <span>
+              Syn<span className="text-primary">type</span>
+            </span>
           </h1>
           <Badge variant="destructive" className="font-mono tracking-wider uppercase">
             admin

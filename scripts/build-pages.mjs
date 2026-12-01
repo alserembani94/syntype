@@ -13,6 +13,10 @@ import { BUDGET, firstLoad, laterLoad, OVER_BUDGET_HELP, overBudget } from './si
 import path from 'node:path'
 import { createServer } from 'vite'
 
+// The logo's paths, read from BrandMark so there's one copy (docs/brand.md).
+const [MARK_CAT, MARK_PROMPT] = [...fs.readFileSync('src/components/composites/brand-mark.tsx', 'utf8').matchAll(/^const \w+ =\s*'([^']+)'/gm)].map((m) => m[1])
+const MARK = `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" class="size-8 shrink-0"><path class="fill-primary" d="${MARK_CAT}"/><path class="fill-primary-foreground" d="${MARK_PROMPT}"/></svg>`
+
 // `--out <dir>` writes into another build's folder (the visual checks build into .visual/dist-<variant>/).
 const outArg = process.argv.indexOf('--out')
 if (outArg > 0 && !process.argv[outArg + 1]) throw new Error('Usage: node scripts/build-pages.mjs [--out <dir>]')
@@ -271,7 +275,7 @@ function policyHtml(page, all) {
   <body>
     <div class="mx-auto grid max-w-3xl gap-6 leading-relaxed">
       <header class="flex flex-wrap items-center gap-3 sm:gap-5">
-        <a class="text-foreground no-underline" href="/"><span class="font-display text-3xl font-bold tracking-tight text-shadow-glow">Syn<span class="text-primary">type</span></span></a>
+        <a class="flex items-center gap-2.5 text-foreground no-underline" href="/">${MARK}<span class="font-display text-3xl font-bold tracking-tight text-shadow-glow">Syn<span class="text-primary">type</span></span></a>
         <nav aria-label="Site" class="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
           ${nav}
         </nav>
