@@ -65,8 +65,8 @@ const sessionArb = snippetArb.chain(({ lang, s }) =>
 )
 
 /** The engine as the game plays it, minus suggestions (an accepted one arrives as an insert). */
-function play(lang: Language, s: Snippet, aids: TypingAids, steps: [Step, number][], inPlace = false): TestState {
-  let state = init(s, { ...engineOptions(aids, snippetRules(lang, s.code, aids.autoClose), ENGINE_VERSION), suggest: null, inPlace }, 1)
+function play(lang: Language, s: Snippet, aids: TypingAids, steps: [Step, number][]): TestState {
+  let state = init(s, { ...engineOptions(aids, snippetRules(lang, s.code, aids.autoClose), ENGINE_VERSION), suggest: null }, 1)
   let now = 1000
   for (const [step, gap] of steps) {
     now += gap
@@ -75,6 +75,20 @@ function play(lang: Language, s: Snippet, aids: TypingAids, steps: [Step, number
   }
   return state
 }
+
+/** A log entry of the shape the server accepts (runcheck.ts, validLog). */
+const entryArb: fc.Arbitrary<LogEntry> = fc.oneof(
+  fc.tuple(fc.constant('k' as const), fc.constantFrom(...TYPED), fc.nat({ max: 5000 })),
+  fc.tuple(fc.constant('b' as const), fc.constantFrom(0 as const, 1 as const), fc.nat({ max: 5000 })),
+  fc.tuple(fc.constant('m' as const), fc.constantFrom(...MOVES), fc.nat({ max: 5000 })),
+  fc.tuple(
+    fc.constant('a' as const),
+    fc.nat({ max: 3000 }),
+    fc.string({ unit: fc.constantFrom(...TYPED.filter((c) => c !== '\n')), minLength: 1, maxLength: 80 }),
+    fc.nat({ max: 5000 }),
+  ),
+  fc.tuple(fc.constantFrom('p' as const, 'r' as const, 't' as const), fc.nat({ max: 5000 })),
+)
 
 describe('the typing engine', () => {
   it('takes any sequence of keys, backspaces, moves, inserts and pauses without throwing, and stays consistent', () => {
@@ -115,20 +129,6 @@ describe('run logs', () => {
     )
   })
 
-  /** A log entry of the shape the server accepts (runcheck.ts, validLog). */
-  const entryArb: fc.Arbitrary<LogEntry> = fc.oneof(
-    fc.tuple(fc.constant('k' as const), fc.constantFrom(...TYPED), fc.nat({ max: 5000 })),
-    fc.tuple(fc.constant('b' as const), fc.constantFrom(0 as const, 1 as const), fc.nat({ max: 5000 })),
-    fc.tuple(fc.constant('m' as const), fc.constantFrom(...MOVES), fc.nat({ max: 5000 })),
-    fc.tuple(
-      fc.constant('a' as const),
-      fc.nat({ max: 3000 }),
-      fc.string({ unit: fc.constantFrom(...TYPED.filter((c) => c !== '\n')), minLength: 1, maxLength: 80 }),
-      fc.nat({ max: 5000 }),
-    ),
-    fc.tuple(fc.constantFrom('p' as const, 'r' as const, 't' as const), fc.nat({ max: 5000 })),
-  )
-
   it('encodeLog undoes decodeLog for any log that starts at zero', () => {
     const logArb = fc.array(entryArb, { maxLength: 60 }).map((log) => log.map((e, i) => (i === 0 ? ([...e.slice(0, -1), 0] as LogEntry) : e)))
     fc.assert(
@@ -164,24 +164,6 @@ describe('run logs', () => {
       runs(300),
     )
   })
-
-  // Found by the property above, shrunk to this. The game only inserts at the start of the word
-  // being typed, so honest logs never do it; a forged log can, and the server replays it. Fixing
-  // it changes how such logs replay, so it needs an engine version bump (docs/backlog.md).
-  it.fails('known bug: an insert that starts past the caret jumps the caret there, even past the snippet', () => {
-    const s = SNIPPETS[0].s
-    const state = replayLog(
-      s,
-      { autoIndent: false, autoClose: false, autocomplete: true },
-      snippetRules(SNIPPETS[0].lang, s.code, false),
-      [
-        ['k', s.code[0], 0],
-        ['a', s.code.length + 1, 'x', 100],
-      ],
-      ENGINE_VERSION,
-    )
-    expect(state.run.pos).toBeLessThanOrEqual(s.code.length)
-  })
 })
 
 describe("the server's check", () => {
@@ -197,6 +179,36 @@ describe("the server's check", () => {
         expect(checkRun(files.get(`${lang.id}/${s.name}`)!, aids, log, result as Claim, ENGINE_VERSION)).toMatchObject({ ok: true })
       }),
       runs(60),
+    )
+  })
+
+  // A forged log: an honest run cut short anywhere, then anything the server's shape check
+  // accepts, often ending in an insert anywhere in or past the snippet (the exploit
+  // runcheck.test.ts pins down). Claimed at exactly what it replays to, so only the check
+  // itself can turn it away.
+  it('passes a forged log only if it types every character of the snippet', () => {
+    const forgedArb = snippetArb.chain((pick) =>
+      fc.record({
+        pick: fc.constant(pick),
+        seed: fc.nat(),
+        cut: fc.double({ min: 0, max: 1, noNaN: true }),
+        tail: fc.array(entryArb, { maxLength: 8 }),
+        end: fc.option(fc.tuple(fc.nat({ max: pick.s.code.length + 5 }), fc.nat({ max: 400 }))),
+      }),
+    )
+    const aids = { autoIndent: true, autoClose: true, autocomplete: true }
+    fc.assert(
+      fc.property(forgedArb, ({ pick: { lang, s }, seed, cut, tail, end }) => {
+        const { log } = honestRun(lang, s, aids, { seed })
+        const forged: LogEntry[] = [...log.slice(0, Math.floor(cut * log.length)), ...tail, ...(end ? [['a', end[0], s.code.at(-1)!, end[1]] as LogEntry] : [])]
+        const replayed = replayLog(s, aids, snippetRules(lang, s.code, true), forged, ENGINE_VERSION)
+        const claim = replayed.phase === 'done' ? (resultOf(replayed) as Claim) : { wpm: 0, rawWpm: 0, accuracy: 0, seconds: 0 }
+        const checked = checkRun(files.get(`${lang.id}/${s.name}`)!, aids, forged, claim, ENGINE_VERSION)
+        // Passed: then every character was typed (or put there by an aid), and the caret is at the end.
+        const untyped = replayed.run.states.flatMap((state, i) => (state === undefined || state === 'pending' ? [i] : []))
+        expect(checked.ok ? { pos: replayed.run.pos, untyped } : null).toEqual(checked.ok ? { pos: s.code.length, untyped: [] } : null)
+      }),
+      runs(100),
     )
   })
 })

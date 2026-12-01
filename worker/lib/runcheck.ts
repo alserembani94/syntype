@@ -4,7 +4,9 @@
  * suggestion engine) against the snippet's exact text, and looks for typing no
  * person could do. Pure, so the tests can run it on every snippet.
  */
-import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { decodeLog, engineOptions, resultOf, type LogEntry, type SnippetRules, type TypingAids } from '../../src/lib/runcore'
+import type { Snippet } from '../../src/languages/types'
+import { init, reducer, type TestState } from '../../src/lib/typing'
 import { MIN_ACCURACY_FOR_BEST } from '../../src/lib/stats'
 import { rulesOf, type SnippetFile } from '../../src/lib/snippetfiles'
 
@@ -25,12 +27,13 @@ export interface Checked {
   durationMs: number
 }
 
-export type Rejection = 'invalid-log' | 'too-long' | 'not-finished' | 'result-mismatch' | 'low-accuracy' | 'too-fast' | 'too-even'
+export type Rejection = 'invalid-log' | 'too-long' | 'not-finished' | 'skipped-text' | 'result-mismatch' | 'low-accuracy' | 'too-fast' | 'too-even'
 
 export const REJECTIONS: Record<Rejection, string> = {
   'invalid-log': 'The run’s keystroke log isn’t valid.',
   'too-long': 'The run is too long to check.',
   'not-finished': 'The keystrokes don’t finish the snippet.',
+  'skipped-text': 'The keystrokes skip part of the snippet.',
   'result-mismatch': 'The result doesn’t match the keystrokes.',
   'low-accuracy': `Runs under ${MIN_ACCURACY_FOR_BEST}% accuracy don’t count.`,
   'too-fast': 'Some of the typing is faster than a person can type.',
@@ -122,6 +125,22 @@ export function humanProblem(log: LogEntry[]): Rejection | null {
   return null
 }
 
+/**
+ * replayLog (runcore.ts), refusing an accepted suggestion that starts past the caret: the
+ * game only ever replaces the word being typed, which starts at or before it. The engine
+ * would move the caret to the suggestion's start, skipping everything between, so a short
+ * honest stretch and one insert at the end would finish the snippet. Null when the log
+ * does that. Honest logs replay exactly as replayLog does.
+ */
+function replayHonestInserts(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], engine: number): TestState | null {
+  let s = init(snippet, { ...engineOptions(aids, rules, engine), suggest: null, inPlace: true }, 0)
+  for (const a of decodeLog(log)) {
+    if (a.type === 'insert' && a.start > s.run.pos) return null
+    s = reducer(s, a)
+  }
+  return s
+}
+
 const close = (a: number, b: number, by: number) => typeof b === 'number' && Number.isFinite(b) && Math.abs(a - b) <= by
 
 /**
@@ -135,7 +154,8 @@ export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, c
   const durationMs = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)
   if (durationMs > MAX_RUN_MINUTES * 60_000) return { ok: false, reason: 'too-long' }
 
-  const state = replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, rulesOf(snippet, aids.autoClose), log, engine)
+  const state = replayHonestInserts({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, rulesOf(snippet, aids.autoClose), log, engine)
+  if (!state) return { ok: false, reason: 'skipped-text' }
   if (state.phase !== 'done') return { ok: false, reason: 'not-finished' }
   const r = resultOf(state)
   if (!close(r.wpm, claim.wpm, 1) || !close(r.rawWpm, claim.rawWpm, 1) || !close(r.accuracy, claim.accuracy, 1) || !close(r.seconds, claim.seconds, 1)) {

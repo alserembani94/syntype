@@ -67,6 +67,27 @@ describe('forged runs fail', () => {
     )
   })
 
+  // The exploit found by the property tests (src/lib/runlog.property.test.ts): an accepted
+  // suggestion that starts past the caret jumped it there, so a short honest stretch plus one
+  // insert at the end "finished" the snippet, faster than typing all of it.
+  it.each([
+    ['at the end of the snippet', (code: string) => code.length],
+    ['past the end', (code: string) => code.length + 5],
+    ['ahead of the caret, inside the snippet', (code: string) => code.length - 1],
+  ])('a suggestion that starts past the caret: %s', (_, start) => {
+    const lang = LANGUAGES.find((l) => l.id === 'python')!
+    const s = lang.snippets.find((x) => x.name === 'Stack.py') ?? lang.snippets.find((x) => x.length === 'long')!
+    const f = files.get(`python/${s.name}`)!
+    const { log } = honest(`python/${s.name}`, ON, 1)
+    let keys = 0
+    const cut = log.findIndex((e) => e[0] === 'k' && ++keys === 80) + 1
+    const forged: LogEntry[] = [...log.slice(0, cut), ['a', start(s.code), s.code.at(-1)!, 120]]
+    // The result the forged log gives, so the claim itself can't be what fails.
+    const replayed = replayLog(s, ON, rulesOf(f, true), forged, ENGINE_VERSION)
+    const claim = replayed.phase === 'done' ? (resultOf(replayed) as Claim) : { wpm: 0, rawWpm: 0, accuracy: 0, seconds: 0 }
+    expect(checkRun(f, ON, forged, claim, ENGINE_VERSION)).toEqual({ ok: false, reason: 'skipped-text' })
+  })
+
   it('a log for another snippet', () => {
     const f = fileOf()
     const other = [...files.values()].find((x) => x.language === 'python' && x.length === f.length)!
