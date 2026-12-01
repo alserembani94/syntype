@@ -1,0 +1,14 @@
+# Dependabot: security updates only, for npm.
+#
+# `open-pull-requests-limit: 0` turns off version updates (GitHub's documented way to say
+# "security updates only"); security updates still open pull requests and take their
+# settings (directory, schedule, labels) from this entry. They also need Dependabot
+# security updates switched on in the repository's settings (Security > Code security).
+# A pull request runs Verify like any branch; nothing merges on its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

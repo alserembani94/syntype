@@ -1,0 +1,33 @@
+# npm audit of the dependencies that ship (devDependencies left out), failing on
+# high or critical advisories. It reports only: `continue-on-error` keeps a finding
+# from marking the commit red, and nothing here blocks a deploy (Cloudflare builds
+# main itself). Read the job's log for what it found; Dependabot's security updates
+# (.github/dependabot.yml) open the fixes.
+#
+# No secret and no install: npm audit reads package-lock.json and asks the public
+# registry's advisory endpoint. The weekly run catches advisories published while
+# nothing was pushed.
+name: Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: npm audit --omit=dev --audit-level=high
