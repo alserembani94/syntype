@@ -12,6 +12,9 @@
       try {
         var theme = JSON.parse(localStorage.getItem('syntype:theme'))
         if (theme && theme !== 'system') document.documentElement.setAttribute('data-syntype-theme', theme)
+        // Its light or dark, for Tailwind's dark: variant (saveTheme keeps it; System has none and follows the computer).
+        var scheme = JSON.parse(localStorage.getItem('syntype:themeScheme'))
+        if (theme && theme !== 'system' && (scheme === 'light' || scheme === 'dark')) document.documentElement.setAttribute('data-scheme', scheme)
       } catch (e) {}
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

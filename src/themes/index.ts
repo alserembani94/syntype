@@ -68,9 +68,17 @@ export const themeAttrs = (id: string) =>
   id === SYSTEM_THEME ? {} : { 'data-syntype-theme': id, 'data-scheme': schemeOf(id) }
 
 /**
+ * Where the saved theme's scheme is kept (as `syntype:themeScheme`) beside the
+ * theme itself, for the boot scripts: each page's <script id="theme-boot">
+ * (index.html, admin.html, admin/gallery.html) can't look a theme up in
+ * THEMES, so it reads the scheme from here. themes.test.ts checks they agree.
+ */
+export const SCHEME_KEY = 'themeScheme'
+
+/**
  * Shows a theme on the page. Also used to preview one while the picker is open;
- * index.html applies the saved theme the same way before the first paint, from
- * the scheme saveTheme keeps beside it ('themeScheme').
+ * the pages' boot scripts apply the saved theme the same way before the first
+ * paint, from the scheme saveTheme keeps beside it (SCHEME_KEY).
  */
 export function applyTheme(id: string) {
   const root = document.documentElement
@@ -81,13 +89,20 @@ export function applyTheme(id: string) {
   else root.removeAttribute('data-scheme')
 }
 
-/** The saved theme. Also refreshes the scheme index.html boots with, for a theme saved before it was kept. */
-export function loadTheme() {
-  const id = getTheme(load('theme', SYSTEM_THEME)).id
-  if (load<Scheme | null>('themeScheme', null) !== (schemeOf(id) ?? null)) save('themeScheme', schemeOf(id) ?? null)
-  return id
-}
+export const loadTheme = () => getTheme(load('theme', SYSTEM_THEME)).id
 export function saveTheme(id: string) {
   save('theme', id)
-  save('themeScheme', schemeOf(id) ?? null)
+  save(SCHEME_KEY, schemeOf(id) ?? null)
+}
+
+/**
+ * Once per page load, from each entry (main.tsx, admin and gallery): saves the
+ * saved theme's scheme if it's missing or stale (a theme saved before the
+ * scheme was kept, so the next boot gets it right) and applies the saved
+ * theme, so data-scheme is right even where the boot script had no scheme.
+ */
+export function startTheme() {
+  const id = loadTheme()
+  if (load<Scheme | null>(SCHEME_KEY, null) !== (schemeOf(id) ?? null)) save(SCHEME_KEY, schemeOf(id) ?? null)
+  applyTheme(id)
 }

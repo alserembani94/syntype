@@ -19,6 +19,11 @@ export interface Filter {
 
 export type Visit = (page: Page, s: { state: State; theme: string; viewport: ViewportName }) => Promise<void>
 
+/** Stops the walk: a theme without a scheme would be shown with the wrong dark: styles. */
+function fail(message: string): never {
+  throw new Error(message)
+}
+
 async function openState(browser: Browser, state: State, viewport: ViewportName, theme: string) {
   const ctx = await browser.newContext({
     baseURL: BASE,
@@ -114,9 +119,9 @@ export async function walk(visit: Visit, filter: Filter = {}) {
           await page.evaluate(
             ({ id, scheme }) => {
               document.documentElement.setAttribute('data-syntype-theme', id)
-              document.documentElement.setAttribute('data-scheme', scheme ?? 'light')
+              document.documentElement.setAttribute('data-scheme', scheme)
             },
-            { id: theme, scheme: schemeOf(theme) },
+            { id: theme, scheme: schemeOf(theme) ?? fail(`no scheme for theme ${theme}`) },
           )
           await settle(page)
           await visit(page, { state, theme, viewport })

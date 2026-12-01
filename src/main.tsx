@@ -6,7 +6,9 @@ import { Toaster } from './components/composites/toast'
 import { RenderMark } from './lib/renderMark'
 import { loadLanguage } from './languages/catalog'
 import { startLanguageId } from './lib/address'
+import { startTheme } from './themes'
 
+startTheme()
 const root = document.getElementById('root')!
 
 // The first snippet needs its language's rules and text. The page preloads that file alongside

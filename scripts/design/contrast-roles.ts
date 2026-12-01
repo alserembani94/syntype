@@ -37,7 +37,7 @@ function roles(id: string): Record<string, string> {
 
 const dims = editorDims(read('src/styles/editor.css'))
 const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : null
-const report = THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => ({ id: t.id, name: t.name, vision: t.vision, roles: roles(t.id), wcag: t.wcag, rows: analyse(roles(t.id), t.scheme ?? 'light', dims, t.vision) }))
+const report = THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => ({ id: t.id, name: t.name, vision: t.vision, roles: roles(t.id), wcag: t.wcag, rows: analyse(roles(t.id), t.scheme!, dims, t.vision) }))
 if (out) writeFileSync(out, JSON.stringify(report, null, 1))
 for (const t of report) {
   const fails = t.rows.filter((r) => r.status === 'fail')
