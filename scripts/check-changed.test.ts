@@ -112,13 +112,24 @@ describe('plan', () => {
     ).toMatch(/Languages artifact.*og-image/)
   })
 
-  it('runs only the CLAUDE.md test for CLAUDE.md', () => {
-    expect(commands(modified('CLAUDE.md'))).toEqual(['npx vitest run src/test/claude-md.test.ts'])
+  it('runs only the CLAUDE.md test for CLAUDE.md, a doc or a skill', () => {
+    for (const file of ['CLAUDE.md', 'README.md', 'docs/backlog.md', '.claude/skills/release/deploy.md', 'scripts/visual/README.md'])
+      expect(commands(modified(file)), file).toEqual(['npx vitest run src/test/claude-md.test.ts'])
   })
 
   it('runs the language tests for a change to snippets alone, which nothing imports as a module', () => {
     const run = commands(modified('src/languages/python/snippets.txt'))
     expect(run).toEqual(['npx vitest run src/languages', 'npm run build:languages'])
+  })
+
+  it('reminds to run npm install first when the lockfile changed, and only then', () => {
+    const reminders = (changed: Changed[]) =>
+      plan(changed)
+        .filter((c) => c.kind === 'reminder')
+        .map((c) => c.command)
+    expect(reminders(modified('package-lock.json', 'src/lib/engine.ts'))[0]).toMatch(/^Run npm install .*package-lock\.json changed/)
+    expect(reminders(modified('package.json')).join()).not.toContain('npm install')
+    expect(reminders([{ path: 'package-lock.json', status: 'D' }]).join()).not.toContain('npm install')
   })
 
   it('reminds of the engine version for a change replay goes through', () => {
