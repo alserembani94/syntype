@@ -1,11 +1,8 @@
-import type { CompletionItem, Language, SuggestionKind, VocabularyPack } from '../types'
+import { items, type Language, type VocabularyPack } from '../types'
 import { meta } from './meta'
 import { parseSnippets } from '../snippets'
 import { python } from '../python'
 import raw from './snippets.txt?raw'
-
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
 
 /** Selenium's Python API, always on in this track. */
 const seleniumPack: VocabularyPack = {
@@ -34,6 +31,7 @@ const seleniumPack: VocabularyPack = {
 export const selenium: Language = {
   ...python,
   ...meta,
+  blurb: 'WebDriver waits, dropdowns, headless runs and page objects',
   completion: { ...python.completion, packs: [...(python.completion?.packs ?? []), seleniumPack] },
   snippets: parseSnippets(raw),
 }

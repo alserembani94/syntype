@@ -1,14 +1,5 @@
-import type { AutoClosingPair, HighlightRules } from '../languages/types'
+import { settingsOf, type AutoClosingPair, type HighlightRules } from '../languages/types'
 import { tokens } from './tokenize'
-
-/** VS Code's default `autoCloseBefore`: only auto-close when the next character is one of these. */
-const DEFAULT_AUTO_CLOSE_BEFORE = ';:.,=}])> \n\t'
-
-const DEFAULT_AUTO_CLOSING_PAIRS: AutoClosingPair[] = [
-  { open: '{', close: '}' },
-  { open: '[', close: ']' },
-  { open: '(', close: ')' },
-]
 
 /** Precomputed, per snippet: which opener closes where, and whether VS Code would auto-close it. */
 export interface Pairs {
@@ -33,7 +24,7 @@ interface PairSource {
  */
 export function computePairs(code: string, lang: PairSource): Pairs {
   const n = code.length
-  const pairs = lang.autoClosingPairs ?? DEFAULT_AUTO_CLOSING_PAIRS
+  const { autoClosingPairs: pairs, autoCloseBefore } = settingsOf(lang)
   const closeOf = new Array<number>(n).fill(-1)
   const allowed = new Array<boolean>(n).fill(false)
 
@@ -97,5 +88,5 @@ export function computePairs(code: string, lang: PairSource): Pairs {
     allowed[i] = ok
   }
 
-  return { closeOf, allowed, autoCloseBefore: lang.autoCloseBefore ?? DEFAULT_AUTO_CLOSE_BEFORE }
+  return { closeOf, allowed, autoCloseBefore }
 }

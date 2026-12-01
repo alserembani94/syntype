@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LANGUAGES } from '.'
-import { CATALOG, knownLanguageId, loadedLanguage, loadLanguage } from './catalog'
+import { LANGUAGE_FOLDERS, LANGUAGES } from '.'
+import { CATALOG, knownLanguageId, loadedLanguage, loadLanguage, ORDER } from './catalog'
+import { LANGUAGE_INDEX } from './snippetIndex'
+import type { LanguageInfo } from './types'
 
-const identity = (l: (typeof CATALOG)[number]) => ({
+const identity = (l: LanguageInfo) => ({
   id: l.id,
   name: l.name,
   category: l.category,
@@ -16,8 +18,14 @@ const identity = (l: (typeof CATALOG)[number]) => ({
 })
 
 describe('the language catalog', () => {
+  it('lists every language folder in ORDER, once', () => {
+    expect([...ORDER].sort()).toEqual([...LANGUAGE_FOLDERS].sort())
+    expect(new Set(ORDER).size).toBe(ORDER.length)
+  })
+
   it('lists every language, in the order of LANGUAGES, with the same identity and snippets', () => {
-    expect(CATALOG.map(identity)).toEqual(LANGUAGES.map(identity))
+    expect(CATALOG.map((l) => l.id)).toEqual(LANGUAGES.map((l) => l.id))
+    expect(LANGUAGE_INDEX.map(identity)).toEqual(LANGUAGES.map(identity))
   })
 
   it('loads each language as the same object LANGUAGES holds', async () => {
@@ -44,7 +52,24 @@ describe('the first load stays free of other languages', () => {
   })
 
   it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports languages only through the catalog and types', (_, f) => {
-    const imports = [...readFileSync(f, 'utf8').matchAll(/from\s+'([^']*languages(?:\/[a-z]+)*)'/g)].map((m) => m[1])
-    for (const path of imports) expect(path, `${path} in ${f}`).toMatch(/languages\/(catalog|types|snippets)$/)
+    const imports = [...readFileSync(f, 'utf8').matchAll(/from\s+'([^']*languages(?:\/[a-zA-Z]+)*)'/g)].map((m) => m[1])
+    for (const path of imports) expect(path, `${path} in ${f}`).toMatch(/languages\/(catalog|types|snippets|snippetIndex)$/)
+  })
+
+  // Every language's snippet names and lengths: for the views loaded on demand, not the first load.
+  const onDemand = ['components/LanguagePicker.tsx', 'components/RunsView.tsx', 'components/LeaderboardView.tsx']
+  it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports the snippet index only if it loads on demand', (rel, f) => {
+    if (/languages\/snippetIndex'/.test(readFileSync(f, 'utf8'))) expect(onDemand, rel).toContain(rel)
+  })
+
+  // A static import of one of those views anywhere in the first load would pull the index back in.
+  it.each(browserCode.map((f) => [relative(src, f), f]))('%s imports those views only lazily, or is one of them', (rel, f) => {
+    const code = readFileSync(f, 'utf8')
+    for (const view of onDemand) {
+      const name = view.replace(/^components\/|\.tsx$/g, '')
+      // Across lines too (import {\n  RunsView,\n} from …); type-only imports are erased, so they don't count.
+      const statically = new RegExp(`^import\\s+(?!type\\s)[^;'"]*?from\\s+'[^']*/${name}'`, 'm').test(code)
+      if (statically) expect(onDemand, `${rel} imports ${name}`).toContain(rel)
+    }
   })
 })

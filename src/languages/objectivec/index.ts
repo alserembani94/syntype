@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const objectivec: Language = {
   ...meta,
+  blurb: 'classes, categories, blocks and GCD, table views, NSURLSession and Auto Layout',
+  autoCloseSource: 'VS Code, `extensions/objective-c/language-configuration.json`',
   // Xcode's default indent; braces on the same line, as its templates write them.
   indentSize: 4,
   highlight: {

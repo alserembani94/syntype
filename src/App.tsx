@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { aidNames } from './lib/aids'
 import { pickSnippet } from './languages/snippets'
 import { CATALOG, languageInfo, loadedLanguage, loadLanguage } from './languages/catalog'
-import type { Language, Snippet, SnippetLength } from './languages/types'
+import { settingsOf, type Language, type Snippet, type SnippetLength } from './languages/types'
 import { lengthInAddress, onSite, startLanguageId } from './lib/address'
 import { useToast } from '@/components/composites/use-toast'
 import { enterAccepts, useTypingTest, type TestOptions } from './hooks/useTypingTest'
@@ -42,7 +42,7 @@ import { applyCodeFont, savedCodeFont, savedCodeSize } from './lib/fonts'
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })))
 const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })))
 import { applyTheme, getTheme, loadTheme, saveTheme } from './themes'
-import { isLeaderboardPath, isRunsPath, isSettingsPath, languageFromPath, languagePage, leaderboardPage, RUNS_PAGE, SETTINGS_PAGE } from './seo/site'
+import { isLeaderboardPath, isRunsPath, isSettingsPath, languageAddress, languageFromPath, leaderboardPage, RUNS_PAGE, SETTINGS_PAGE } from './seo/site'
 import { Results } from './components/Results'
 import { ownsKey } from './lib/keyTarget'
 import { Kbd } from '@/components/ui/kbd'
@@ -79,11 +79,11 @@ const viewInAddress = (): View =>
   !onSite ? 'type' : isRunsPath(location.pathname) ? 'runs' : isLeaderboardPath(location.pathname) ? 'board' : isSettingsPath(location.pathname) ? 'settings' : 'type'
 const BOARD_PAGE = leaderboardPage(CATALOG)
 const pageTitle = (v: View, languageId: string) =>
-  v === 'runs' ? RUNS_PAGE.title : v === 'board' ? BOARD_PAGE.title : v === 'settings' ? SETTINGS_PAGE.title : languagePage(languageInfo(languageId)).title
+  v === 'runs' ? RUNS_PAGE.title : v === 'board' ? BOARD_PAGE.title : v === 'settings' ? SETTINGS_PAGE.title : languageAddress(languageInfo(languageId)).title
 
 function showLanguageInAddress(id: string) {
   if (!onSite || isRunsPath(location.pathname) || isLeaderboardPath(location.pathname)) return
-  const page = languagePage(languageInfo(id))
+  const page = languageAddress(languageInfo(id))
   document.title = page.title
   try {
     if (location.pathname !== page.path) history.replaceState(null, '', page.path + location.search + location.hash)
@@ -236,7 +236,7 @@ export default function App() {
   // Keyboard: the whole page listens, so typing works without clicking first.
   const suggestOpen = !!state.suggest
   const enterAcceptsNow = enterAccepts(state)
-  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), openSettings: () => showView('settings'), setChord, phase, autoIndent, indentSize: language.indentSize ?? 2, indentWithTabs: !!language.indentWithTabs, suggestOpen, enterAccepts: enterAcceptsNow, next, retry, type, back, move, suggestNav, accept, dismiss }
+  const keyState = { view, toType: () => showView('type'), openLanguage: () => setPickerOpen(true), openTheme: () => setThemeOpen(true), openSettings: () => showView('settings'), setChord, phase, autoIndent, indentSize: settingsOf(language).indentSize, indentWithTabs: !!language.indentWithTabs, suggestOpen, enterAccepts: enterAcceptsNow, next, retry, type, back, move, suggestNav, accept, dismiss }
   const latest = useRef(keyState)
   useLayoutEffect(() => {
     latest.current = keyState
@@ -346,7 +346,7 @@ export default function App() {
     if (v === view) return
     setView(v)
     if (onSite) {
-      const page = v === 'runs' ? RUNS_PAGE : v === 'board' ? BOARD_PAGE : v === 'settings' ? SETTINGS_PAGE : languagePage(language)
+      const page = v === 'runs' ? RUNS_PAGE : v === 'board' ? BOARD_PAGE : v === 'settings' ? SETTINGS_PAGE : languageAddress(language)
       history.pushState(null, '', page.path)
       document.title = page.title
     }
@@ -484,7 +484,7 @@ export default function App() {
     start(target, { languageId: lang.id, length: target.length })
     setView('type')
     if (onSite) {
-      const page = languagePage(lang)
+      const page = languageAddress(lang)
       history.pushState(null, '', page.path)
       document.title = page.title
     }
@@ -567,14 +567,14 @@ export default function App() {
   const best = currentBests[currentKey]
 
   return (
-    <div className="mx-auto grid max-w-230 gap-4.5" style={{ '--tab-size': language.indentSize ?? 2 } as React.CSSProperties}>
+    <div className="mx-auto grid max-w-230 gap-4.5" style={{ '--tab-size': settingsOf(language).indentSize } as React.CSSProperties}>
       {/* Side ads on wide screens; they fade back while a snippet is being typed. */}
       {/* Rails sit in the margins either side of the 920px column, only where both fit; they fade back while typing. */}
       <AdSlot slot="rail" className={cn(RAIL, 'right-[calc(50%+500px)]', phase === 'running' && 'opacity-35')} />
       <AdSlot slot="rail" className={cn(RAIL, 'left-[calc(50%+500px)]', phase === 'running' && 'opacity-35')} />
       {pickerOpen && (
         <Suspense fallback={null}>
-          <LanguagePicker languages={CATALOG} currentId={languageId} onSelect={pickLanguage} onClose={closePicker} />
+          <LanguagePicker currentId={languageId} onSelect={pickLanguage} onClose={closePicker} />
         </Suspense>
       )}
       {aboutOpen && aboutSection && (
@@ -610,11 +610,11 @@ export default function App() {
 
       {view === 'board' ? (
         <Suspense fallback={<section className="grid gap-4" aria-busy="true" aria-label="Loading" />}>
-          <LeaderboardView languages={CATALOG} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} player={player.player} onType={typeSnippet} />
+          <LeaderboardView language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} player={player.player} onType={typeSnippet} />
         </Suspense>
       ) : view === 'runs' ? (
         <Suspense fallback={<section className="grid gap-4" aria-busy="true" aria-label="Loading" />}>
-          <RunsView languages={CATALOG} history={runHistory} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} inAddress={onSite} onType={typeSnippet} onSettings={() => showView('settings')} />
+          <RunsView history={runHistory} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} inAddress={onSite} onType={typeSnippet} onSettings={() => showView('settings')} />
         </Suspense>
       ) : view === 'settings' ? (
         <Suspense fallback={<section className="grid gap-4" aria-busy="true" aria-label="Loading" />}>
@@ -725,7 +725,7 @@ export default function App() {
                     {serviceLabel}
                   </span>
                 )}
-                <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {language.indentSize ?? 2}</span>
+                <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {settingsOf(language).indentSize}</span>
                 <span>UTF-8</span>
               </div>
             </section>

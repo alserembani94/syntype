@@ -11,6 +11,7 @@ import { AidTags } from './AidTags'
 import { LanguagePicker } from './LanguagePicker'
 import { LanguageButton, Mark, Muted, Note, Stat, TableSkeleton, ViewHead, ViewTitle } from './ViewParts'
 import { LENGTHS as SNIPPET_LENGTHS, type Language, type LanguageInfo, type SnippetLength } from '../languages/types'
+import { LANGUAGE_INDEX } from '../languages/snippetIndex'
 import { useLanguage } from '../hooks/useLanguage'
 import { AIDS } from '../lib/aids'
 import { snippetKey, type History, type StoredRun } from '../lib/history'
@@ -25,8 +26,6 @@ import { useAddressPlace, type AddressSpec } from '../hooks/useAddressPlace'
 const LENGTHS = SNIPPET_LENGTHS.map((l) => ({ id: l, label: l }))
 
 interface Props {
-  /** The catalog: names and snippet lists. The language shown loads in full, for its snippets' fingerprints. */
-  languages: LanguageInfo[]
   history: Promise<History | null>
   /** The app's language and length, shared by every view; changing them here changes them everywhere. */
   language: string
@@ -52,7 +51,10 @@ const ADDRESS: AddressSpec<{ snippet: string | null; replay: string | null }> = 
 }
 
 /** The personal board: every run kept on this device (docs/leaderboard.md). */
-export function RunsView({ languages, history, language, length, onLanguage, onLength, inAddress, onType, onSettings }: Props) {
+export function RunsView({ history, language, length, onLanguage, onLength, inAddress, onType, onSettings }: Props) {
+  // Names and snippet lists: the index arrives with this view, out of the first load. The
+  // language shown loads in full, for its snippets' fingerprints.
+  const languages = LANGUAGE_INDEX
   const [place, go] = useAddressPlace(ADDRESS, { language, length, onLanguage, onLength, inAddress })
   const [runs, setRuns] = useState<StoredRun[] | null>(null)
   const [store, setStore] = useState<History | null | undefined>(undefined)

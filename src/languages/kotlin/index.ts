@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const kotlin: Language = {
   ...meta,
+  blurb: 'data and sealed classes, null safety, collections, scope functions and coroutines',
+  autoCloseSource: 'Extensions mathiasfrohlich.Kotlin and fwcd.kotlin (identical pairs; VS Code has no built-in Kotlin support)',
   // Kotlin's coding conventions (and IntelliJ's default): 4 spaces, braces on the same line.
   indentSize: 4,
   highlight: {

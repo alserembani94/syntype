@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const python: Language = {
   ...meta,
+  blurb: 'list comprehensions, dataclasses and async functions',
+  autoCloseSource: 'VS Code, `extensions/python/language-configuration.json`',
   // PEP 8.
   indentSize: 4,
   highlight: {

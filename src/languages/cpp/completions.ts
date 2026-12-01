@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('vector array', 'class'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** A standard header, on when the snippet has `#include <name>`: its names follow `std::`. */
 function header(name: string, members: CompletionItem[], more: Record<string, CompletionItem[]> = {}): VocabularyPack {

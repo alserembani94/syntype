@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
-import { allPages, BLURBS, isRunsPath, isSitePath, languageFromPath, robotsTxt, SITE_URL, sitemapXml } from './site'
+import { allPages, isRunsPath, languageAddress, isSitePath, languageFromPath, robotsTxt, SITE_URL, sitemapXml } from './site'
 
 /** Longest title and description search results show without cutting them off. */
 export const MAX_TITLE = 60
@@ -14,8 +14,15 @@ export const DESCRIPTION = { min: 70, max: 160 }
 const pages = allPages(LANGUAGES)
 
 describe('SEO pages', () => {
-  it('every language has its own line on what its snippets cover, and no line is left over', () => {
-    expect(Object.keys(BLURBS).sort()).toEqual(LANGUAGES.map((l) => l.id).sort())
+  it("every language page says what that language's snippets cover", () => {
+    for (const l of LANGUAGES) expect(pages.find((p) => p.languageId === l.id)?.description, l.id).toContain(l.blurb)
+  })
+
+  it('the app gives a language the same address and title as its page', () => {
+    for (const l of LANGUAGES) {
+      const page = pages.find((p) => p.languageId === l.id)!
+      expect(languageAddress(l)).toEqual({ path: page.path, title: page.title })
+    }
   })
 
   it('there is a home page, one page per language and the leaderboard, each with its own address, title and description', () => {

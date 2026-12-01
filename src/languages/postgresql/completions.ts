@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('count sum', 'function'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type VocabularyPack } from '../types'
 
 export const TYPES =
   'integer int smallint bigint serial bigserial numeric decimal real text varchar char boolean bool date time timestamp timestamptz interval uuid json jsonb bytea'

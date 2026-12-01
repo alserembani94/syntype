@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const rust: Language = {
   ...meta,
+  blurb: 'structs, impl blocks, Result and iterators',
+  autoCloseSource: 'VS Code, `extensions/rust/language-configuration.json`',
   // rustfmt's default.
   indentSize: 4,
   highlight: {

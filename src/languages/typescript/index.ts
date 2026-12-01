@@ -12,6 +12,8 @@ const TS_KEYWORDS =
 
 export const typescript: Language = {
   ...meta,
+  blurb: 'interfaces, generics and an LRU cache, with type-aware autocomplete',
+  autoCloseSource: "VS Code, `extensions/typescript-basics/language-configuration.json` (as JavaScript's)",
   highlight: {
     ...javascript.highlight,
     keywords: [...javascript.highlight.keywords, ...TS_KEYWORDS],
@@ -21,6 +23,7 @@ export const typescript: Language = {
   completion: {
     wordChar: /[\w$]/,
     service: getTypeScriptService,
+    serviceName: 'TypeScript',
     serviceMode: 'typescript',
     // VS Code's TypeScript trigger characters, minus "/", "@", "<" and " "
     // (import paths, decorators, JSX), which no snippet needs yet.

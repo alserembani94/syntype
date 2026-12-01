@@ -57,14 +57,14 @@ const entry = (s) => {
     <p class="added">${s.added ? `Added ${esc(added(s))}` : 'Not committed yet'}</p>
   </header>
   <p class="style">${md(s.style?.style ?? '')}</p>
-  <p class="covers"><span class="label">Covers</span> ${md(s.style?.covers ?? '')}</p>
+  <p class="covers"><span class="label">Covers</span> ${md(s.covers)}</p>
   ${s.aliases.length ? `<p class="covers"><span class="label">Also found as</span> ${list(s.aliases)}</p>` : ''}
   <div class="specs">
     <section><h3>Formatting</h3><dl>
       <dt>Indent</dt><dd>${esc(s.indent)}</dd>
       <dt>Longest line</dt><dd>${s.maxLineLength} columns</dd>
     </dl></section>
-    <section><h3>Auto-close</h3><ul class="pairs">${s.autoClose.map(pairRow).join('')}</ul><p class="source">${md(s.autoCloseSource ?? '')}</p></section>
+    <section><h3>Auto-close</h3><ul class="pairs">${s.autoClose.map(pairRow).join('')}</ul><p class="source">${md(s.autoCloseSource)}</p></section>
     <section><h3>Highlighting</h3><dl>
       ${h.commands ? `<dt>Commands</dt><dd>${list(Object.keys(h.commands))}</dd>` : `<dt>Keywords</dt><dd>${h.keywords}${h.caseInsensitive ? ' <span class="muted">any case</span>' : ''}</dd><dt>Types</dt><dd>${h.types}</dd>`}
       <dt>Comments</dt><dd>${list(h.comments)}</dd>
@@ -184,7 +184,7 @@ footer { font-size: 0.84rem; color: var(--muted); max-width: 75ch; }
   </nav>
   ${overview}
   <div class="entries">${specs.map(entry).join('')}</div>
-  <footer>Rules: ✓ applies, ~ applies with an exception, – doesn't apply. They're defined in CLAUDE.md (Language rules) and checked for every language by <code>src/languages/conformance.test.ts</code>; this page lists which apply, the tests check them.</footer>
+  <footer>Rules: ✓ applies, ~ applies with an exception, – doesn't apply. They're defined in CLAUDE.md (Language rules) and checked for every language by <code>src/test/conformance.ts</code>; this page lists which apply, the tests check them.</footer>
 </div>
 <script>
 const buttons = [...document.querySelectorAll('[data-filter]')]

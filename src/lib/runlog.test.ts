@@ -1,12 +1,13 @@
 /**
  * Run logs: replaying a recorded log, with suggestions off, must rebuild the
  * same run and result for every snippet. The server will rely on this to
- * check submitted runs (docs/leaderboard.md), so it's checked for every
- * snippet of every language, with and without each typing aid.
+ * check submitted runs (docs/leaderboard.md), so every snippet of every
+ * language is replayed with every aid on, and each other aid combination on
+ * one snippet of each length per language (onePerLength).
  */
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
-import { hasService, play, type Aids } from '../test/harness'
+import { hasService, onePerLength, play, type Aids } from '../test/harness'
 import { decodeLog, encodeLog, fingerprint, resultOf } from './runcore'
 import { recordRun, replay } from './runlog'
 import { counts } from './engine'
@@ -53,8 +54,8 @@ describe('replaying a run log rebuilds the run', () => {
     ['no autocomplete', { autoIndent: true, autoClose: true, autocomplete: false }],
     ['no aids at all', { autoIndent: false, autoClose: false, autocomplete: false }],
   ]
-  // One language of each kind is enough here; the full matrix runs above with every aid on.
-  const sample = snippets.filter(([, lang]) => ['typescript', 'python', 'go', 'cobol', 'brainfuck'].includes(lang.id))
+  // One snippet of each length per language is enough here; every snippet replays above with every aid on.
+  const sample = snippets.filter(([, lang, s]) => onePerLength(lang).includes(s))
   describe.each(variations)('with %s', (_, aids) => {
     it.each(sample)('%s', (_, lang, s) => {
       const original = play(lang, s, { acceptSuggestions: aids.autocomplete, service: hasService(lang), aids, typist: { seed: 5, typos: 0.03 } })

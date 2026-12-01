@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const c: Language = {
   ...meta,
+  blurb: 'pointers, structs, malloc and realloc, file I/O, qsort and a hash table',
+  autoCloseSource: 'VS Code, `extensions/cpp/language-configuration.json`',
   // VS Code's default, and K&R style as most C outside the Linux kernel is written.
   indentSize: 4,
   highlight: {

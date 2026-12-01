@@ -1,7 +1,7 @@
 /**
  * TypeScript's language service, as JavaScript and TypeScript use it: what it
  * offers in specific situations. Playthroughs of every snippet live in
- * src/languages/conformance.test.ts.
+ * src/test/conformance.ts (run by src/languages/conformance.*.test.ts).
  */
 import { describe, expect, it } from 'vitest'
 import type { ServiceResponse } from '../service'

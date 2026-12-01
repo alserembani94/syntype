@@ -12,5 +12,6 @@ import raw from './snippets.txt?raw'
 export const playwright: Language = {
   ...typescript,
   ...meta,
+  blurb: 'locators, web-first assertions, fixtures and page objects',
   snippets: parseSnippets(raw),
 }

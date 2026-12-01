@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('append extend pop', 'method'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type CompletionItem, type VocabularyPack } from '../types'
 
 /** Matches `import x` and `from x import ...` for a module (or a dotted submodule of it). */
 const imports = (module: string) => new RegExp(`^\\s*(?:import|from)\\s+${module.replace('.', '\\.')}\\b`, 'm')

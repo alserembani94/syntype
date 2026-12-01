@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const csharp: Language = {
   ...meta,
+  blurb: 'records, LINQ, async/await, pattern matching and generic repositories',
+  autoCloseSource: 'VS Code, `extensions/csharp/language-configuration.json`',
   // The .NET convention (and dotnet format's default); braces on their own line (Allman).
   indentSize: 4,
   highlight: {

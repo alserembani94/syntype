@@ -11,6 +11,8 @@ const TYPES = 'int float string bool void mixed never iterable object'
 
 export const php: Language = {
   ...meta,
+  blurb: 'classes, enums, JSON responses and a repository class',
+  autoCloseSource: 'VS Code, `extensions/php/language-configuration.json`',
   // PSR-12.
   indentSize: 4,
   highlight: {

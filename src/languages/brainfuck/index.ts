@@ -5,6 +5,8 @@ import raw from './snippets.txt?raw'
 
 export const brainfuck: Language = {
   ...meta,
+  blurb: 'eight-symbol programs, from Hello World to uppercase conversion',
+  autoCloseSource: 'Extension attilabuti.brainfuck-syntax',
   indentSize: 2,
   highlight: {
     keywords: [],

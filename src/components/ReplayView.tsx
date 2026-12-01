@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Language, Snippet } from '../languages/types'
+import { settingsOf, type Language, type Snippet } from '../languages/types'
 import type { LogEntry, TypingAids } from '../lib/runcore'
 import { buildReplay, frameAt, type Replay } from '../lib/replay'
 import { duration, speed as runSpeed } from '../lib/format'
@@ -96,7 +96,7 @@ export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }:
           current={`replay${by ? ` of ${by}` : ''} from ${when}`}
         />
       </ViewHead>
-      <div className="pane replay" style={{ '--tab-size': lang.indentSize ?? 2 } as React.CSSProperties}>
+      <div className="pane replay" style={{ '--tab-size': settingsOf(lang).indentSize } as React.CSSProperties}>
         <div className="tabbar">
           <div className="tab">
             <span className="dot" />

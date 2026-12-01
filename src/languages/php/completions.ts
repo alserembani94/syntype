@@ -1,8 +1,4 @@
-import type { CompletionItem, SuggestionKind, VocabularyPack } from '../types'
-
-/** Shorthand: items('count strlen', 'function'). */
-const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+import { items, type VocabularyPack } from '../types'
 
 /** PHP's built-in functions, classes and constants: always available, no imports. */
 const builtins: VocabularyPack = {

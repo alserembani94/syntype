@@ -6,6 +6,8 @@ import raw from './snippets.txt?raw'
 
 export const go: Language = {
   ...meta,
+  blurb: 'structs, slices, interfaces and error handling',
+  autoCloseSource: 'VS Code, `extensions/go/language-configuration.json`',
   // gofmt indents with tabs; they display 4 columns wide.
   indentWithTabs: true,
   indentSize: 4,
