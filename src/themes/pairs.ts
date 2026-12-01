@@ -77,6 +77,7 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Text', name: 'Secondary text on muted', fg: 'muted-foreground', bg: 'muted', kind: 'text', where: 'the status bar, Kbd keys, the tab bar' },
   { group: 'Text', name: 'Secondary text on a dialog footer', fg: 'muted-foreground', bg: m('muted', 0.5, 'popover'), kind: 'text', where: 'dialog footers (bg-muted/50)' },
   { group: 'Text', name: 'Text in a tooltip', fg: 'background', bg: 'foreground', kind: 'text', where: 'tooltips (inverted)' },
+  { group: 'Text', name: 'Text on a chosen option card', fg: 'foreground', bg: m('primary', 0.1, 'background'), kind: 'text', where: 'Settings: the chosen theme and font cards and their WCAG AA badge (bg-primary/5–10)' },
   { group: 'Text', name: 'Typing-aid tag that is off', fg: 'muted-foreground', bg: 'card', kind: 'text', where: 'My runs and board tables (struck through)' },
 
   // ——— Brand, state and status as text ———

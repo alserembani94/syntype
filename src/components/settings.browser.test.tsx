@@ -131,3 +131,20 @@ test('the theme dialog is themes only, with a way to the rest of the settings', 
   await page.getByRole('button', { name: /More settings/ }).click()
   expect(onSettings).toHaveBeenCalled()
 })
+
+test.each([
+  [390, 'phone', 3],
+  [1280, 'desktop', 8],
+])('the preview stays in view while the settings scroll (%i px, %s), with %i lines', async (width, _, lines) => {
+  await page.viewport(width, 800)
+  const code = Array.from({ length: 12 }, (_, i) => (i === 6 ? `// note ${i}` : `const v${i} = ${i}`)).join('\n')
+  const { ui } = settings({ sample: { name: 'hello.js', code, language: 'JavaScript', highlight: { keywords: ['const'], comment: '//' } as never } })
+  await mount(ui)
+  const preview = page.getByRole('region', { name: 'Preview' }).element()
+  expect(preview.querySelector('.gutter')!.textContent!.split('\n')).toHaveLength(lines)
+  page.getByRole('heading', { name: 'Data on this device' }).element().scrollIntoView({ block: 'end' })
+  await new Promise((r) => requestAnimationFrame(() => r(null)))
+  const box = preview.getBoundingClientRect()
+  expect(box.top).toBeGreaterThanOrEqual(0)
+  expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
+})

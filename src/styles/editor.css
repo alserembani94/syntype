@@ -68,6 +68,8 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
  * focus or is typed into. The gutter and code are placed explicitly, so it takes no grid cell.
  */
 .hidden-input { position: sticky; top: 0; left: 0; grid-area: 1 / 1 / 2 / -1; align-self: start; justify-self: start; opacity: 0; width: 1px; height: 1px; margin-bottom: -1px; border: 0; padding: 0; resize: none; }
+/* Settings' preview: a few lines, always as tall as the largest code size makes them, so changing font or size never moves the page. */
+.preview .scroller { min-height: 0; max-height: none; padding: 10px 0; height: calc(var(--code-base) * 1.125 * 1.75 * var(--preview-lines) + 20px); }
 .scroller > .gutter { grid-area: 1 / 1; }
 .scroller > .code { grid-area: 1 / 2; }
 

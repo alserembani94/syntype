@@ -26,6 +26,8 @@ interface Props {
   smoothCaret?: boolean
   /** Keep text that came from suggestions marked, as Review does (replays). */
   markSuggested?: boolean
+  /** The number of the first line shown (a window of a longer snippet, as in Settings' preview). */
+  firstLine?: number
 }
 
 /** Kept in the hidden textarea so a mobile Backspace still fires an input event. */
@@ -50,6 +52,7 @@ export const CodeView = memo(function CodeView({
   touch = false,
   smoothCaret = false,
   markSuggested = false,
+  firstLine = 1,
 }: Props) {
   const readOnly = !inputRef
   const classes = useMemo(() => tokenize(code, highlight), [code, highlight])
@@ -167,7 +170,7 @@ export const CodeView = memo(function CodeView({
           />
         )}
         <pre className="gutter" aria-hidden="true">
-          {Array.from({ length: lineCount }, (_, i) => i + 1).join('\n')}
+          {Array.from({ length: lineCount }, (_, i) => i + firstLine).join('\n')}
         </pre>
         <pre className="code" key={code} ref={codeRef}>
           {/* Inside the code, so they share its coordinates (each letter's offsetLeft/Top). */}
