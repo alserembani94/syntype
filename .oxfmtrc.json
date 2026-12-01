@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 180,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "embeddedLanguageFormatting": "off",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "worker/worker-configuration.d.ts",
+    "**/*.snap",
+    "**/__snapshots__/**",
+    "src/design/sources/**",
+    "package-lock.json",
+    ".visual/**",
+    "dist*/**",
+    ".wrangler/**",
+    ".claude/**",
+    "src/components/ui/**",
+    "**/*.css",
+    "**/*.md",
+    "**/*.html",
+    "src/lib/golden-logs.json",
+    "scripts/visual/fixtures/**",
+    "skills-lock.json"
+  ]
+}
