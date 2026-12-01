@@ -13,8 +13,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { LANGUAGES } from '../../src/languages'
 import type { Language, Snippet } from '../../src/languages/types'
-import { computePairs } from '../../src/lib/pairs'
-import { fingerprint, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { snippetRules } from '../../src/lib/runlog'
+import { ENGINE_VERSION, fingerprint, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { honestRun } from '../../src/test/harness'
 import { aidsOf } from '../../src/lib/aids'
 import { packLog } from '../../worker/lib/logs'
@@ -30,7 +30,7 @@ const hex = (b: Uint8Array) => `X'${Buffer.from(b).toString('hex')}'`
 /** A run's result, replayed exactly as the server would. */
 function played(l: Language, s: Snippet, aids: TypingAids, seed: number, speed: number) {
   const run = honestRun(l, s, aids, { seed, speed })
-  const r = resultOf(replayLog({ name: s.name, code: s.code, length: s.length }, aids, aids.autoClose ? computePairs(s.code, l) : undefined, run.log))
+  const r = resultOf(replayLog({ name: s.name, code: s.code, length: s.length }, aids, snippetRules(l, s.code, aids.autoClose), run.log, ENGINE_VERSION))
   return { log: run.log, wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, consistency: r.consistency, seconds: r.seconds }
 }
 

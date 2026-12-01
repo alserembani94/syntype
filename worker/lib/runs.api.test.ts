@@ -7,6 +7,7 @@ import { handle, SESSION_COOKIE } from './api'
 import type { Db } from './db'
 import { LOGS_KEPT } from './runs'
 import { unpackLog } from './logs'
+import { ENGINE_VERSION } from '../../src/lib/runcore'
 import { deps, env, fpOf, named, nextId, providers, PYTHON, RUN_AIDS, runHelpers, signIn, SITE, turnstile, setUpApi, type Answer } from './test-api'
 
 setUpApi()
@@ -62,6 +63,25 @@ describe('submitting runs', () => {
     // The same token can't submit twice.
     const again = await post('/api/runs', p.session, { token, aids: AIDS, log: run.log, result: run.result, turnstile: 'person' }, new Date(t0 + run.duration + 2000))
     expect(again.status).toBe(409)
+  })
+
+  it('keeps the engine version with the log, and the rules with the snippet version', async () => {
+    const p = await named('versioned')
+    const run = await submit(p.session, honestRun(1.4, 71))
+    expect(run.body).toMatchObject({ accepted: true, best: true })
+    expect(await db.prepare('SELECT engine FROM logs WHERE run_id = ?').bind(run.body.runId).first()).toEqual({ engine: ENGINE_VERSION })
+    const version = await db.prepare('SELECT pairs, word_char FROM snippet_versions WHERE fingerprint = ?').bind(fp).first<{ pairs: string; word_char: string }>()
+    const file = env.snippetData.get(fp)!
+    expect(JSON.parse(version!.pairs)).toEqual(file.pairs)
+    expect(version!.word_char).toBe(file.wordChar)
+
+    // A page from before engine versions sends none: its run is version 1 (honest runs never word-delete, so both replay alike).
+    const q = await named('unversioned')
+    const old = await submit(q.session, honestRun(1.45, 72), { engine: null })
+    expect(old.body).toMatchObject({ accepted: true })
+    expect(await db.prepare('SELECT engine FROM logs WHERE run_id = ?').bind(old.body.runId).first()).toEqual({ engine: 1 })
+    // An engine this server doesn't know is turned away before any replay.
+    for (const engine of [ENGINE_VERSION + 1, 0, 1.5]) expect((await submit(q.session, honestRun(1, 73), { engine })).status).toBe(400)
   })
 
   it('a slower run keeps the best; a faster one replaces it and its log', async () => {

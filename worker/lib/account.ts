@@ -75,7 +75,7 @@ export async function deleteMyRun(db: Db, player: PlayerRow, runId: string) {
 export async function myData(db: Db, player: PlayerRow, now: Date) {
   const [bests, logs, reports, about, actions] = await Promise.all([
     db.prepare('SELECT fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at FROM bests WHERE player_id = ? ORDER BY fingerprint, aids').bind(player.id).all(),
-    db.prepare('SELECT run_id, fingerprint, log, created_at FROM logs WHERE player_id = ?').bind(player.id).all<{ run_id: string; fingerprint: string; log: ArrayBuffer; created_at: string }>(),
+    db.prepare('SELECT run_id, fingerprint, log, engine, created_at FROM logs WHERE player_id = ?').bind(player.id).all<{ run_id: string; fingerprint: string; log: ArrayBuffer; engine: number; created_at: string }>(),
     db.prepare('SELECT target_player_id, target_run_id, reason, note, status, created_at FROM reports WHERE reporter_id = ? ORDER BY created_at').bind(player.id).all(),
     db
       .prepare("SELECT target_run_id AS run_id, reason, CASE WHEN source = 'auto' THEN note END AS note, source, status, created_at FROM reports WHERE target_player_id = ? ORDER BY created_at")
@@ -100,7 +100,7 @@ export async function myData(db: Db, player: PlayerRow, now: Date) {
       lastSeenAt: player.last_seen_at,
     },
     bests: bests.results,
-    logs: await Promise.all(logs.results.map(async (l) => ({ runId: l.run_id, fingerprint: l.fingerprint, createdAt: l.created_at, log: await unpackLog(l.log) }))),
+    logs: await Promise.all(logs.results.map(async (l) => ({ runId: l.run_id, fingerprint: l.fingerprint, createdAt: l.created_at, engine: l.engine, log: await unpackLog(l.log) }))),
     reportsMade: reports.results,
     reportsAboutYou: about.results,
     moderatorActions: actions.results,

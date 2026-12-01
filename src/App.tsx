@@ -10,11 +10,11 @@ import { isTouch, usePageFocus } from './hooks/usePageFocus'
 import { MIN_ACCURACY_FOR_BEST, summarize } from './lib/stats'
 import { atPending, caretPosition } from './lib/engine'
 import { buildSuggestConfig } from './lib/suggest'
-import { computePairs } from './lib/pairs'
+import { ENGINE_VERSION, engineOptions } from './lib/runcore'
 import { load, save } from './lib/storage'
 import { migrateBests, savedLength, type Bests } from './lib/settings'
 import { openHistory } from './lib/history'
-import { recordRun } from './lib/runlog'
+import { recordRun, snippetRules } from './lib/runlog'
 import { useSubmission } from './hooks/useSubmission'
 import type { Player } from './lib/account'
 import { CHORD_TIMEOUT_MS, keyLabels, shortcut, shortcutText } from './lib/shortcuts'
@@ -66,9 +66,8 @@ const runOptions = (snippet: Snippet, s: Settings): TestOptions => {
   // The current language: loaded before the app starts, or before switching to it.
   const lang = loadedLanguage(s.languageId)
   return {
-    autoIndent: s.autoIndent,
-    autoClose: s.autoClose,
-    pairs: s.autoClose ? computePairs(snippet.code, lang) : undefined,
+    // The engine as recordRun records it (ENGINE_VERSION), with the language's pairs and word characters.
+    ...engineOptions(s, snippetRules(lang, snippet.code, s.autoClose), ENGINE_VERSION),
     suggest: s.autocomplete ? buildSuggestConfig(snippet.code, lang) : null,
   }
 }

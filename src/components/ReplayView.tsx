@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Language, Snippet } from '../languages/types'
-import type { LogEntry, TypingAids } from '../lib/runcore'
+import type { LogEntry, SnippetRules, TypingAids } from '../lib/runcore'
 import { buildReplay, frameAt, type Replay } from '../lib/replay'
 import { duration, speed as runSpeed } from '../lib/format'
 import { PauseIcon, PlayIcon, XIcon } from 'lucide-react'
@@ -15,8 +15,10 @@ import { Note, ViewHead } from './ViewParts'
 interface Props {
   lang: Language
   snippet: Snippet
-  /** The run's numbers, as shown above the replay. */
-  run: { wpm: number; accuracy: number; finishedAt: string; aids: TypingAids }
+  /** The run's numbers, as shown above the replay, and the engine version it was typed with. */
+  run: { wpm: number; accuracy: number; finishedAt: string; aids: TypingAids; engine: number }
+  /** The rules kept with the snippet (an archived board's); missing, the language's as they are today. */
+  rules?: SnippetRules
   /** Its keystrokes, if they were kept. */
   loadLog: () => Promise<LogEntry[] | undefined>
   crumbs: string[]
@@ -28,20 +30,20 @@ interface Props {
 const SPEEDS = (['0.5', '1', '2', '4'] as const).map((s) => ({ id: s, label: `${s}×` }))
 
 /** Plays a run back in the editor at its own pace, mistakes and all. */
-export function ReplayView({ lang, snippet, run, loadLog, crumbs, by, onClose }: Props) {
+export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onClose }: Props) {
   const [replay, setReplay] = useState<Replay | null | 'missing'>(null)
   const loadRef = useRef(loadLog)
-  const { aids } = run
+  const { aids, engine } = run
   useEffect(() => {
     let live = true
     loadRef
       .current()
       .catch(() => undefined)
-      .then((log) => live && setReplay(log ? buildReplay(lang, snippet, aids, log) : 'missing'))
+      .then((log) => live && setReplay(log ? buildReplay(lang, snippet, aids, log, { engine, rules }) : 'missing'))
     return () => {
       live = false
     }
-  }, [lang, snippet, aids])
+  }, [lang, snippet, aids, engine, rules])
 
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(true)

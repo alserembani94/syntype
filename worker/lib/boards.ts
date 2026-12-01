@@ -11,7 +11,7 @@
 import type { Db } from './db'
 import { AHEAD, ORDER, VISIBLE } from './sql'
 import type { Assets } from './runs'
-import { SNIPPET_DATA_PATH, type SnippetIndexEntry } from '../../src/lib/snippetfiles'
+import { SNIPPET_DATA_PATH, type CompactPairs, type SnippetIndexEntry } from '../../src/lib/snippetfiles'
 import type { SnippetLength } from '../../src/languages/types'
 import type { Board, BoardReplay, BoardRow, LanguageBoards } from '../../src/lib/apiTypes'
 
@@ -135,7 +135,7 @@ export async function myPlace(db: Db, playerId: string, fingerprint: string, aid
 export async function runForReplay(db: Db, runId: string, opts: { admin: boolean }): Promise<(Omit<BoardReplay, 'log'> & { log: ArrayBuffer }) | null> {
   const row = await db
     .prepare(
-      `SELECT l.log, b.player_id, p.name, b.wpm, b.accuracy, b.run_aids, b.finished_at, b.fingerprint, v.language, v.name AS snippet, v.length, v.code
+      `SELECT l.log, l.engine, b.player_id, p.name, b.wpm, b.accuracy, b.run_aids, b.finished_at, b.fingerprint, v.language, v.name AS snippet, v.length, v.code, v.pairs, v.word_char
        FROM logs l
        -- By the primary key: a kept log always belongs to its player's overall ('any') best on that snippet.
        JOIN bests b ON b.player_id = l.player_id AND b.fingerprint = l.fingerprint AND b.aids = 'any' AND b.run_id = l.run_id
@@ -147,6 +147,7 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
     .bind(runId)
     .first<{
       log: ArrayBuffer
+      engine: number
       player_id: string
       name: string
       wpm: number
@@ -158,6 +159,8 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
       snippet: string
       length: SnippetLength
       code: string
+      pairs: string | null
+      word_char: string | null
     }>()
   if (!row) return null
   return {
@@ -167,7 +170,15 @@ export async function runForReplay(db: Db, runId: string, opts: { admin: boolean
     accuracy: row.accuracy,
     aids: row.run_aids,
     finishedAt: row.finished_at,
-    snippet: { fingerprint: row.fingerprint, language: row.language, name: row.snippet, length: row.length, code: row.code },
+    snippet: {
+      fingerprint: row.fingerprint,
+      language: row.language,
+      name: row.snippet,
+      length: row.length,
+      code: row.code,
+      rules: row.pairs !== null && row.word_char !== null ? { pairs: JSON.parse(row.pairs) as CompactPairs, wordChar: row.word_char } : null,
+    },
+    engine: row.engine,
     log: row.log,
   }
 }

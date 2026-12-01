@@ -21,6 +21,7 @@ function run(over: Partial<StoredRun> = {}): StoredRun {
     consistency: 80,
     seconds: 30,
     finishedAt: new Date(Date.UTC(2026, 10, 20, 10, n)).toISOString(),
+    engine: 1,
     hasLog: true,
     ...over,
   }

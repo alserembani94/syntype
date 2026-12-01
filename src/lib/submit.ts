@@ -5,8 +5,7 @@
  * run's record with it when it finishes.
  */
 import type { RunRecord } from './runlog'
-import type { SubmittedRun } from './apiTypes'
-import { api } from './http'
+import { call } from './http'
 
 /** What happened to a run sent to the leaderboard, as kept with it in local history. */
 export type Submission =
@@ -16,19 +15,20 @@ export type Submission =
 
 /** A run token for the snippet with this fingerprint, or null if the leaderboard can't be reached. */
 export async function requestRunToken(fingerprint: string): Promise<string | null> {
-  const r = await api<{ token: string }>('/api/runs/start', { body: { fingerprint } })
+  const r = await call('POST /api/runs/start', { body: { fingerprint } })
   return r.ok ? r.body.token : null
 }
 
 export async function submitRun(record: RunRecord, token: string, turnstile: string): Promise<Submission> {
   const at = new Date().toISOString()
-  const r = await api<{ accepted: true } & SubmittedRun>('/api/runs', {
+  const r = await call('POST /api/runs', {
     body: {
       token,
       aids: record.aids,
       log: record.log,
       result: { wpm: record.wpm, rawWpm: record.rawWpm, accuracy: record.accuracy, seconds: record.seconds },
       turnstile,
+      engine: record.engine,
     },
   })
   if (r.ok) return { status: 'accepted', at, runId: r.body.runId, rank: r.body.rank, best: r.body.best, bestForAids: r.body.bestForAids }

@@ -3,11 +3,14 @@
  * a run"). The build writes one file per snippet, dist/data/snippets/<fingerprint>.json,
  * plus an index of every current snippet; the Worker reads them through its
  * static assets to replay a submitted run against the exact text, and its
- * auto-close pairs, that the game used. A fingerprint the files don't have is
- * not a snippet the game offers, so it can't be submitted.
+ * auto-close pairs and word characters (SnippetRules), that the game used. A
+ * fingerprint the files don't have is not a snippet the game offers, so it
+ * can't be submitted. The server keeps the rules with each snippet version it
+ * sees (snippet_versions), so an archived board's replays keep them too.
  */
 import { computePairs, type Pairs } from './pairs'
-import { fingerprint } from './runcore'
+import { wordCharOf } from './suggest'
+import { fingerprint, type SnippetRules } from './runcore'
 import type { Language, SnippetLength } from '../languages/types'
 
 export const SNIPPET_DATA_PATH = '/data/snippets'
@@ -28,6 +31,8 @@ export interface SnippetFile {
   length: SnippetLength
   code: string
   pairs: CompactPairs
+  /** The language's word characters, as a RegExp source (SnippetRules.wordChar). */
+  wordChar: string
 }
 
 export interface SnippetIndexEntry {
@@ -65,8 +70,15 @@ export async function snippetFiles(languages: Language[]): Promise<SnippetFile[]
         length: s.length,
         code: s.code,
         pairs: compactPairs(computePairs(s.code, lang)),
+        wordChar: wordCharOf(lang).source,
       })
     }
   }
   return files
 }
+
+/** The rules a snippet's runs replay with, from what was kept with it: its snippet file, or its snippet_versions row. */
+export const rulesOf = (kept: { code: string; pairs: CompactPairs; wordChar: string }, autoClose = true): SnippetRules => ({
+  pairs: autoClose ? expandPairs(kept.pairs, kept.code.length) : undefined,
+  wordChar: kept.wordChar,
+})

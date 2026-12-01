@@ -4,9 +4,9 @@
  * suggestion engine) against the snippet's exact text, and looks for typing no
  * person could do. Pure, so the tests can run it on every snippet.
  */
-import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { ENGINE_VERSION, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { MIN_ACCURACY_FOR_BEST } from '../../src/lib/stats'
-import { expandPairs, type SnippetFile } from '../../src/lib/snippetfiles'
+import { rulesOf, type SnippetFile } from '../../src/lib/snippetfiles'
 
 /** The result a run claims (from the game's RunRecord). */
 export interface Claim {
@@ -131,15 +131,18 @@ export function humanProblem(log: LogEntry[]): Rejection | null {
 
 const close = (a: number, b: number, by: number) => typeof b === 'number' && Number.isFinite(b) && Math.abs(a - b) <= by
 
-/** Replays and checks a run: its numbers as the server worked them out, or why it's rejected. */
-export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, claim: Claim): { ok: true; run: Checked } | { ok: false; reason: Rejection } {
+/**
+ * Replays and checks a run: its numbers as the server worked them out, or why
+ * it's rejected. `engine` is the engine version the game typed it with
+ * (runcore.ts, ENGINE_VERSION), already checked to be one this code knows.
+ */
+export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, claim: Claim, engine = ENGINE_VERSION): { ok: true; run: Checked } | { ok: false; reason: Rejection } {
   if (!validLog(log, aids)) return { ok: false, reason: 'invalid-log' }
   if (log.length > maxEntries(snippet.code)) return { ok: false, reason: 'too-long' }
   const durationMs = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)
   if (durationMs > MAX_RUN_MINUTES * 60_000) return { ok: false, reason: 'too-long' }
 
-  const pairs = aids.autoClose ? expandPairs(snippet.pairs, snippet.code.length) : undefined
-  const state = replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, pairs, log)
+  const state = replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, rulesOf(snippet, aids.autoClose), log, engine)
   if (state.phase !== 'done') return { ok: false, reason: 'not-finished' }
   const r = resultOf(state)
   if (!close(r.wpm, claim.wpm, 1) || !close(r.rawWpm, claim.rawWpm, 1) || !close(r.accuracy, claim.accuracy, 1) || !close(r.seconds, claim.seconds, 1)) {

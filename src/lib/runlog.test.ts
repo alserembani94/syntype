@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../languages'
 import { hasService, play, type Aids } from '../test/harness'
-import { decodeLog, encodeLog, fingerprint, resultOf } from './runcore'
+import { decodeLog, ENGINE_VERSION, encodeLog, fingerprint, resultOf } from './runcore'
 import { recordRun, replay } from './runlog'
 import { counts } from './engine'
 import type { TestState } from './typing'
@@ -110,7 +110,7 @@ describe('run records', () => {
     const end = play(lang, s, { acceptSuggestions: true, service: false, typist: { seed: 9, typos: 0.02 } })
     const aids = { autoIndent: true, autoClose: true, autocomplete: true }
     const r = await recordRun(lang, end, aids, new Date('2026-11-25T12:00:00Z'))
-    expect(r).toMatchObject({ language: 'python', snippet: s.name, length: s.length, aids, finishedAt: '2026-11-25T12:00:00.000Z' })
+    expect(r).toMatchObject({ language: 'python', snippet: s.name, length: s.length, aids, finishedAt: '2026-11-25T12:00:00.000Z', engine: ENGINE_VERSION })
     expect(r.wpm).toBeCloseTo(resultOf(end).wpm, 6)
     expect(r.fingerprint).toBe(await fingerprint(s.code))
     expectSameRun(replay(lang, s, aids, r.log), end)

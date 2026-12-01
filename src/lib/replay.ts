@@ -9,9 +9,9 @@
  * forward from there, and a jump starts from the nearest snapshot, rebuilding
  * at most that many changes through the same reducer that made them.
  */
-import { decodeLog, type LogEntry, type TypingAids } from './runcore'
+import { decodeLog, engineOptions, type LogEntry, type SnippetRules, type TypingAids } from './runcore'
 import { init, reducer, type LoggedAction, type TestState } from './typing'
-import { computePairs } from './pairs'
+import { snippetRules } from './runlog'
 import type { Run } from './engine'
 import type { Language, Snippet } from '../languages/types'
 
@@ -34,8 +34,14 @@ export interface Replay {
   frame(index: number): Frame
 }
 
-export function buildReplay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[]): Replay {
-  const options = { autoIndent: aids.autoIndent, autoClose: aids.autoClose, pairs: aids.autoClose ? computePairs(snippet.code, lang) : undefined, suggest: null }
+/**
+ * `engine` is the engine version the log was typed with. `rules` are the ones kept
+ * with the snippet, as an archived board's replay sends them; missing, they're
+ * worked out from `lang` as it is today.
+ */
+export function buildReplay(lang: Language, snippet: Snippet, aids: TypingAids, log: LogEntry[], opts: { engine: number; rules?: SnippetRules }): Replay {
+  const rules = opts.rules ?? snippetRules(lang, snippet.code, aids.autoClose)
+  const options = { ...engineOptions(aids, rules, opts.engine), suggest: null }
   const actions: LoggedAction[] = decodeLog(log)
   let s: TestState = init(snippet, options, 0)
   const times = [0]

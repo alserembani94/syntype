@@ -49,6 +49,9 @@ export interface SuggestConfig {
   serviceMode?: string
 }
 
+/** A language's word characters (its `completion.wordChar`), or the default for languages that don't say. */
+export const wordCharOf = (lang: Pick<Language, 'completion'>): RegExp => lang.completion?.wordChar ?? /[\w$]/
+
 /** Builds the suggestion setup for one snippet in one language. */
 export function buildSuggestConfig(code: string, lang: Language, withService = true): SuggestConfig {
   const classes = tokenize(code, lang.highlight)
@@ -64,7 +67,7 @@ export function buildSuggestConfig(code: string, lang: Language, withService = t
   }
   return {
     keywords: lang.highlight.keywords,
-    wordChar: lang.completion?.wordChar ?? /[\w$]/,
+    wordChar: wordCharOf(lang),
     memberTriggers: lang.completion?.memberTriggers ?? ['.'],
     globals,
     members,

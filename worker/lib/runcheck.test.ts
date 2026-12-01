@@ -6,8 +6,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LANGUAGES } from '../../src/languages'
 import { honestRun } from '../../src/test/harness'
-import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
-import { snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
+import { ENGINE_VERSION, replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
+import { rulesOf, snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
 import { checkRun, humanProblem, type Claim } from './runcheck'
 
 const ON: TypingAids = { autoIndent: true, autoClose: true, autocomplete: true }
@@ -76,7 +76,7 @@ describe('forged runs fail', () => {
     // Each character preceded by a wrong key fixed with backspace: 50% accuracy.
     const log: LogEntry[] = []
     for (const ch of f.code) log.push(['k', ch === 'x' ? 'y' : 'x', 60 + (log.length % 7) * 9], ['b', 0, 70 + (log.length % 5) * 11], ['k', ch, 80 + (log.length % 3) * 13])
-    const r = resultOf(replayLog({ name: f.name, code: f.code, length: f.length }, OFF, undefined, log))
+    const r = resultOf(replayLog({ name: f.name, code: f.code, length: f.length }, OFF, rulesOf(f, false), log, ENGINE_VERSION))
     expect(r.accuracy).toBeLessThan(75)
     expect(checkRun(f, OFF, log, { wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, seconds: r.seconds })).toEqual({ ok: false, reason: 'low-accuracy' })
   })

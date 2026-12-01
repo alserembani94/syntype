@@ -12,7 +12,7 @@ import type { Db } from './db'
 import { AUD, TEAM } from './test-access'
 import { LANGUAGES } from '../../src/languages'
 import { snippetFiles, type SnippetFile } from '../../src/lib/snippetfiles'
-import type { TypingAids } from '../../src/lib/runcore'
+import { ENGINE_VERSION, type TypingAids } from '../../src/lib/runcore'
 import { honestRun } from '../../src/test/harness'
 import type { Language, Snippet } from '../../src/languages/types'
 
@@ -170,10 +170,12 @@ export function runHelpers(current: () => { snippet: Snippet; fp: string }) {
   /** An honest run of the snippet; `speed` scales how fast it's typed. */
   const honestRunOf = (speed = 1, seed = 5) => honestRun(PYTHON, current().snippet, RUN_AIDS, { speed, seed, acceptSuggestions: false })
   /** Starts at t0 and submits right after finishing (or `late` ms later). */
-  async function submit(session: string, run: ReturnType<typeof honestRunOf>, opts: { t0?: number; late?: number; turnstileToken?: string; token?: string } = {}) {
+  async function submit(session: string, run: ReturnType<typeof honestRunOf>, opts: { t0?: number; late?: number; turnstileToken?: string; token?: string; engine?: number | null } = {}) {
     const t0 = opts.t0 ?? Date.now()
     const token = opts.token ?? (await start(session, new Date(t0)))
-    const res = await post('/api/runs', session, { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person' }, new Date(t0 + run.duration + (opts.late ?? 1500)))
+    // The engine version as the game sends it; null leaves it out, as pages from before engine versions did.
+    const engine = opts.engine === null ? undefined : (opts.engine ?? ENGINE_VERSION)
+    const res = await post('/api/runs', session, { token, aids: RUN_AIDS, log: run.log, result: run.result, turnstile: opts.turnstileToken ?? 'person', engine }, new Date(t0 + run.duration + (opts.late ?? 1500)))
     return { status: res.status, body: (await res.json()) as Answer, token }
   }
   return { post, start, honestRun: honestRunOf, submit }
