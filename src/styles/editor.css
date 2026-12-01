@@ -3,7 +3,7 @@
  * keystroke goes through these rules, one span per character, so they stay
  * plain CSS on the theme roles rather than utility classes: see CLAUDE.md's
  * Performance notes before changing anything here, and measure on the longest
- * snippet (npm run bench:restyle) before and after.
+ * snippet (npm run measure:restyle) before and after.
  *
  * Also here: what's drawn per character or per data point in the same way
  * (the suggestion box, the speed and runs charts, the results' code review).

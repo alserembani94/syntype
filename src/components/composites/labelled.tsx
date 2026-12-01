@@ -44,8 +44,7 @@ function Row({
   return (
     <span className={cn('inline-flex items-center gap-2 text-sm', disabled && 'opacity-50', className)}>
       {children}
-      {/* The label's job for a pointer; keyboard and screen readers use the control itself. */}
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the label is for a pointer; the keyboard uses the control itself */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the label is for a pointer; keyboard and screen readers use the control itself */}
       <span id={id} className={cn('select-none', !disabled && 'cursor-pointer')} onClick={() => !disabled && onToggle()}>
         {label}
       </span>

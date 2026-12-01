@@ -130,16 +130,25 @@ export function engineOptions(aids: Pick<TypingAids, 'autoIndent' | 'autoClose'>
   }
 }
 
+/** Looks at each action before a replay takes it, with the state so far; false stops the replay. */
+export type ReplayGuard = (action: LoggedAction, state: TestState) => boolean
+
 /**
  * The state a run's log leads to, typed into `snippet` with the given aids,
  * rules and no suggestions, with the behaviour of the engine version it was
- * typed with.
+ * typed with. With a guard (the server's check), null as soon as the guard
+ * refuses an action; a guard only watches, so what the replay does is the same.
  */
-export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], version: number): TestState {
+export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], version: number): TestState
+export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], version: number, guard: ReplayGuard): TestState | null
+export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRules, log: LogEntry[], version: number, guard?: ReplayGuard): TestState | null {
   // Only the final state is read, so every step edits it in place (RunOptions.inPlace).
   const options = { ...engineOptions(aids, rules, version), suggest: null, inPlace: true }
   let s = init(snippet, options, 0)
-  for (const a of decodeLog(log)) s = reducer(s, a)
+  for (const a of decodeLog(log)) {
+    if (guard && !guard(a, s)) return null
+    s = reducer(s, a)
+  }
   return s
 }
 

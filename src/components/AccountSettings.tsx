@@ -86,9 +86,8 @@ export function AccountSettings({ player, onClose, onRename, onPlayer, onDeleted
       setBusy(false)
       return setProblem(r.error)
     }
-    // The account is gone either way. If this device's history won't clear (IndexedDB failing),
-    // it stays, and the player can clear it from My runs.
-    await onDeleted(clearLocal).catch(() => undefined)
+    // onDeleted signs out and reports a history that won't clear itself; it doesn't reject.
+    await onDeleted(clearLocal)
     setBusy(false)
     setDeleted(true)
   }

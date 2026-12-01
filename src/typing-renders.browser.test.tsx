@@ -5,7 +5,7 @@
  * them. The app marks each region with <RenderMark> (src/lib/renderMark.tsx),
  * whose Profiler records every render in window.__renders in a development
  * build, as here. This types keys into the real app and counts.
- * `npm run bench:renders` measures the same regions' time per key in the
+ * `npm run measure:renders` measures the same regions' time per key in the
  * production profiling build, on demand.
  */
 import { act } from 'react'
@@ -41,7 +41,7 @@ describe('typing renders only the editor', () => {
   afterEach(resetSettings)
 
   test('the header and settings row stay still for 20 keys', async () => {
-    // Suggestions off, as bench:renders has them: the list opening is the editor's own render anyway.
+    // Suggestions off, as measure:renders has them: the list opening is the editor's own render anyway.
     writeSetting('autocomplete', false)
     // Medium snippets are 120 to 300 characters: 21 keys never finish one, so the results never show.
     writeSetting('length', 'medium')

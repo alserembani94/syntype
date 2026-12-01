@@ -1,0 +1,6 @@
+# Commits that only reformat, which `git blame` skips: GitHub reads this file by itself;
+# locally, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+# A rebase gives a commit a new hash: update its line here if this one is rebased.
+
+# Reformat with oxfmt (1 Dec 2026)
+34456a29c6300a01c1d830b9dd59c91a9627b8a7

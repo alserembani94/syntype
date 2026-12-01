@@ -6,6 +6,7 @@
  */
 import { replayLog, resultOf, type LogEntry, type TypingAids } from '../../src/lib/runcore'
 import { MIN_ACCURACY_FOR_BEST } from '../../src/lib/stats'
+import type { LoggedAction, TestState } from '../../src/lib/typing'
 import { rulesOf, type SnippetFile } from '../../src/lib/snippetfiles'
 
 /** The result a run claims (from the game's RunRecord). */
@@ -25,12 +26,14 @@ export interface Checked {
   durationMs: number
 }
 
-export type Rejection = 'invalid-log' | 'too-long' | 'not-finished' | 'result-mismatch' | 'low-accuracy' | 'too-fast' | 'too-even'
+export type Rejection = 'invalid-log' | 'too-long' | 'not-finished' | 'skipped-text' | 'impossible-suggestion' | 'result-mismatch' | 'low-accuracy' | 'too-fast' | 'too-even'
 
 export const REJECTIONS: Record<Rejection, string> = {
   'invalid-log': 'The run’s keystroke log isn’t valid.',
   'too-long': 'The run is too long to check.',
   'not-finished': 'The keystrokes don’t finish the snippet.',
+  'skipped-text': 'The keystrokes skip part of the snippet.',
+  'impossible-suggestion': 'The run accepts a suggestion the game couldn’t have offered.',
   'result-mismatch': 'The result doesn’t match the keystrokes.',
   'low-accuracy': `Runs under ${MIN_ACCURACY_FOR_BEST}% accuracy don’t count.`,
   'too-fast': 'Some of the typing is faster than a person can type.',
@@ -44,8 +47,13 @@ const maxEntries = (code: string) => 4 * code.length + 200 + MAX_RUN_MINUTES * 6
 /** Keys closer together than this, many in a row, aren't typed by hand. */
 const FAST_GAP_MS = 15
 const FAST_RUN = 10
-/** The fastest sustained typing accepted, over a window of keys. */
-const MAX_SUSTAINED_WPM = 250
+/**
+ * The fastest typing accepted: over any window of keys, and for the whole run's WPM, however
+ * few keys it took (a short run never fills a window). The fair-play page promises it ("about
+ * 250 WPM"). WPM counts only characters typed, so suggestions and auto-inserted text can't
+ * lift a run past it. The game's typist (70-110 ms a key) scores about 110-165.
+ */
+export const MAX_SUSTAINED_WPM = 250
 const SUSTAINED_WINDOW = 100
 const MIN_SUSTAINED_WINDOW = 50
 /** Gaps vary from key to key; machine rhythm barely does. */
@@ -122,6 +130,20 @@ export function humanProblem(log: LogEntry[]): Rejection | null {
   return null
 }
 
+/**
+ * Whether an accepted suggestion's text is one the game could offer in a language without a
+ * completion service: one word of the language's word characters, as the snippet's words and
+ * vocabulary packs give, words with dashes (YAML's `runs-on`) included. Every snippet played
+ * with suggestions accepted inserts nothing else (honest runs of all of them pass in
+ * runcheck.test.ts). The rest of a line, with its spaces, brackets and operators, isn't one.
+ * The `#` and `@` prefixes and `.`/`/` joins are what TypeScript's service names (`#items`,
+ * `@playwright/test`), kept so a word rule never refuses them.
+ */
+function possibleSuggestion(text: string, wordChar: string): boolean {
+  const word = `(?:${wordChar})+`
+  return new RegExp(`^[#@]?${word}(?:[-./]${word})*$`).test(text)
+}
+
 const close = (a: number, b: number, by: number) => typeof b === 'number' && Number.isFinite(b) && Math.abs(a - b) <= by
 
 /**
@@ -135,13 +157,25 @@ export function checkRun(snippet: SnippetFile, aids: TypingAids, log: unknown, c
   const durationMs = log.reduce((t, e) => t + (e[e.length - 1] as number), 0)
   if (durationMs > MAX_RUN_MINUTES * 60_000) return { ok: false, reason: 'too-long' }
 
-  const state = replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, rulesOf(snippet, aids.autoClose), log, engine)
+  // Only where suggestions come from a closed vocabulary. A completion service's names are open
+  // (`"GET"` for a literal type, a quoted key with a space), so its languages skip the shape
+  // check; the 250 WPM cap bounds what accepted text could gain them, since only typed
+  // characters count.
+  if (!snippet.service && log.some((e) => e[0] === 'a' && !possibleSuggestion(e[2], snippet.wordChar))) return { ok: false, reason: 'impossible-suggestion' }
+
+  // An accepted suggestion replaces the word being typed, which starts at or before the caret.
+  // The engine would move the caret to a later start, skipping everything between, so a short
+  // honest stretch and one insert at the end would finish the snippet.
+  const startsAhead = (a: LoggedAction, s: TestState) => a.type === 'insert' && a.start > s.run.pos
+  const state = replayLog({ name: snippet.name, code: snippet.code, length: snippet.length }, aids, rulesOf(snippet, aids.autoClose), log, engine, (a, s) => !startsAhead(a, s))
+  if (!state) return { ok: false, reason: 'skipped-text' }
   if (state.phase !== 'done') return { ok: false, reason: 'not-finished' }
   const r = resultOf(state)
   if (!close(r.wpm, claim.wpm, 1) || !close(r.rawWpm, claim.rawWpm, 1) || !close(r.accuracy, claim.accuracy, 1) || !close(r.seconds, claim.seconds, 1)) {
     return { ok: false, reason: 'result-mismatch' }
   }
   if (r.accuracy < MIN_ACCURACY_FOR_BEST) return { ok: false, reason: 'low-accuracy' }
+  if (r.wpm > MAX_SUSTAINED_WPM) return { ok: false, reason: 'too-fast' }
   const human = humanProblem(log)
   if (human) return { ok: false, reason: human }
   return { ok: true, run: { wpm: r.wpm, rawWpm: r.rawWpm, accuracy: r.accuracy, seconds: r.seconds, durationMs } }

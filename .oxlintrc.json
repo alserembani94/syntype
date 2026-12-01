@@ -26,9 +26,9 @@
     "import/no-cycle": "error",
 
     // Type-aware (oxlint --type-aware, through oxlint-tsgolint). A promise nobody awaits or
-    // catches loses its error; where firing and forgetting is meant, \`void\` it and say why.
-    "typescript/no-floating-promises": "warn",
-    "typescript/no-misused-promises": "warn",
+    // catches loses its error; where firing and forgetting is meant, `void` it and say why.
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
     // Type-aware mode turns on its other correctness rules too; these aren't adopted yet (each
     // has findings to look at first: 49, 17, 4, 3, 2, 2 and 1 on 1 Dec 2026).
     "typescript/unbound-method": "off",
@@ -41,9 +41,13 @@
   },
   "overrides": [
     {
+      // shadcn's components stay as installed (npm run ui:add). InputGroupAddon focuses its input on
+      // a click, a pointer convenience: the keyboard reaches the input by itself.
       "files": ["src/components/ui/**"],
       "rules": {
-        "react/only-export-components": "off"
+        "react/only-export-components": "off",
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
       }
     }
   ],

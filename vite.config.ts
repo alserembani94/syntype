@@ -6,7 +6,7 @@ import { defineConfig, type Plugin, type PluginOption } from 'vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 /**
- * npm run report:bundle sets ANALYZE: each bundle then also writes a treemap (.html) and its
+ * npm run measure:bundle sets ANALYZE: each bundle then also writes a treemap (.html) and its
  * raw data (.json) to .visual/bundle/, with gzip and Brotli sizes measured from source maps
  * (what's left after minifying and tree shaking). Normal builds never load it.
  */
@@ -56,7 +56,7 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => analyze('worker') },
   // The manifest maps each language to its file, for the preloads scripts/build-pages.mjs writes (it deletes the manifest after).
   build: { sourcemap: !!process.env.ANALYZE, manifest: true },
-  // npm run bench:renders builds with React's profiling build, so <RenderMark>s record render times.
+  // npm run measure:renders builds with React's profiling build, so <RenderMark>s record render times.
   resolve: {
     alias: {
       // shadcn components import from @/ (components.json).
