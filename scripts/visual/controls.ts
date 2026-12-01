@@ -123,10 +123,11 @@ export async function checkControls(): Promise<boolean> {
     check('results: Enter goes to the next snippet', (await snippet(p)) !== done)
 
     // ——— Overlays ———
-    const active = () => p.evaluate(() => {
-      const el = document.activeElement
-      return { typing: !!el?.closest('[data-typing-input]'), inDialog: !!el?.closest('[role="dialog"]'), label: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '' }
-    })
+    const active = () =>
+      p.evaluate(() => {
+        const el = document.activeElement
+        return { typing: !!el?.closest('[data-typing-input]'), inDialog: !!el?.closest('[role="dialog"]'), label: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '' }
+      })
     /** Is the typing screen hidden from assistive tech (React Aria marks everything outside the overlay)? */
     const pageHidden = () => p.evaluate(() => !!document.querySelector('.editor')?.closest('[aria-hidden="true"], [inert]'))
 
@@ -136,11 +137,14 @@ export async function checkControls(): Promise<boolean> {
     await p.keyboard.press('Control+Shift+L')
     const langDialog = p.getByRole('dialog', { name: 'Choose a language' })
     await langDialog.waitFor()
-    check('language picker: Ctrl+Shift+L opens it, focus in the search box', (await p.getByRole('searchbox').evaluate((el) => el === document.activeElement)))
+    check('language picker: Ctrl+Shift+L opens it, focus in the search box', await p.getByRole('searchbox').evaluate((el) => el === document.activeElement))
     check('language picker: the page behind is hidden from screen readers', await pageHidden())
     await p.keyboard.type('golang')
     check('language picker: letters go to the search, not the editor', (await typed(p)) === typedBefore)
-    check('language picker: an alias finds the language', (await langDialog.getByRole('menuitemradio').count()) === 1 && (await langDialog.getByRole('menuitemradio').innerText()).startsWith('Go'))
+    check(
+      'language picker: an alias finds the language',
+      (await langDialog.getByRole('menuitemradio').count()) === 1 && (await langDialog.getByRole('menuitemradio').innerText()).startsWith('Go'),
+    )
     // Typing highlights the first match, so Enter alone chooses it.
     await p.keyboard.press('Enter')
     await langDialog.waitFor({ state: 'detached' })
@@ -187,7 +191,7 @@ export async function checkControls(): Promise<boolean> {
     const fontGroup = p.getByRole('radiogroup', { name: 'Code font' })
     await fontGroup.getByRole('radio', { checked: true }).focus()
     await p.keyboard.press('ArrowDown')
-    check('settings: an arrow key chooses the next code font', (await fontGroup.getByRole('radio', { name: 'Fira Code' }).isChecked()))
+    check('settings: an arrow key chooses the next code font', await fontGroup.getByRole('radio', { name: 'Fira Code' }).isChecked())
     await p.keyboard.press('ArrowUp')
     const caretSwitch = p.getByRole('switch', { name: 'Smooth caret' })
     const caretBefore = await caretSwitch.isChecked()
@@ -206,7 +210,10 @@ export async function checkControls(): Promise<boolean> {
     await p.getByRole('button', { name: 'About Syntype' }).click()
     const about = p.getByRole('dialog')
     await about.waitFor()
-    check('about: titled by the section’s heading', ((await about.getAttribute('aria-labelledby')) ?? '') !== '' && (await p.evaluate(() => !!document.querySelector('[role="dialog"] #about'))))
+    check(
+      'about: titled by the section’s heading',
+      ((await about.getAttribute('aria-labelledby')) ?? '') !== '' && (await p.evaluate(() => !!document.querySelector('[role="dialog"] #about'))),
+    )
     let inside = true
     for (let i = 0; i < 40; i++) {
       await p.keyboard.press('Tab')
@@ -307,13 +314,21 @@ export async function checkControls(): Promise<boolean> {
     check('runs: … and the table shows medium snippets', (await r.getByRole('button', { name: 'Open clamp.py' }).count()) === 0)
     await r.getByRole('radio', { name: 'short', exact: true }).click()
     await r.getByRole('radio', { name: 'custom', exact: true }).click()
-    check('runs: “custom” shows the aid toggles', (await r.getByRole('toolbar', { name: 'Exactly these aids' }).count()) === 1 || (await r.getByRole('button', { name: 'auto-indent', exact: true }).count()) === 1)
+    check(
+      'runs: “custom” shows the aid toggles',
+      (await r.getByRole('toolbar', { name: 'Exactly these aids' }).count()) === 1 || (await r.getByRole('button', { name: 'auto-indent', exact: true }).count()) === 1,
+    )
     await r.getByRole('radio', { name: 'any', exact: true }).click()
     // The language picker shows your run counts here.
     await r.getByRole('button', { name: 'Python', exact: true }).click()
     const runsPicker = r.getByRole('dialog', { name: 'Choose a language' })
     await runsPicker.waitFor()
-    const pythonRow = (await runsPicker.getByRole('menuitemradio', { name: /Python/ }).first().innerText()).replace(/\s+/g, ' ')
+    const pythonRow = (
+      await runsPicker
+        .getByRole('menuitemradio', { name: /Python/ })
+        .first()
+        .innerText()
+    ).replace(/\s+/g, ' ')
     check('runs: the language picker shows your run count', /\d+ runs?/.test(pythonRow) && !/snippets/.test(pythonRow), pythonRow)
     await r.keyboard.press('Escape')
     await runsPicker.waitFor({ state: 'detached' })
@@ -327,7 +342,10 @@ export async function checkControls(): Promise<boolean> {
     check('runs: … Esc keeps the runs', (await openClamp.count()) === 1)
     // The replay: slider and speed by keyboard; Esc closes it.
     await r.goto(`${BASE}/runs?lang=python&length=short&snippet=clamp.py`)
-    await r.getByRole('button', { name: /^Replay the run/ }).first().click()
+    await r
+      .getByRole('button', { name: /^Replay the run/ })
+      .first()
+      .click()
     const scrub = r.getByRole('slider', { name: 'Position in the replay' })
     await scrub.waitFor()
     await r.getByRole('button', { name: 'Pause' }).click()

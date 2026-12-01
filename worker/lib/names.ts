@@ -17,7 +17,17 @@ const BLOCKED = ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nazi', 'hitl
 export const nameKey = (name: string) => tidyName(name).toLowerCase()
 
 const deLeet = (s: string) =>
-  s.toLowerCase().replace(/[\s_-]+/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/\$/g, 's').replace(/@/g, 'a')
+  s
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '')
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/4/g, 'a')
+    .replace(/5/g, 's')
+    .replace(/7/g, 't')
+    .replace(/\$/g, 's')
+    .replace(/@/g, 'a')
 
 /** Why a name can't be used, in words a player can act on; null when it's fine. */
 export function nameProblem(raw: string): string | null {
@@ -36,7 +46,9 @@ export function suggestName(profile: { login?: string; givenName?: string }, dig
     const login = clean(profile.login)
     if (!nameProblem(login)) return login
   }
-  const first = clean((profile.givenName ?? '').split(' ')[0]).toLowerCase().slice(0, NAME_MAX - 4)
+  const first = clean((profile.givenName ?? '').split(' ')[0])
+    .toLowerCase()
+    .slice(0, NAME_MAX - 4)
   const base = first.length >= 2 && !nameProblem(`${first}-${digits()}`) ? first : 'typist'
   return `${base}-${digits()}`
 }

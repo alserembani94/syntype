@@ -15,7 +15,6 @@ type Reason = ReportReason
 const NOTE_MAX = 500
 const REPORTS_PER_DAY = 10
 
-
 /** A player reports a player, or one of their runs. */
 export async function report(db: Db, reporter: PlayerRow, body: unknown, now: Date): Promise<Result<{ id: string }>> {
   const b = (body ?? {}) as { player?: unknown; run?: unknown; reason?: unknown; note?: unknown }
@@ -34,10 +33,7 @@ export async function report(db: Db, reporter: PlayerRow, body: unknown, now: Da
   if (run && !(await db.prepare('SELECT 1 AS found FROM bests WHERE run_id = ? AND player_id = ?').bind(run, target.id).first())) {
     return fail(404, 'That run is no longer on the leaderboards.')
   }
-  const already = await db
-    .prepare('SELECT 1 AS found FROM reports WHERE reporter_id = ? AND target_player_id = ? AND target_run_id IS ?')
-    .bind(reporter.id, target.id, run)
-    .first()
+  const already = await db.prepare('SELECT 1 AS found FROM reports WHERE reporter_id = ? AND target_player_id = ? AND target_run_id IS ?').bind(reporter.id, target.id, run).first()
   if (already) return fail(409, 'You’ve already reported this.')
   const today = await db
     .prepare('SELECT count(*) AS n FROM reports WHERE reporter_id = ? AND created_at > ?')
@@ -150,10 +146,7 @@ export function actOnPlayer(db: Db, admin: string, id: string, action: PlayerAct
         return { ok: true }
       }
       case 'signout':
-        await db.batch([
-          db.prepare('UPDATE players SET session_version = session_version + 1 WHERE id = ?').bind(p.id),
-          logAction(db, admin, 'signout', p.id, null, null, now),
-        ])
+        await db.batch([db.prepare('UPDATE players SET session_version = session_version + 1 WHERE id = ?').bind(p.id), logAction(db, admin, 'signout', p.id, null, null, now)])
         return { ok: true }
     }
   })
@@ -188,7 +181,10 @@ async function runInfos(db: Db, runs: { player: string; run: string }[]): Promis
     .bind(...players, ...runIds)
     .all<{ run_id: string; wpm: number; accuracy: number; run_aids: string; finished_at: string; language: string; name: string; has_log: number }>()
   return new Map(
-    results.map((r) => [r.run_id, { language: r.language, snippet: r.name, wpm: r.wpm, accuracy: r.accuracy, aids: r.run_aids, finishedAt: r.finished_at, hasLog: r.has_log === 1 }]),
+    results.map((r) => [
+      r.run_id,
+      { language: r.language, snippet: r.name, wpm: r.wpm, accuracy: r.accuracy, aids: r.run_aids, finishedAt: r.finished_at, hasLog: r.has_log === 1 },
+    ]),
   )
 }
 
@@ -229,7 +225,10 @@ export async function reportQueue(db: Db, status: 'open' | 'closed'): Promise<Re
       )
       .bind(...ids)
       .all<ReportRow>(),
-    db.prepare(`SELECT *, ${OPEN_REPORTS} FROM players WHERE id IN (${marks})`).bind(...ids).all<PlayerRow>(),
+    db
+      .prepare(`SELECT *, ${OPEN_REPORTS} FROM players WHERE id IN (${marks})`)
+      .bind(...ids)
+      .all<PlayerRow>(),
   ])
   const byId = new Map(players.map((p) => [p.id, adminPlayer(p)]))
   const runs = await runInfos(
@@ -269,7 +268,16 @@ export async function actionLog(db: Db, before: string | null): Promise<AdminAct
        WHERE ? IS NULL OR a.created_at < ? ORDER BY a.created_at DESC LIMIT ?`,
     )
     .bind(before, before, LIST_MAX)
-    .all<{ id: string; action: string; target_player_id: string | null; player_name: string | null; target_run_id: string | null; detail: string | null; admin: string | null; created_at: string }>()
+    .all<{
+      id: string
+      action: string
+      target_player_id: string | null
+      player_name: string | null
+      target_run_id: string | null
+      detail: string | null
+      admin: string | null
+      created_at: string
+    }>()
   return results.map((a) => ({
     id: a.id,
     action: a.action,

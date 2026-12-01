@@ -81,15 +81,7 @@ export function useRunOutcome({ state, result, language, length, aids, history, 
   /** The best for this run's settings, this run included; undefined while it's read. */
   const best = isBest ? result.wpm : known?.best
   const cheer: Cheer | null =
-    phase !== 'done' || !result || !known
-      ? null
-      : known.usual !== null && result.wpm > known.usual
-        ? isBest
-          ? 'fastBest'
-          : 'fast'
-        : isBest
-          ? 'best'
-          : 'done'
+    phase !== 'done' || !result || !known ? null : known.usual !== null && result.wpm > known.usual ? (isBest ? 'fastBest' : 'fast') : isBest ? 'best' : 'done'
 
   return { isBest, best, cheer }
 }

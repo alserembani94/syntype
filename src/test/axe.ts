@@ -11,7 +11,9 @@ import type { Exemption } from './axeExemptions'
  */
 export async function contrastFailures(exemptions: Exemption[] = []) {
   const found = await run(exemptions)
-  const pairs = found.filter((v) => v.id === 'color-contrast').flatMap((v) => v.nodes.map((n) => n.any[0]?.data as { fgColor: string; bgColor: string; contrastRatio: number; expectedContrastRatio: string } | undefined))
+  const pairs = found
+    .filter((v) => v.id === 'color-contrast')
+    .flatMap((v) => v.nodes.map((n) => n.any[0]?.data as { fgColor: string; bgColor: string; contrastRatio: number; expectedContrastRatio: string } | undefined))
   return [...new Set(pairs.filter((d) => d).map((d) => `${d!.fgColor} on ${d!.bgColor}: ${d!.contrastRatio} (${d!.expectedContrastRatio})`))].sort()
 }
 
@@ -40,9 +42,7 @@ async function run(exemptions: Exemption[]) {
     resultTypes: ['violations'],
   })
   const exempt = (rule: string, node: Element | null) => exemptions.some((e) => e.rule === rule && node?.closest(e.selector))
-  return result.violations
-    .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !exempt(v.id, document.querySelector(String(n.target[0])))) }))
-    .filter((v) => v.nodes.length)
+  return result.violations.map((v) => ({ ...v, nodes: v.nodes.filter((n) => !exempt(v.id, document.querySelector(String(n.target[0])))) })).filter((v) => v.nodes.length)
 }
 
 function format(violations: Awaited<ReturnType<typeof run>>) {

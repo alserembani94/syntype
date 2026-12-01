@@ -71,7 +71,8 @@ try {
 
 mkdirSync(resolve(root, OUT_DIR), { recursive: true })
 writeFileSync(resolve(root, OUT_DIR, `renders-${label}.json`), JSON.stringify(report, null, 1))
-for (const id of ['app', 'editor', 'header', 'settings']) console.log(`${id.padEnd(9)} ${String(report[id]?.renders ?? 0).padStart(4)} renders  ${(report[id]?.msPerKey ?? 0).toFixed(3)} ms/key`)
+for (const id of ['app', 'editor', 'header', 'settings'])
+  console.log(`${id.padEnd(9)} ${String(report[id]?.renders ?? 0).padStart(4)} renders  ${(report[id]?.msPerKey ?? 0).toFixed(3)} ms/key`)
 const noisy = STILL.filter((id) => (report[id]?.renders ?? 0) > 0)
 if (noisy.length) {
   console.error(`${noisy.join(' and ')} rendered while typing; only the editor and status bar should.`)

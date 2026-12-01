@@ -85,7 +85,7 @@ describe('overview', () => {
   })
 })
 
-describe('runs count under their snippet\'s current length', () => {
+describe("runs count under their snippet's current length", () => {
   const catalog = [{ id: 'java', name: 'Java', category: 'Applications', extension: 'java', snippets: [{ name: 'OrderService.java', length: 'extended' }] }] as const
   it('a run recorded as long on a snippet that became extended counts as extended', () => {
     const r = run({ language: 'java', snippet: 'OrderService.java', length: 'long' })

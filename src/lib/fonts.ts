@@ -79,8 +79,7 @@ export const knownCodeFont = (id: string) => codeFont(id).id
 /** The CSS font-family for a code font, falling back to the default. */
 export const fontFamily = (f: CodeFont) => (f.id === DEFAULT_CODE_FONT ? `"${f.name}", ui-monospace, monospace` : `"${f.name}", "JetBrains Mono", ui-monospace, monospace`)
 
-const googleHref = (google: string, text?: string) =>
-  `https://fonts.googleapis.com/css2?family=${google}&display=swap${text ? `&text=${encodeURIComponent(text)}` : ''}`
+const googleHref = (google: string, text?: string) => `https://fonts.googleapis.com/css2?family=${google}&display=swap${text ? `&text=${encodeURIComponent(text)}` : ''}`
 
 /** The code size, as a factor of the editor's text size. */
 export const CODE_SIZES = [
@@ -136,4 +135,3 @@ export function applyCodeFont(id: string, size: CodeSize) {
   const boot: Boot = { family: fontFamily(f), name: f.name, href: f.google && googleHref(f.google), faces: f.faces, fit: f.fit, grid: f.grid, italic: f.italic, scale }
   save('codeFontBoot', f.id === DEFAULT_CODE_FONT && scale === 1 ? null : boot)
 }
-

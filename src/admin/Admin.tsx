@@ -69,7 +69,21 @@ function Meta({ children, className }: { children: ReactNode; className?: string
 }
 
 /** A button that asks first, in an alert dialog: focus on Cancel, the action in red. */
-function Confirmed({ label, title, description, action, isDisabled, onConfirm }: { label: string; title: string; description: string; action: string; isDisabled?: boolean; onConfirm: () => void }) {
+function Confirmed({
+  label,
+  title,
+  description,
+  action,
+  isDisabled,
+  onConfirm,
+}: {
+  label: string
+  title: string
+  description: string
+  action: string
+  isDisabled?: boolean
+  onConfirm: () => void
+}) {
   return (
     <AlertDialogTrigger>
       <Button variant="destructive" size="sm" isDisabled={isDisabled}>
@@ -146,33 +160,33 @@ export function Admin() {
       </header>
 
       <main className="grid gap-5">
-      {denied ? (
-        <Note title="No access" problem>
-          {denied}
-        </Note>
-      ) : !email ? (
-        <Note>Checking access…</Note>
-      ) : (
-        // Tabs remember the section in the address (#players), so a reload or a link keeps it.
-        <Tabs selectedKey={tab} onSelectionChange={(k) => show(k as Tab)} className="gap-4">
-          <TabsList aria-label="Sections">
-            {TABS.map((t) => (
-              <TabsTrigger key={t.id} id={t.id}>
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent id="reports">
-            <Reports onNotice={notify} />
-          </TabsContent>
-          <TabsContent id="players">
-            <Players onNotice={notify} />
-          </TabsContent>
-          <TabsContent id="activity">
-            <Activity />
-          </TabsContent>
-        </Tabs>
-      )}
+        {denied ? (
+          <Note title="No access" problem>
+            {denied}
+          </Note>
+        ) : !email ? (
+          <Note>Checking access…</Note>
+        ) : (
+          // Tabs remember the section in the address (#players), so a reload or a link keeps it.
+          <Tabs selectedKey={tab} onSelectionChange={(k) => show(k as Tab)} className="gap-4">
+            <TabsList aria-label="Sections">
+              {TABS.map((t) => (
+                <TabsTrigger key={t.id} id={t.id}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent id="reports">
+              <Reports onNotice={notify} />
+            </TabsContent>
+            <TabsContent id="players">
+              <Players onNotice={notify} />
+            </TabsContent>
+            <TabsContent id="activity">
+              <Activity />
+            </TabsContent>
+          </Tabs>
+        )}
       </main>
     </div>
   )
@@ -257,7 +271,9 @@ function Reports({ onNotice }: { onNotice: Notify }) {
                 </li>
               ))}
             </ul>
-            {g.run && g.runInfo && g.player && status === 'open' && <RunTools runId={g.run} playerId={g.player.id} hasLog={g.runInfo.hasLog} onRemoved={load} onNotice={onNotice} />}
+            {g.run && g.runInfo && g.player && status === 'open' && (
+              <RunTools runId={g.run} playerId={g.player.id} hasLog={g.runInfo.hasLog} onRemoved={load} onNotice={onNotice} />
+            )}
             {g.player && <PlayerTools player={g.player} onChange={updated} onNotice={onNotice} />}
           </Card>
         ))

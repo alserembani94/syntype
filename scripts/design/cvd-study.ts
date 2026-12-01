@@ -123,7 +123,7 @@ function suggest(v: Deficiency, keepSignals: boolean) {
     }
     set.push(best)
   }
-  for (let improved = true; improved; ) {
+  for (let improved = true; improved;) {
     improved = false
     for (let i = 0; i < set.length; i++)
       for (const p of pool) {
@@ -148,7 +148,10 @@ function suggest(v: Deficiency, keepSignals: boolean) {
     keepSignals,
     poolSize: pool.length,
     colours: Object.fromEntries(Object.entries(colours).map(([k, hex]) => [k, { hex, primer: nameOf(hex), contrast: r2(contrast(hex, CARD)), seen: r2(contrast(hex, CARD, v)) }])),
-    minDifference: { seen: r2(Math.min(...closest({ ...colours, ...fixed }, v).map((c) => c.seen))), normal: r2(Math.min(...closest({ ...colours, ...fixed }).map((c) => c.seen))) },
+    minDifference: {
+      seen: r2(Math.min(...closest({ ...colours, ...fixed }, v).map((c) => c.seen))),
+      normal: r2(Math.min(...closest({ ...colours, ...fixed }).map((c) => c.seen))),
+    },
     mistakeVsSuccess: r2(difference(colours.mistake, colours.success, v)),
     closest: closest({ ...colours, ...fixed }, v).slice(0, 4),
   }
@@ -159,5 +162,12 @@ const report = { card: CARD, foreground: FG, comment: COMMENT, today, references
 const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : null
 if (out) writeFileSync(out, JSON.stringify(report, null, 1))
 for (const t of today) console.log(`${t.vision} today: closest ${t.closest[0].a}/${t.closest[0].b} ${t.closest[0].seen}`)
-for (const r of references) console.log(`${r.name}: closest as seen ${JSON.stringify(Object.fromEntries(Object.entries(r.minSeen).map(([k, c]) => [k, c ? `${c.a}/${c.b} ${c.seen}` : '']))) }`)
-for (const s of suggestions) console.log(`${s.vision} ${s.keepSignals ? "(Primer's signals)" : '(free)'}: min ΔE seen ${s.minDifference.seen}, normal ${s.minDifference.normal}, mistake/success ${s.mistakeVsSuccess} ·`, Object.entries(s.colours).map(([k, c]) => `${k} ${c.primer} ${c.hex}`).join(', '))
+for (const r of references)
+  console.log(`${r.name}: closest as seen ${JSON.stringify(Object.fromEntries(Object.entries(r.minSeen).map(([k, c]) => [k, c ? `${c.a}/${c.b} ${c.seen}` : ''])))}`)
+for (const s of suggestions)
+  console.log(
+    `${s.vision} ${s.keepSignals ? "(Primer's signals)" : '(free)'}: min ΔE seen ${s.minDifference.seen}, normal ${s.minDifference.normal}, mistake/success ${s.mistakeVsSuccess} ·`,
+    Object.entries(s.colours)
+      .map(([k, c]) => `${k} ${c.primer} ${c.hex}`)
+      .join(', '),
+  )

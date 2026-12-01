@@ -82,9 +82,7 @@ export function RunsView({ history, language, length, onLanguage, onLength, inAd
     if (!lang) return
     let live = true
     // fingerprint() rejects only without crypto.subtle (an insecure page): no runs are recorded there either.
-    void Promise.all(lang.snippets.map(async (s) => [s.name, await fingerprint(s.code)] as const)).then(
-      (pairs) => live && setPrints(Object.fromEntries(pairs)),
-    )
+    void Promise.all(lang.snippets.map(async (s) => [s.name, await fingerprint(s.code)] as const)).then((pairs) => live && setPrints(Object.fromEntries(pairs)))
     return () => {
       live = false
     }
@@ -176,7 +174,6 @@ export function RunsView({ history, language, length, onLanguage, onLength, inAd
   )
 }
 
-
 const AID_OPTIONS = AIDS.map((a) => ({ id: a.id, label: a.name }))
 const FILTERS = [
   { id: 'any', label: 'any' },
@@ -212,7 +209,14 @@ function Sparkline({ values }: { values: number[] }) {
   const y = (v: number) => (hi === lo ? h / 2 : h - 3 - ((v - lo) / (hi - lo)) * (h - 6))
   const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   return (
-    <svg className="block text-primary" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`last ${values.length} runs: ${values.map(Math.round).join(', ')} wpm`}>
+    <svg
+      className="block text-primary"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`last ${values.length} runs: ${values.map(Math.round).join(', ')} wpm`}
+    >
       <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
@@ -262,7 +266,8 @@ function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguag
         <ViewTitle id="runs-title">My runs</ViewTitle>
         <p className="m-0 text-sm text-muted-foreground">
           Saved in this browser only.
-          {since && ` ${runs.length} ${runs.length === 1 ? 'run' : 'runs'} since ${new Date(since).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}.`}
+          {since &&
+            ` ${runs.length} ${runs.length === 1 ? 'run' : 'runs'} since ${new Date(since).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}.`}
         </p>
       </ViewHead>
 
@@ -274,7 +279,11 @@ function Overview({ languages, lang, length, runs, snippetRuns, store, onLanguag
         <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           <Stat label="runs" value={o.runs} note={`across ${o.languages} ${o.languages === 1 ? 'language' : 'languages'}`} />
           <Stat label="time typing" value={duration(o.seconds)} note="pauses not counted" />
-          <Stat label={`best (${length})`} value={o.best ? `${Math.round(o.best.wpm)} wpm` : '–'} note={o.best ? `${o.best.snippet} · ${bestLang?.name ?? o.best.language}` : `no accurate ${length} run yet`} />
+          <Stat
+            label={`best (${length})`}
+            value={o.best ? `${Math.round(o.best.wpm)} wpm` : '–'}
+            note={o.best ? `${o.best.snippet} · ${bestLang?.name ?? o.best.language}` : `no accurate ${length} run yet`}
+          />
           <Stat
             label="last 10 runs"
             value={o.last10 !== null ? `${Math.round(o.last10)} wpm` : '–'}
@@ -482,7 +491,14 @@ function SnippetRuns({ lang, name, length, runs, onBack, onType, onReplay }: Sni
 function Explained({ label, children, problem }: { label: string; children: React.ReactNode; problem?: boolean }) {
   return (
     <Tip label={label}>
-      <Button variant="ghost" size="xs" className={cn('h-auto cursor-help px-0 font-normal underline decoration-dotted underline-offset-4 hover:bg-transparent', problem ? 'text-destructive' : 'text-muted-foreground')}>
+      <Button
+        variant="ghost"
+        size="xs"
+        className={cn(
+          'h-auto cursor-help px-0 font-normal underline decoration-dotted underline-offset-4 hover:bg-transparent',
+          problem ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      >
         {children}
       </Button>
     </Tip>
@@ -500,7 +516,12 @@ function RunsChart({ runs, best }: { runs: StoredRun[]; best: StoredRun | null }
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b)
   const ticks = [lo, Math.round((lo + hi) / 2), hi]
   return (
-    <svg className="chart runs-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${runs.length} runs from ${Math.round(Math.min(...values))} to ${Math.round(Math.max(...values))} wpm`}>
+    <svg
+      className="chart runs-svg"
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`${runs.length} runs from ${Math.round(Math.min(...values))} to ${Math.round(Math.max(...values))} wpm`}
+    >
       {ticks.map((t) => (
         <g key={t}>
           <line className="gridline" x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} />
@@ -525,7 +546,11 @@ function boardCell(r: StoredRun) {
   if (!sub) return <Muted>–</Muted>
   switch (sub.status) {
     case 'accepted':
-      return <Explained label={sub.best ? 'A new best on the leaderboard when it was sent' : 'Accepted; an earlier run was your best'}>{sub.best ? `#${sub.rank}` : 'accepted'}</Explained>
+      return (
+        <Explained label={sub.best ? 'A new best on the leaderboard when it was sent' : 'Accepted; an earlier run was your best'}>
+          {sub.best ? `#${sub.rank}` : 'accepted'}
+        </Explained>
+      )
     case 'rejected':
       return (
         <Explained label={sub.message} problem>

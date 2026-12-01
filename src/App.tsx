@@ -47,7 +47,8 @@ import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
 
 /** An ad rail: hidden unless the window is wide and tall enough for both beside the column. */
-const RAIL = 'fixed top-1/2 hidden -translate-y-1/2 transition-opacity duration-(--duration-slow) motion-reduce:transition-none min-[1360px]:grid [@media(max-height:680px)]:hidden!'
+const RAIL =
+  'fixed top-1/2 hidden -translate-y-1/2 transition-opacity duration-(--duration-slow) motion-reduce:transition-none min-[1360px]:grid [@media(max-height:680px)]:hidden!'
 
 /** What a view behind the header shows while its code loads. */
 const LOADING = <section className="grid gap-4" aria-busy="true" aria-label="Loading" />
@@ -93,27 +94,12 @@ export default function App() {
   const [firstSnippet] = useState(() => pickSnippet(language.snippets, length))
   // Only the first render's options are used; later snippets get theirs from start().
   const [firstOptions] = useState(() => runOptions(firstSnippet, languageId, aids))
-  const {
-    state,
-    elapsed,
-    load: loadSnippet,
-    type,
-    back,
-    move,
-    suggestNav,
-    accept,
-    dismiss,
-    pause,
-    resume,
-  } = useTypingTest(firstSnippet, firstOptions)
+  const { state, elapsed, load: loadSnippet, type, back, move, suggestNav, accept, dismiss, pause, resume } = useTypingTest(firstSnippet, firstOptions)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const focusInput = useCallback(() => inputRef.current?.focus({ preventScroll: true }), [])
   const { run, phase, snippet } = state
 
-  const result = useMemo(
-    () => (phase === 'done' ? summarize(run, elapsed, state.samples, state.pausedMs / 1000) : null),
-    [phase, run, elapsed, state.samples, state.pausedMs],
-  )
+  const result = useMemo(() => (phase === 'done' ? summarize(run, elapsed, state.samples, state.pausedMs / 1000) : null), [phase, run, elapsed, state.samples, state.pausedMs])
 
   // Every finished run goes into local history with its keystroke log (src/lib/history.ts).
   // Where the browser won't store it, this resolves to null.
@@ -143,10 +129,7 @@ export default function App() {
     },
     [languageId, aids, loadSnippet, focusInput],
   )
-  const next = useCallback(
-    () => start(pickSnippet(language.snippets, length, snippet.name)),
-    [start, language, length, snippet.name],
-  )
+  const next = useCallback(() => start(pickSnippet(language.snippets, length, snippet.name)), [start, language, length, snippet.name])
   const retry = useCallback(() => start(snippet), [start, snippet])
 
   // Ctrl/⌘+K was pressed: the next key completes the two-step shortcut (or cancels it).
@@ -415,11 +398,18 @@ export default function App() {
 
   // The views behind the header (src/routes.ts), each with what it needs from the app.
   const views: Record<Exclude<View, 'type'>, () => ReactNode> = {
-    board: () => (
-      <ROUTES.board.Component language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} player={player.player} onType={typeSnippet} />
-    ),
+    board: () => <ROUTES.board.Component language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} player={player.player} onType={typeSnippet} />,
     runs: () => (
-      <ROUTES.runs.Component history={runHistory} language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} inAddress={onSite} onType={typeSnippet} onSettings={() => showView('settings')} />
+      <ROUTES.runs.Component
+        history={runHistory}
+        language={languageId}
+        length={length}
+        onLanguage={changeLanguage}
+        onLength={changeLength}
+        inAddress={onSite}
+        onType={typeSnippet}
+        onSettings={() => showView('settings')}
+      />
     ),
     settings: () => (
       <ROUTES.settings.Component
@@ -468,13 +458,7 @@ export default function App() {
       )}
       {overlay === 'theme' && (
         <Suspense fallback={null}>
-          <ThemePicker
-            currentId={themeId}
-            onPreview={applyTheme}
-            onSelect={pickTheme}
-            onClose={closeTheme}
-            onSettings={themeToSettings}
-          />
+          <ThemePicker currentId={themeId} onPreview={applyTheme} onSelect={pickTheme} onClose={closeTheme} onSettings={themeToSettings} />
         </Suspense>
       )}
       <Header
@@ -573,20 +557,24 @@ export default function App() {
                 {serviceStatus && serviceStatus !== 'idle' && (
                   <ServiceStatus status={serviceStatus} languageName={language.name} failure={serviceStatus === 'failed' ? service?.failure?.() : undefined} />
                 )}
-                <span>{language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {indentSize}</span>
+                <span>
+                  {language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {indentSize}
+                </span>
                 <span>UTF-8</span>
               </div>
             </section>
           </RenderMark>
 
           <p
-            className={cn('-mt-1.5 mb-0 flex flex-wrap items-center gap-1 text-sm max-sm:hidden', chord || atPending(run) || suggestOpen ? 'text-primary' : 'text-muted-foreground')}
+            className={cn(
+              '-mt-1.5 mb-0 flex flex-wrap items-center gap-1 text-sm max-sm:hidden',
+              chord || atPending(run) || suggestOpen ? 'text-primary' : 'text-muted-foreground',
+            )}
             style={{ visibility: phase === 'done' && !chord ? 'hidden' : undefined }}
           >
             {chord ? (
               <>
-                <Kbd>{keys.mod}</Kbd>+
-                <Kbd>K</Kbd> pressed · <Kbd>T</Kbd> theme · any other key cancels
+                <Kbd>{keys.mod}</Kbd>+<Kbd>K</Kbd> pressed · <Kbd>T</Kbd> theme · any other key cancels
               </>
             ) : suggestOpen ? (
               <>
@@ -604,15 +592,12 @@ export default function App() {
             ) : !atPending(run) ? (
               phase === 'ready' ? (
                 <>
-                  start typing when you're ready · <Kbd>{keys.mod}</Kbd>+
-                  <Kbd>enter</Kbd> new snippet · <Kbd>{keys.mod}</Kbd>+
-                  <Kbd>{keys.shift}</Kbd>+
-                  <Kbd>L</Kbd> language · <Kbd>{keys.mod}</Kbd>+<Kbd>⌫</Kbd> deletes a word
+                  start typing when you're ready · <Kbd>{keys.mod}</Kbd>+<Kbd>enter</Kbd> new snippet · <Kbd>{keys.mod}</Kbd>+<Kbd>{keys.shift}</Kbd>+<Kbd>L</Kbd> language ·{' '}
+                  <Kbd>{keys.mod}</Kbd>+<Kbd>⌫</Kbd> deletes a word
                 </>
               ) : (
                 <>
-                  <Kbd>{keys.mod}</Kbd>+
-                  <Kbd>enter</Kbd> new snippet · <Kbd>{keys.mod}</Kbd>+<Kbd>⌫</Kbd> deletes a word · results appear when you finish
+                  <Kbd>{keys.mod}</Kbd>+<Kbd>enter</Kbd> new snippet · <Kbd>{keys.mod}</Kbd>+<Kbd>⌫</Kbd> deletes a word · results appear when you finish
                 </>
               )
             ) : run.chars[run.pos] === '\n' ? (

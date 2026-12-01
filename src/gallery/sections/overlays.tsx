@@ -1,9 +1,26 @@
 import { CopyIcon, FlagIcon, InfoIcon, LogOutIcon, SettingsIcon, TrashIcon } from 'lucide-react'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { Popover, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
@@ -37,7 +54,9 @@ function ShareDemo({ drawing, failed }: { drawing?: boolean; failed?: boolean })
       <Button variant="outline" onPress={() => setOpen(true)}>
         {failed ? 'Share (drawing failed)' : drawing ? 'Share (still drawing)' : 'Share score'}
       </Button>
-      {open && <ShareDialog score={SHARE_SCORE} onClose={() => setOpen(false)} image={drawing ? null : undefined} failure={failed ? 'this browser can’t draw images' : undefined} />}
+      {open && (
+        <ShareDialog score={SHARE_SCORE} onClose={() => setOpen(false)} image={drawing ? null : undefined} failure={failed ? 'this browser can’t draw images' : undefined} />
+      )}
     </Toaster>
   )
 }

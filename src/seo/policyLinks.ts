@@ -10,7 +10,4 @@ export const OPERATOR = 'Atif'
 export const PRIVACY_CONTACT: string | null = 'privacy@vercel.my'
 
 /** The policy pages published now: fair play always, privacy once it has a contact (as policyPages() in policies.ts). */
-export const POLICY_LINKS: { path: string; label: string }[] = [
-  ...(PRIVACY_CONTACT ? [{ path: '/privacy', label: 'Privacy' }] : []),
-  { path: '/fair-play', label: 'Fair play' },
-]
+export const POLICY_LINKS: { path: string; label: string }[] = [...(PRIVACY_CONTACT ? [{ path: '/privacy', label: 'Privacy' }] : []), { path: '/fair-play', label: 'Fair play' }]

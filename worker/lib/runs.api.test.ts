@@ -51,7 +51,10 @@ describe('submitting runs', () => {
     // No idempotency key: each Turnstile token is checked once, so Cloudflare's reuse check applies.
     expect(seen[0]).not.toHaveProperty('idempotency_key')
 
-    const bests = await db.prepare('SELECT aids, run_aids, run_id FROM bests WHERE player_id = ? ORDER BY aids').bind(p.id).all<{ aids: string; run_aids: string; run_id: string }>()
+    const bests = await db
+      .prepare('SELECT aids, run_aids, run_id FROM bests WHERE player_id = ? ORDER BY aids')
+      .bind(p.id)
+      .all<{ aids: string; run_aids: string; run_id: string }>()
     expect(bests.results).toEqual([
       { aids: '110', run_aids: '110', run_id: body.runId },
       { aids: 'any', run_aids: '110', run_id: body.runId },
@@ -108,7 +111,12 @@ describe('submitting runs', () => {
     const a = await named('rank-fast')
     const b = await named('rank-slow')
     const hiddenOne = await named('rank-hidden')
-    const fpBefore = (await db.prepare("SELECT count(*) AS n FROM bests b JOIN players p ON p.id = b.player_id WHERE fingerprint = ? AND aids = 'any' AND p.hidden = 0 AND p.moderator_hidden = 0 AND wpm > ?").bind(fp, 1000).first<{ n: number }>())!.n
+    const fpBefore = (await db
+      .prepare(
+        "SELECT count(*) AS n FROM bests b JOIN players p ON p.id = b.player_id WHERE fingerprint = ? AND aids = 'any' AND p.hidden = 0 AND p.moderator_hidden = 0 AND wpm > ?",
+      )
+      .bind(fp, 1000)
+      .first<{ n: number }>())!.n
     expect(fpBefore).toBe(0)
     const fast = await submit(a.session, honestRun(3, 21))
     const slow = await submit(b.session, honestRun(2.9, 22))
@@ -129,12 +137,19 @@ describe('submitting runs', () => {
     try {
       // A top 20 faster than any honest run here, each with a log.
       const at = new Date().toISOString()
-      await db.prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', ?, ?)").bind(fp, snippet.name, snippet.code, at).run()
+      await db
+        .prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', ?, ?)")
+        .bind(fp, snippet.name, snippet.code, at)
+        .run()
       // Seeded in one batch: they never act, so they needn't sign in (named() 20 times was slow).
       const top = await seedPlayers(Array.from({ length: LOGS_KEPT }, (_, i) => `top-${i}`))
       await db.batch(
         top.flatMap((id, i) => [
-          db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)").bind(id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
+          db
+            .prepare(
+              "INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, ?, ?, 100, 5, '110', ?)",
+            )
+            .bind(id, fp, `top-run-${i}`, 200 - i, 200 - i, at),
           db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`top-run-${i}`, id, fp, new Uint8Array([1]), at),
         ]),
       )

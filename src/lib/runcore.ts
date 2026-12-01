@@ -52,14 +52,7 @@ export interface SnippetRules {
  *   ['p', dt] ['r', dt]     paused and resumed (the page lost or got focus)
  *   ['t', dt]               the once-a-second sample behind the chart and consistency
  */
-export type LogEntry =
-  | ['k', string, number]
-  | ['b', 0 | 1, number]
-  | ['m', Move, number]
-  | ['a', number, string, number]
-  | ['p', number]
-  | ['r', number]
-  | ['t', number]
+export type LogEntry = ['k', string, number] | ['b', 0 | 1, number] | ['m', Move, number] | ['a', number, string, number] | ['p', number] | ['r', number] | ['t', number]
 
 export interface TypingAids {
   autoIndent: boolean
@@ -151,8 +144,7 @@ export function replayLog(snippet: Snippet, aids: TypingAids, rules: SnippetRule
 }
 
 /** A finished run's result, as the results screen shows it. */
-export const resultOf = (s: TestState): Result =>
-  summarize(s.run, activeSeconds(s, s.finishedAt), s.samples, s.pausedMs / 1000)
+export const resultOf = (s: TestState): Result => summarize(s.run, activeSeconds(s, s.finishedAt), s.samples, s.pausedMs / 1000)
 
 /** SHA-256 of a snippet's code, as hex. */
 export async function fingerprint(code: string): Promise<string> {

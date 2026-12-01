@@ -57,9 +57,16 @@ for (const key of ['theme', 'headline', 'sub', 'language', 'snippet', 'lines', '
 const fail = (message: string): never => {
   throw new Error(message)
 }
-const theme = THEMES.find((t) => t.id === promo.theme && t.id !== SYSTEM_THEME) ?? fail(`No theme "${promo.theme}". One of: ${THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => t.id).join(', ')}`)
+const theme =
+  THEMES.find((t) => t.id === promo.theme && t.id !== SYSTEM_THEME) ??
+  fail(
+    `No theme "${promo.theme}". One of: ${THEMES.filter((t) => t.id !== SYSTEM_THEME)
+      .map((t) => t.id)
+      .join(', ')}`,
+  )
 const language = LANGUAGES.find((l) => l.id === promo.language) ?? fail(`No language "${promo.language}". One of: ${LANGUAGES.map((l) => l.id).join(', ')}`)
-const snippet = language.snippets.find((s) => s.name === promo.snippet) ?? fail(`No snippet "${promo.snippet}" in ${language.name}. One of: ${language.snippets.map((s) => s.name).join(', ')}`)
+const snippet =
+  language.snippets.find((s) => s.name === promo.snippet) ?? fail(`No snippet "${promo.snippet}" in ${language.name}. One of: ${language.snippets.map((s) => s.name).join(', ')}`)
 const font = CODE_FONTS.find((f) => f.id === (promo.font ?? 'jetbrains-mono')) ?? fail(`No code font "${promo.font}". One of: ${CODE_FONTS.map((f) => f.id).join(', ')}`)
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -72,7 +79,12 @@ function highlighted(code: string): string[] {
     html += escape(code.slice(at, t.start))
     const text = escape(code.slice(t.start, t.end))
     // Close and reopen a token's span at each line break, so every line is whole HTML.
-    html += t.cls ? text.split('\n').map((part) => `<span class="${t.cls}">${part}</span>`).join('\n') : text
+    html += t.cls
+      ? text
+          .split('\n')
+          .map((part) => `<span class="${t.cls}">${part}</span>`)
+          .join('\n')
+      : text
     at = t.end
   }
   return (html + escape(code.slice(at))).split('\n')
@@ -109,8 +121,9 @@ if (fontStacks.length !== 3) fail('src/design/primitives.css no longer sets --fo
 const styles = [primitives, readFileSync(join(root, 'src/themes/themes.css'), 'utf8'), `:root { ${fontStacks.join(' ')} }`].join('\n')
 // The interface fonts exactly as the app loads them (index.html): JetBrains Mono at 400 and 600, its italic synthesised, as in the editor.
 const uiFonts =
-  readFileSync(join(root, 'index.html'), 'utf8').match(/href="(https:\/\/fonts\.googleapis\.com\/css2\?family=Bricolage[^"]+)"/)?.[1].replace('display=swap', 'display=block') ??
-  fail('index.html no longer loads the interface fonts from Google Fonts')
+  readFileSync(join(root, 'index.html'), 'utf8')
+    .match(/href="(https:\/\/fonts\.googleapis\.com\/css2\?family=Bricolage[^"]+)"/)?.[1]
+    .replace('display=swap', 'display=block') ?? fail('index.html no longer loads the interface fonts from Google Fonts')
 const out = resolve(root, '.visual/promo')
 mkdirSync(out, { recursive: true })
 const name = promo.name ?? `${theme.id}-${language.id}`

@@ -59,8 +59,7 @@ export function SuggestBox({ suggest, editorRef, scrollerRef, codeRef, onAccept 
     const li = selectedRef.current
     if (!ul || !li) return
     if (li.offsetTop < ul.scrollTop) ul.scrollTop = li.offsetTop
-    else if (li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight)
-      ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight
+    else if (li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight
   }, [suggest.selected])
 
   // Anchor under the start of the word, like VS Code; flip above when there's no room below.
@@ -116,15 +115,7 @@ export function SuggestBox({ suggest, editorRef, scrollerRef, codeRef, onAccept 
             }}
           >
             <span className={`icon ${item.kind}`}>{KIND_ICON[item.kind]}</span>
-            <span className="label">
-              {[...item.label].map((ch, j) =>
-                matched.has(j) ? (
-                  <b key={j}>{ch}</b>
-                ) : (
-                  <span key={j}>{ch}</span>
-                ),
-              )}
-            </span>
+            <span className="label">{[...item.label].map((ch, j) => (matched.has(j) ? <b key={j}>{ch}</b> : <span key={j}>{ch}</span>))}</span>
             {selected && (
               <span className="detail">
                 {KIND_LABEL[item.kind]}

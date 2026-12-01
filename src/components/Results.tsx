@@ -122,7 +122,14 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
             <span className="font-mono text-2xl leading-tight font-medium text-muted-foreground">acc</span>
             <span className="font-display text-display font-bold text-primary tabular-nums text-shadow-glow max-sm:text-display-sm">{Math.round(r.accuracy)}%</span>
           </div>
-          {isBest && <span className="justify-self-start rounded-full border border-current px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-success" aria-hidden={!bestAtFirst || undefined}>New personal best</span>}
+          {isBest && (
+            <span
+              className="justify-self-start rounded-full border border-current px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-success"
+              aria-hidden={!bestAtFirst || undefined}
+            >
+              New personal best
+            </span>
+          )}
           <span className="sr-only" role="status">
             {isBest && !bestAtFirst ? 'New personal best' : ''}
           </span>
@@ -148,7 +155,9 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
 
       {leaderboard && <LeaderboardLine view={leaderboard} onResubmit={onResubmit} />}
 
-      <dl className={`${ROW} grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(max-content,1fr)_repeat(2,minmax(0,1fr))] md:max-lg:grid-cols-[minmax(0,1fr)_minmax(max-content,1fr)_repeat(2,minmax(0,1fr))]`}>
+      <dl
+        className={`${ROW} grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(max-content,1fr)_repeat(2,minmax(0,1fr))] md:max-lg:grid-cols-[minmax(0,1fr)_minmax(max-content,1fr)_repeat(2,minmax(0,1fr))]`}
+      >
         <div className="max-sm:col-span-full md:max-lg:col-span-full">
           <dt className={DT}>test</dt>
           <dd className={`${DD} text-primary`}>
@@ -182,9 +191,7 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
             consistency
             <Explain name="consistency" label="How steady your per-second speed was" />
           </dt>
-          <dd className={NUM}>
-            {pct(r.consistency)}
-          </dd>
+          <dd className={NUM}>{pct(r.consistency)}</dd>
           {r.consistency === null && <dd className={SUB}>needs 3s or more</dd>}
         </div>
         <div>
@@ -200,18 +207,14 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
             code speed
             <Explain name="code speed" label="Every right character on screen, including suggested and auto-inserted text" />
           </dt>
-          <dd className={NUM2}>
-            {Math.round(r.codeWpm)} wpm
-          </dd>
+          <dd className={NUM2}>{Math.round(r.codeWpm)} wpm</dd>
         </div>
         <div>
           <dt className={DT}>
             keys saved
             <Explain name="keys saved" label="Keystrokes saved by accepting suggestions" />
           </dt>
-          <dd className={NUM2}>
-            {r.keysSaved}
-          </dd>
+          <dd className={NUM2}>{r.keysSaved}</dd>
         </div>
         <div>
           <dt className={DT}>symbol accuracy</dt>
@@ -251,7 +254,13 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
           </Button>
         </Tip>
         <Tip label="Review your code" shortcut="V">
-          <Toggle size="lg" className="aria-pressed:bg-accent aria-pressed:text-primary data-selected:bg-accent data-selected:text-primary" aria-label="Review your code" isSelected={reviewing} onChange={setReviewing}>
+          <Toggle
+            size="lg"
+            className="aria-pressed:bg-accent aria-pressed:text-primary data-selected:bg-accent data-selected:text-primary"
+            aria-label="Review your code"
+            isSelected={reviewing}
+            onChange={setReviewing}
+          >
             <Icon d={ICONS.review} />
           </Toggle>
         </Tip>
@@ -294,7 +303,15 @@ function LeaderboardLine({ view, onResubmit }: { view: SubmitView; onResubmit?: 
     }
   })()
   return (
-    <p className={cn('m-0 -mt-2 flex flex-wrap items-baseline gap-2.5 text-sm', tone === 'ok' && 'font-semibold text-success', tone === 'muted' && 'text-muted-foreground', tone === 'problem' && 'text-destructive')} role="status">
+    <p
+      className={cn(
+        'm-0 -mt-2 flex flex-wrap items-baseline gap-2.5 text-sm',
+        tone === 'ok' && 'font-semibold text-success',
+        tone === 'muted' && 'text-muted-foreground',
+        tone === 'problem' && 'text-destructive',
+      )}
+      role="status"
+    >
       {text}
       {(view.status === 'failed' || (view.status === 'rejected' && view.reason === 'turnstile')) && onResubmit && (
         <Button variant="link" size="sm" className="h-auto p-0" onPress={onResubmit}>

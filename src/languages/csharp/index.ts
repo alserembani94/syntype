@@ -12,7 +12,9 @@ export const csharp: Language = {
   indentSize: 4,
   highlight: {
     keywords: [
-      ...'abstract as base break case catch checked class const continue default delegate do else enum event explicit extern false finally fixed for foreach goto if implicit in interface internal is lock namespace new null operator out override params private protected public readonly ref return sealed sizeof stackalloc static struct switch this throw true try typeof unchecked unsafe using virtual volatile while'.split(' '),
+      ...'abstract as base break case catch checked class const continue default delegate do else enum event explicit extern false finally fixed for foreach goto if implicit in interface internal is lock namespace new null operator out override params private protected public readonly ref return sealed sizeof stackalloc static struct switch this throw true try typeof unchecked unsafe using virtual volatile while'.split(
+        ' ',
+      ),
       // Contextual keywords VS Code colours as keywords. Left out: value, file, and, or, not
       // and global, which are just as often ordinary names.
       ...'var async await record init required get set when where yield nameof partial with'.split(' '),

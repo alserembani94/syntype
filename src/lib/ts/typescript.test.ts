@@ -7,8 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { ServiceResponse } from '../service'
 import { tsCompleter as completer } from '../../test/tsCompleter'
 
-const complete = (code: string, trigger?: string, offset = code.length, mode = 'typescript') =>
-  completer.complete({ text: code, offset, trigger, mode })
+const complete = (code: string, trigger?: string, offset = code.length, mode = 'typescript') => completer.complete({ text: code, offset, trigger, mode })
 const completeJs = (code: string, trigger?: string) => complete(code, trigger, code.length, 'javascript')
 const names = (r: ServiceResponse) => r.entries.map((e) => e.name)
 
@@ -16,9 +15,7 @@ describe('TypeScript completer', () => {
   const user = 'interface Address { city: string }\ninterface User { id: number; name: string; email?: string; address: Address }\n'
 
   it('knows the members of types declared in the snippet', () => {
-    expect(names(complete(user + 'declare const u: User;\nu.', '.'))).toEqual(
-      expect.arrayContaining(['id', 'name', 'email', 'address']),
-    )
+    expect(names(complete(user + 'declare const u: User;\nu.', '.'))).toEqual(expect.arrayContaining(['id', 'name', 'email', 'address']))
     expect(names(complete(user + 'declare const u: User;\nu.address.', '.'))).toEqual(['city'])
   })
 
@@ -88,12 +85,10 @@ describe('Playwright through the TypeScript service', () => {
 
   it('knows the page fixture and its locators', () => {
     expect(names(complete(head + 'page.', '.'))).toEqual(expect.arrayContaining(['goto', 'getByRole', 'getByLabel', 'route']))
-    expect(names(complete(head + "page.getByRole('button').", '.'))).toEqual(
-      expect.arrayContaining(['click', 'fill', 'first', 'filter']),
-    )
+    expect(names(complete(head + "page.getByRole('button').", '.'))).toEqual(expect.arrayContaining(['click', 'fill', 'first', 'filter']))
   })
 
-  it("offers web-first assertions after expect(...)", () => {
+  it('offers web-first assertions after expect(...)', () => {
     const r = complete(head + "await expect(page.getByText('Hi')).", '.')
     expect(names(r)).toEqual(expect.arrayContaining(['toBeVisible', 'toHaveText', 'not']))
   })

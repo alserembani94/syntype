@@ -29,7 +29,6 @@ export interface Page {
   languageId?: string
 }
 
-
 const homePage = (languages: readonly LanguageMeta[]): Page => ({
   path: '/',
   file: 'index.html',

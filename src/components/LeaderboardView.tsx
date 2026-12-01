@@ -154,7 +154,9 @@ function LanguageOverview({
     <section className="grid min-w-0 gap-4" aria-labelledby="boards-title">
       <ViewHead>
         <ViewTitle id="boards-title">Leaderboards</ViewTitle>
-        <p className="m-0 text-sm text-muted-foreground">Each snippet has its own board: signed-in players’ best runs, at least 75% accurate, checked by replaying their keystrokes.</p>
+        <p className="m-0 text-sm text-muted-foreground">
+          Each snippet has its own board: signed-in players’ best runs, at least 75% accurate, checked by replaying their keystrokes.
+        </p>
       </ViewHead>
       {/* The game's own language button and picker (search, sections), so the list can keep growing. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -287,7 +289,14 @@ function SnippetBoard({
   if (!snippet && !version) {
     return (
       <section className="grid min-w-0 gap-4">
-        <Note title="No such snippet" action={<Button variant="outline" onPress={onBack}>‹ {lang.name} boards</Button>}>
+        <Note
+          title="No such snippet"
+          action={
+            <Button variant="outline" onPress={onBack}>
+              ‹ {lang.name} boards
+            </Button>
+          }
+        >
           There’s no snippet called {name} in {lang.name}.
         </Note>
       </section>
@@ -301,14 +310,12 @@ function SnippetBoard({
 
   return (
     <section className="grid min-w-0 gap-4" aria-labelledby="board-title">
-      <ViewHead
-        action={
-          !archived &&
-          snippet && <Button onPress={onType}>Type this snippet</Button>
-        }
-      >
+      <ViewHead action={!archived && snippet && <Button onPress={onType}>Type this snippet</Button>}>
         <Crumbs
-          trail={[{ label: 'Leaderboards', onPress: onBack }, { label: lang.name, onPress: onBack }]}
+          trail={[
+            { label: 'Leaderboards', onPress: onBack },
+            { label: lang.name, onPress: onBack },
+          ]}
           currentId="board-title"
           current={
             <>
@@ -413,7 +420,12 @@ function Row({ row: r, mine, canReport, onReplay, onReported }: { row: BoardRow;
           </Button>
         ) : (
           <Tip label="Replays are kept for each board’s top 20">
-            <Button variant="ghost" size="xs" className="h-auto cursor-help px-0 text-muted-foreground hover:bg-transparent" aria-label="No replay: replays are kept for each board’s top 20">
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-auto cursor-help px-0 text-muted-foreground hover:bg-transparent"
+              aria-label="No replay: replays are kept for each board’s top 20"
+            >
               –
             </Button>
           </Tip>
@@ -444,7 +456,15 @@ function LanguageLoading({ name, failed, onBack }: { name: string; failed: boole
   if (!failed) return <section className="grid min-w-0 gap-4" aria-busy="true" aria-label={`Loading ${name}`} />
   return (
     <section className="grid min-w-0 gap-4">
-      <Note title={`${name} couldn’t be loaded`} problem action={<Button variant="outline" onPress={onBack}>‹ Back</Button>}>
+      <Note
+        title={`${name} couldn’t be loaded`}
+        problem
+        action={
+          <Button variant="outline" onPress={onBack}>
+            ‹ Back
+          </Button>
+        }
+      >
         Check your connection and try again.
       </Note>
     </section>
@@ -481,7 +501,15 @@ function BoardReplayView({ runId, admin, onClose }: { runId: string; admin: bool
   if (loaded && 'error' in loaded) {
     return (
       <section className="grid min-w-0 gap-4">
-        <Note title="The replay couldn’t be loaded" problem action={<Button variant="outline" onPress={onClose}>‹ Back</Button>}>
+        <Note
+          title="The replay couldn’t be loaded"
+          problem
+          action={
+            <Button variant="outline" onPress={onClose}>
+              ‹ Back
+            </Button>
+          }
+        >
           {loaded.error}
         </Note>
       </section>

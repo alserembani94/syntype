@@ -28,7 +28,6 @@ interface Props {
 
 type Open = null | 'signin' | 'name' | 'settings'
 
-
 /** Sign in, the leaderboard name step, and the account menu, in the header. */
 export function Account({ available, onOpenChange, onMyRuns, onPlayer, history }: Props) {
   const [account, setAccount] = useState<AccountState>({ state: 'loading' })
@@ -106,7 +105,7 @@ export function Account({ available, onOpenChange, onMyRuns, onPlayer, history }
             name={player.name}
             provider={PROVIDER_NAMES[player.provider]}
             trigger={<Avatar name={player.name} label={player.name} account />}
-              onAction={(a) => void onAction(a)}
+            onAction={(a) => void onAction(a)}
             onOpenChange={setMenu}
             className="max-sm:px-2"
           />
@@ -171,4 +170,3 @@ function Avatar({ name, label, account }: { name: string; label: string; account
     </>
   )
 }
-

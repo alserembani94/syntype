@@ -63,7 +63,23 @@ const HIGHLIGHT_BAR = 'before:absolute before:inset-y-1.5 before:left-0.5 before
  */
 const ROW = `${HIGHLIGHT_BAR} data-selected:not-data-focused:bg-transparent [&>svg:last-child]:ml-0 [&>svg:last-child]:text-primary!`
 
-export function Picker<T>({ label, placeholder, items, sections, sectionOf, idOf, textOf, matches, currentId, renderItem, onActive, onSelect, onClose, empty, footer }: PickerProps<T>) {
+export function Picker<T>({
+  label,
+  placeholder,
+  items,
+  sections,
+  sectionOf,
+  idOf,
+  textOf,
+  matches,
+  currentId,
+  renderItem,
+  onActive,
+  onSelect,
+  onClose,
+  empty,
+  footer,
+}: PickerProps<T>) {
   const groups = sections.map((section) => ({ section, list: items.filter((i) => sectionOf(i) === section) })).filter((g) => g.list.length)
   const { contains } = useFilter({ sensitivity: 'base' })
   // Autocomplete filters by each row's text; `matches` gets the item that text belongs to.

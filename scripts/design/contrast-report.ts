@@ -22,12 +22,37 @@ const SHOTS = resolve(opt('shots', '.visual/contrast-shots'))
 const OUT = resolve(opt('out', join(DIR, 'report')))
 const SHOT_STATES = ['typing-mid-run', 'typing-results'] as const
 
-type Row = { group: string; name: string; where: string; kind: 'text' | 'large' | 'ui'; fgLabel: string; bgLabel: string; fg: string; bg: string; ratio: number; need: number; aaa?: number; status: 'pass' | 'fail' | 'exempt'; exempt?: string; seenRatio?: number }
+type Row = {
+  group: string
+  name: string
+  where: string
+  kind: 'text' | 'large' | 'ui'
+  fgLabel: string
+  bgLabel: string
+  fg: string
+  bg: string
+  ratio: number
+  need: number
+  aaa?: number
+  status: 'pass' | 'fail' | 'exempt'
+  exempt?: string
+  seenRatio?: number
+}
 type Theme = { id: string; name: string; wcag?: 'AA'; roles: Record<string, string>; rows: Row[] }
-type PagePair = { fg: string; bg: string; ratio: number; need: number; size: string; weight: string; result: 'pass' | 'fail'; count: number; examples: { state: string; viewport: string; text: string; target: string }[] }
+type PagePair = {
+  fg: string
+  bg: string
+  ratio: number
+  need: number
+  size: string
+  weight: string
+  result: 'pass' | 'fail'
+  count: number
+  examples: { state: string; viewport: string; text: string; target: string }[]
+}
 type Page = { theme: string; pairs: PagePair[]; reviews: { why: string; count: number }[] }
 
-const json = <T,>(f: string): T | null => (existsSync(join(DIR, f)) ? JSON.parse(readFileSync(join(DIR, f), 'utf8')) : null)
+const json = <T>(f: string): T | null => (existsSync(join(DIR, f)) ? JSON.parse(readFileSync(join(DIR, f), 'utf8')) : null)
 const themes = json<Theme[]>('roles.json')!
 const pages = json<Page[]>('pages.json') ?? []
 const cvd = json<Record<string, any>>('cvd.json')!
@@ -47,44 +72,100 @@ const sameName = (n: string) => n.replace(/ \((\d+%|ring\/50)\)$/, '').replace(/
 
 // ——— The round, told (contrast round, November 2026) ———
 const CHANGES: { step: string; title: string; body: string }[] = [
-  { step: 'AC 1', title: 'A rule before any colour changed', body: 'Themes flagged <code>wcag: \'AA\'</code> must meet WCAG 2.2 AA in every colour pair the app draws (rule T6). The pairs live in <code>src/themes/pairs.ts</code>, shared by the test and this report. The failures known at the start went on a list that could only shrink: 107 entries.' },
-  { step: 'AC 2', title: 'Shared fixes in the editor and components', body: 'Untyped code is plain grey (the secondary text colour) until typed, instead of 34% of its colour; every character state mixes between two readable colours. Line numbers, line-end markers, aid tags, inactive tabs and the suggestion detail became readable; the focus ring is drawn at full colour.' },
-  { step: 'AC 3', title: 'Field borders in every theme', body: 'A new role, <code>--input-border</code>, draws the edges of text fields, checkboxes, radios and a switch\'s off track at 3:1 or more, from each theme\'s own palette; fills keep the soft <code>--input</code>.' },
-  { step: 'AC 4', title: 'Syntype Light and Dark to full AA', body: 'Light\'s orange, green, red and string darkened just enough; comments in both became olive, so a typed comment still differs from untyped grey; Dark\'s secondary text and red lightened.' },
-  { step: 'AC 5', title: 'Colour vision themes: the last clashes', body: 'Five code colours changed (the fewest Primer\'s scales allowed) so success no longer looks like a code colour; suggestion icons take the highlighted row\'s colour; red buttons and badges rest on the mistake tint with a red outline on hover, in every theme.' },
-  { step: 'AC 6', title: 'A WCAG AA badge in the theme picker', body: 'Flagged themes show "WCAG AA" (spoken as "meets WCAG AA contrast"), and searching "accessible" lists them.' },
-  { step: 'AC 7', title: 'A new theme: Light High Contrast', body: 'VS Code\'s own, from its source files at a pinned commit, flagged AA from the start with no known failures.' },
-  { step: 'AC 8', title: 'Closing the round', body: 'GitHub Light and Green Phosphor turned out to pass every pair with their own colours, so they are flagged too. One Dark Pro stays faithful to its source, and its three gaps are stated below.' },
+  {
+    step: 'AC 1',
+    title: 'A rule before any colour changed',
+    body: "Themes flagged <code>wcag: 'AA'</code> must meet WCAG 2.2 AA in every colour pair the app draws (rule T6). The pairs live in <code>src/themes/pairs.ts</code>, shared by the test and this report. The failures known at the start went on a list that could only shrink: 107 entries.",
+  },
+  {
+    step: 'AC 2',
+    title: 'Shared fixes in the editor and components',
+    body: 'Untyped code is plain grey (the secondary text colour) until typed, instead of 34% of its colour; every character state mixes between two readable colours. Line numbers, line-end markers, aid tags, inactive tabs and the suggestion detail became readable; the focus ring is drawn at full colour.',
+  },
+  {
+    step: 'AC 3',
+    title: 'Field borders in every theme',
+    body: "A new role, <code>--input-border</code>, draws the edges of text fields, checkboxes, radios and a switch's off track at 3:1 or more, from each theme's own palette; fills keep the soft <code>--input</code>.",
+  },
+  {
+    step: 'AC 4',
+    title: 'Syntype Light and Dark to full AA',
+    body: "Light's orange, green, red and string darkened just enough; comments in both became olive, so a typed comment still differs from untyped grey; Dark's secondary text and red lightened.",
+  },
+  {
+    step: 'AC 5',
+    title: 'Colour vision themes: the last clashes',
+    body: "Five code colours changed (the fewest Primer's scales allowed) so success no longer looks like a code colour; suggestion icons take the highlighted row's colour; red buttons and badges rest on the mistake tint with a red outline on hover, in every theme.",
+  },
+  {
+    step: 'AC 6',
+    title: 'A WCAG AA badge in the theme picker',
+    body: 'Flagged themes show "WCAG AA" (spoken as "meets WCAG AA contrast"), and searching "accessible" lists them.',
+  },
+  { step: 'AC 7', title: 'A new theme: Light High Contrast', body: "VS Code's own, from its source files at a pinned commit, flagged AA from the start with no known failures." },
+  {
+    step: 'AC 8',
+    title: 'Closing the round',
+    body: 'GitHub Light and Green Phosphor turned out to pass every pair with their own colours, so they are flagged too. One Dark Pro stays faithful to its source, and its three gaps are stated below.',
+  },
 ]
 
 const NOTES: Record<string, string[]> = {
-  light: ['From 21 failures to none. The page\'s pale grey made every colour that passed on white cards fail by about 12%, so the orange, green and red each moved a step darker; comments turned olive.'],
+  light: [
+    "From 21 failures to none. The page's pale grey made every colour that passed on white cards fail by about 12%, so the orange, green and red each moved a step darker; comments turned olive.",
+  ],
   dark: ['From 9 failures to none: olive comments, a lighter secondary grey and a lighter red; the rest came from the shared fixes.'],
-  'hc-black': ['Its own colours always passed; every failure came from shared styling (faint untyped code, the half-strength focus ring, aid tags), so the shared fixes cleared it without touching its palette.'],
-  'hc-light': ['New in this round, and clean from the start: every colour from VS Code\'s Light High Contrast, strings in its regex maroon so they don\'t share the keyword blue, tints from its own greys.'],
-  'one-dark-pro': ['The one theme left outside AA, by choice: it keeps One Dark Pro\'s own comment grey (3.73:1) and red (4.38:1 in dialogs, 3.97:1 on its mistake tint). Everything the app itself draws now passes; only these source colours fall short. The full-site axe check exempts contrast in this theme with that reason.'],
-  'github-light': ['Primer was designed for AA, and once the shared fixes landed (untyped code, focus ring, field borders, red buttons) every pair passed with GitHub\'s own colours, so it is now flagged.'],
+  'hc-black': [
+    'Its own colours always passed; every failure came from shared styling (faint untyped code, the half-strength focus ring, aid tags), so the shared fixes cleared it without touching its palette.',
+  ],
+  'hc-light': [
+    "New in this round, and clean from the start: every colour from VS Code's Light High Contrast, strings in its regex maroon so they don't share the keyword blue, tints from its own greys.",
+  ],
+  'one-dark-pro': [
+    "The one theme left outside AA, by choice: it keeps One Dark Pro's own comment grey (3.73:1) and red (4.38:1 in dialogs, 3.97:1 on its mistake tint). Everything the app itself draws now passes; only these source colours fall short. The full-site axe check exempts contrast in this theme with that reason.",
+  ],
+  'github-light': [
+    "Primer was designed for AA, and once the shared fixes landed (untyped code, focus ring, field borders, red buttons) every pair passed with GitHub's own colours, so it is now flagged.",
+  ],
   protanopia: ['Function purple looked like success blue (4.5 ΔE as seen). Keyword and function changed colour; the closest pair is now 12.4 ΔE as protanopes see it.'],
   deuteranopia: ['Keywords were the same blue as success (2 ΔE, even with normal vision). Keywords are now orange; the closest pair is 12.3 ΔE.'],
-  tritanopia: ['String and type sat 11 ΔE from success as seen; both changed, and the closest pair is now 15.0 ΔE. Its red button label is fixed by the mistake-tint change, not by a new red.'],
-  phosphor: ['A single-hue theme whose code colours differ by lightness alone. Once untyped code and field borders were fixed, every pair passed with its own greens, so it is flagged. Its chart colours still sit closer than 12 ΔE (rule T3, a distinctness floor rather than WCAG).'],
+  tritanopia: [
+    'String and type sat 11 ΔE from success as seen; both changed, and the closest pair is now 15.0 ΔE. Its red button label is fixed by the mistake-tint change, not by a new red.',
+  ],
+  phosphor: [
+    'A single-hue theme whose code colours differ by lightness alone. Once untyped code and field borders were fixed, every pair passed with its own greens, so it is flagged. Its chart colours still sit closer than 12 ΔE (rule T3, a distinctness floor rather than WCAG).',
+  ],
 }
 
 // ——— Colour maths for the report ———
-const toHex = (rgb: number[]) => '#' + rgb.map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255).toString(16).padStart(2, '0')).join('')
+const toHex = (rgb: number[]) =>
+  '#' +
+  rgb
+    .map((c) =>
+      Math.round(Math.min(1, Math.max(0, c)) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
 const seenHex = (hex: string, v?: Deficiency) => toHex(seen(hex, v))
 
 // ——— HTML ———
-const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const esc = (s: unknown) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', major: 'Major', minor: 'Minor' }
 
 function verdict(r: { status: string; ratio: number; need: number }) {
   if (r.status === 'exempt') return `<span class="pill exempt"><i aria-hidden="true">–</i>Exempt</span>`
-  if (r.status === 'pass') return r.ratio >= r.need * 1.1 ? `<span class="pill pass"><i aria-hidden="true">✓</i>Pass</span>` : `<span class="pill close"><i aria-hidden="true">✓</i>Pass, close</span>`
+  if (r.status === 'pass')
+    return r.ratio >= r.need * 1.1 ? `<span class="pill pass"><i aria-hidden="true">✓</i>Pass</span>` : `<span class="pill close"><i aria-hidden="true">✓</i>Pass, close</span>`
   return `<span class="pill fail"><i aria-hidden="true">✕</i>Fail</span>`
 }
 function sample(r: Row) {
-  if (r.kind === 'ui') return `<span class="sample ui" style="background:${r.bg}"><span style="border-color:${r.fg};background:${/Chart|Slider fill|Switch|Caret|underline/.test(r.name) ? r.fg : 'transparent'}"></span></span>`
+  if (r.kind === 'ui')
+    return `<span class="sample ui" style="background:${r.bg}"><span style="border-color:${r.fg};background:${/Chart|Slider fill|Switch|Caret|underline/.test(r.name) ? r.fg : 'transparent'}"></span></span>`
   return `<span class="sample" style="background:${r.bg};color:${r.fg}">Aa</span>`
 }
 function bar(r: { ratio: number; need: number }) {
@@ -137,7 +218,8 @@ const CVD_ABOUT: Record<Deficiency, { cone: string; sees: string; keeps: string;
     sees: 'Reds, oranges, yellows and greens fall onto one yellow–brown axis, and reds also look much darker (a red can read as near-black). Purple and blue merge, since purple is blue plus red.',
     keeps: 'Blue against yellow, and lightness.',
     who: 'About 1% of men; far fewer women.',
-    advice: 'Use blue and orange or yellow as the two signal hues (GitHub\'s own colour-blind theme does: success blue, danger orange). Never mark a mistake with red alone, because it darkens and loses its alarm. Separate code colours by lightness too.',
+    advice:
+      "Use blue and orange or yellow as the two signal hues (GitHub's own colour-blind theme does: success blue, danger orange). Never mark a mistake with red alone, because it darkens and loses its alarm. Separate code colours by lightness too.",
   },
   deuteranopia: {
     cone: 'No working medium-wavelength (green) cones.',
@@ -150,8 +232,9 @@ const CVD_ABOUT: Record<Deficiency, { cone: string; sees: string; keeps: string;
     cone: 'No working short-wavelength (blue) cones.',
     sees: 'Blue and green merge, and so do yellow and pink or light grey. Most colours shift toward red or cyan.',
     keeps: 'Red against cyan, and lightness.',
-    who: 'Rare: about 1 in 10,000 people, men and women alike (it isn\'t on the X chromosome).',
-    advice: 'Use red and cyan or blue as the signal hues (GitHub\'s tritanopia theme keeps danger red and success blue). Avoid separating anything by blue against green, or yellow against pink.',
+    who: "Rare: about 1 in 10,000 people, men and women alike (it isn't on the X chromosome).",
+    advice:
+      "Use red and cyan or blue as the signal hues (GitHub's tritanopia theme keeps danger red and success blue). Avoid separating anything by blue against green, or yellow against pink.",
   },
 }
 
@@ -171,7 +254,6 @@ function codeLine(c: Record<string, string>, v?: Deficiency) {
 ${s('success', '✓ 98 wpm')}  ${s('mistake', 'mistake')}</pre>`
 }
 
-
 function themeSection(t: Theme) {
   const vision = ['protanopia', 'deuteranopia', 'tritanopia'].includes(t.id)
   const counted = t.rows.filter((r) => r.status !== 'exempt')
@@ -179,8 +261,12 @@ function themeSection(t: Theme) {
   const old = before.find((b) => b.id === t.id)
   const oldFails = old ? old.rows.filter((r) => r.status === 'fail') : []
   const groups = [...new Set(t.rows.map((r) => r.group))]
-  const fixed = oldFails.map((o) => ({ o, n: t.rows.find((r) => r.name === sameName(o.name) && r.bgLabel.split(' ')[0] === o.bgLabel.split(' ')[0]) ?? t.rows.find((r) => r.name === sameName(o.name)) }))
-  const table = (rows: Row[]) => `<div class="tw"><table><thead><tr><th></th><th>Pair</th><th class="num">Ratio</th><th class="num">Needs</th><th>Verdict</th></tr></thead><tbody>${rows.map((r) => rowHtml(r, vision)).join('')}</tbody></table></div>`
+  const fixed = oldFails.map((o) => ({
+    o,
+    n: t.rows.find((r) => r.name === sameName(o.name) && r.bgLabel.split(' ')[0] === o.bgLabel.split(' ')[0]) ?? t.rows.find((r) => r.name === sameName(o.name)),
+  }))
+  const table = (rows: Row[]) =>
+    `<div class="tw"><table><thead><tr><th></th><th>Pair</th><th class="num">Ratio</th><th class="num">Needs</th><th>Verdict</th></tr></thead><tbody>${rows.map((r) => rowHtml(r, vision)).join('')}</tbody></table></div>`
   return `<section class="theme" id="t-${t.id}">
 <header class="theme-head" style="--tbg:${t.roles.background};--tfg:${t.roles.foreground};--tpr:${t.roles.primary}">
   <div><h2>${esc(t.name)} ${t.wcag ? '<span class="pill pass">WCAG AA</span>' : '<span class="pill exempt">faithful to its source</span>'}</h2><div class="swatches">${['background', 'card', 'foreground', 'muted-foreground', 'primary', 'destructive', 'success', 'code-keyword', 'code-string', 'code-number', 'code-function', 'code-type', 'code-comment'].map((k) => `<span title="${k} ${t.roles[k]}" style="background:${t.roles[k]}"></span>`).join('')}</div></div>
@@ -189,9 +275,16 @@ function themeSection(t: Theme) {
 ${shots(t.id)}
 <div class="notes"><h3>Comments</h3>${(NOTES[t.id] ?? []).map((n) => `<p>${n}</p>`).join('')}</div>
 ${fails.length ? `<h3>Still below AA</h3>${table(fails)}` : `<p><span class="pill pass"><i aria-hidden="true">✓</i>Every pair passes</span></p>`}
-${fixed.length ? `<details><summary>Fixed in this round (${fixed.length})</summary><div class="tw"><table><thead><tr><th></th><th>Pair</th><th class="num">Before</th><th class="num">After</th><th>Verdict</th></tr></thead><tbody>${fixed
-    .map(({ o, n }) => `<tr><td class="s">${sample(n ?? o)}</td><td><b>${esc(sameName(o.name))}</b><div class="where">${esc((n ?? o).where)}</div><div class="hex"><code>${o.fg}</code> on <code>${o.bg}</code> → ${n ? `<code>${n.fg}</code> on <code>${n.bg}</code>` : 'no longer drawn'}</div></td><td class="num"><span class="ratio">${o.ratio.toFixed(2)}</span></td><td class="num"><span class="ratio">${n ? n.ratio.toFixed(2) : '–'}</span>${n ? bar(n) : ''}</td><td>${n ? verdict(n) : ''}</td></tr>`)
-    .join('')}</tbody></table></div></details>` : ''}
+${
+  fixed.length
+    ? `<details><summary>Fixed in this round (${fixed.length})</summary><div class="tw"><table><thead><tr><th></th><th>Pair</th><th class="num">Before</th><th class="num">After</th><th>Verdict</th></tr></thead><tbody>${fixed
+        .map(
+          ({ o, n }) =>
+            `<tr><td class="s">${sample(n ?? o)}</td><td><b>${esc(sameName(o.name))}</b><div class="where">${esc((n ?? o).where)}</div><div class="hex"><code>${o.fg}</code> on <code>${o.bg}</code> → ${n ? `<code>${n.fg}</code> on <code>${n.bg}</code>` : 'no longer drawn'}</div></td><td class="num"><span class="ratio">${o.ratio.toFixed(2)}</span></td><td class="num"><span class="ratio">${n ? n.ratio.toFixed(2) : '–'}</span>${n ? bar(n) : ''}</td><td>${n ? verdict(n) : ''}</td></tr>`,
+        )
+        .join('')}</tbody></table></div></details>`
+    : ''
+}
 <details><summary>Every pair now (${t.rows.length})</summary>${groups.map((g) => `<h4>${esc(g)}</h4>${table(t.rows.filter((r) => r.group === g))}`).join('')}</details>
 <h3>In the browser</h3>
 ${pageSummary(t.id)}
@@ -202,10 +295,30 @@ function cvdSection() {
   const out: string[] = []
   for (const v of ['protanopia', 'deuteranopia', 'tritanopia'] as Deficiency[]) {
     const a = CVD_ABOUT[v]
-    const pal = (src: any) => { const t = src.today.find((x: any) => x.vision === v); const c = t.colours; return { colours: { keyword: c['code-keyword'], string: c['code-string'], number: c['code-number'], function: c['code-function'], type: c['code-type'], comment: c['code-comment'], mistake: c.destructive, success: c.success }, closest: t.closest } }
+    const pal = (src: any) => {
+      const t = src.today.find((x: any) => x.vision === v)
+      const c = t.colours
+      return {
+        colours: {
+          keyword: c['code-keyword'],
+          string: c['code-string'],
+          number: c['code-number'],
+          function: c['code-function'],
+          type: c['code-type'],
+          comment: c['code-comment'],
+          mistake: c.destructive,
+          success: c.success,
+        },
+        closest: t.closest,
+      }
+    }
     const now = pal(cvd)
     const was = cvdBefore ? pal(cvdBefore) : null
-    const close = (p: any) => p.closest.slice(0, 2).map((c: any) => `${c.a.replace('code-', '')} / ${c.b.replace('code-', '')} <b class="${c.seen < 12 ? 'low' : ''}">${c.seen}</b>`).join(' · ')
+    const close = (p: any) =>
+      p.closest
+        .slice(0, 2)
+        .map((c: any) => `${c.a.replace('code-', '')} / ${c.b.replace('code-', '')} <b class="${c.seen < 12 ? 'low' : ''}">${c.seen}</b>`)
+        .join(' · ')
     out.push(`<article class="cvd" id="cvd-${v}">
 <h3>${v[0].toUpperCase() + v.slice(1)}</h3>
 <dl class="facts"><div><dt>What's missing</dt><dd>${a.cone}</dd></div><div><dt>What merges</dt><dd>${a.sees}</dd></div><div><dt>What survives</dt><dd>${a.keeps}</dd></div><div><dt>Who</dt><dd>${a.who}</dd></div></dl>
@@ -219,7 +332,12 @@ function cvdSection() {
 </article>`)
   }
   const refs = cvd.references
-    .map((r: any) => `<tr><td><b>${esc(r.name)}</b><div class="strip">${Object.entries(r.colours).map(([k, hex]) => `<span class="chip"><span class="sw" style="background:${hex}"></span><span class="k">${esc(k)}</span></span>`).join('')}</div></td>${['normal', 'protanopia', 'deuteranopia', 'tritanopia'].map((x) => `<td class="num">${r.minSeen[x].seen}</td>`).join('')}</tr>`)
+    .map(
+      (r: any) =>
+        `<tr><td><b>${esc(r.name)}</b><div class="strip">${Object.entries(r.colours)
+          .map(([k, hex]) => `<span class="chip"><span class="sw" style="background:${hex}"></span><span class="k">${esc(k)}</span></span>`)
+          .join('')}</div></td>${['normal', 'protanopia', 'deuteranopia', 'tritanopia'].map((x) => `<td class="num">${r.minSeen[x].seen}</td>`).join('')}</tr>`,
+    )
     .join('')
   return `<section id="cvd" class="cvd-wrap">
 <h2>Colour vision</h2>
@@ -258,7 +376,9 @@ const html = `<title>Syntype Contrast Round</title>
     const f = t.rows.filter((r) => r.status === 'fail').length
     return `<tr><td><a href="#t-${t.id}"><span class="tdot" style="background:${t.roles.background};border-color:${t.roles.primary}"></span>${esc(t.name)}</a></td><td class="num">${old ? `${old.rows.filter((r) => r.status === 'fail').length} → ` : 'new · '}<b>${f}</b></td><td class="num">${axeWas(t.id) !== undefined ? `${axeWas(t.id)} → ` : ''}<b>${axeNow(t.id) ?? '–'}</b></td><td>${t.wcag ? '<span class="pill pass">WCAG AA</span>' : '<span class="pill exempt">faithful</span>'}</td></tr>`
   })
-  .join('')}</tbody></table></div><p class="small">Before: the round's first measurement (53 pairs per theme). After: today's, with 70 pairs per theme, because the round found pairs the first list had missed. Browser counts are distinct colour pairs axe found below AA across every screen. <a href="#cvd">Colour vision</a> · <a href="#method">How this was measured</a></p></nav>
+  .join(
+    '',
+  )}</tbody></table></div><p class="small">Before: the round's first measurement (53 pairs per theme). After: today's, with 70 pairs per theme, because the round found pairs the first list had missed. Browser counts are distinct colour pairs axe found below AA across every screen. <a href="#cvd">Colour vision</a> · <a href="#method">How this was measured</a></p></nav>
 
 <section id="changes"><h2>What changed, and why</h2>
 <ol class="big-findings">${CHANGES.map((c) => `<li><span class="sev minor">${c.step}</span><h3>${c.title}</h3><p>${c.body}</p></li>`).join('')}</ol>

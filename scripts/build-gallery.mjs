@@ -16,7 +16,13 @@ await build({
   logLevel: 'warn',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
-  build: { minify: process.env.NO_MINIFY ? false : undefined, outDir: tmp, emptyOutDir: true, assetsDir: 'assets', rollupOptions: { input: 'admin/gallery.html', output: { codeSplitting: false } } },
+  build: {
+    minify: process.env.NO_MINIFY ? false : undefined,
+    outDir: tmp,
+    emptyOutDir: true,
+    assetsDir: 'assets',
+    rollupOptions: { input: 'admin/gallery.html', output: { codeSplitting: false } },
+  },
 })
 const dist = path.join(tmp, 'assets')
 const files = fs.readdirSync(dist)

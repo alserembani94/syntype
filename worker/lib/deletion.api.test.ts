@@ -39,7 +39,9 @@ const PLAYER_COLUMN = /(^|_)player_id$|^reporter_id$/
 /** Every column that names a player: by foreign key to players(id), or by name. */
 async function playerColumns(): Promise<string[]> {
   const tables = (
-    await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != 'd1_migrations'").all<{ name: string }>()
+    await db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != 'd1_migrations'")
+      .all<{ name: string }>()
   ).results.map((t) => t.name)
   const found = new Set<string>(['players.id'])
   for (const t of tables) {
@@ -52,7 +54,10 @@ async function playerColumns(): Promise<string[]> {
 }
 
 const count = async (table: string, where: string, ...binds: unknown[]) =>
-  (await db.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).bind(...binds).first<{ n: number }>())!.n
+  (await db
+    .prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`)
+    .bind(...binds)
+    .first<{ n: number }>())!.n
 
 describe('deleting an account', () => {
   it('every player-linked column in the schema has a rule', async () => {
@@ -68,12 +73,26 @@ describe('deleting an account', () => {
     await db.batch([
       db.prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', 'gone.py', 'short', 'pass', ?)").bind(fp, at),
       ...[doomed, other].flatMap((p, i) => [
-        db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, 50, 50, 100, 5, '110', ?)").bind(p.id, fp, `del-run-${i}`, at),
+        db
+          .prepare(
+            "INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, 50, 50, 100, 5, '110', ?)",
+          )
+          .bind(p.id, fp, `del-run-${i}`, at),
         db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind(`del-run-${i}`, p.id, fp, new Uint8Array([1]), at),
       ]),
-      db.prepare("INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at) VALUES ('by-doomed', ?, ?, 'del-run-1', 'cheating', 'too fast', ?)").bind(doomed.id, other.id, at),
-      db.prepare("INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at) VALUES ('about-doomed', ?, ?, 'del-run-0', 'name', null, ?)").bind(other.id, doomed.id, at),
-      db.prepare("INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES ('renamed-doomed', 'rename', ?, null, 'old-name → doomed-player', ?, 'owner@example.com')").bind(doomed.id, at),
+      db
+        .prepare(
+          "INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at) VALUES ('by-doomed', ?, ?, 'del-run-1', 'cheating', 'too fast', ?)",
+        )
+        .bind(doomed.id, other.id, at),
+      db
+        .prepare("INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at) VALUES ('about-doomed', ?, ?, 'del-run-0', 'name', null, ?)")
+        .bind(other.id, doomed.id, at),
+      db
+        .prepare(
+          "INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES ('renamed-doomed', 'rename', ?, null, 'old-name → doomed-player', ?, 'owner@example.com')",
+        )
+        .bind(doomed.id, at),
     ])
     for (const column of Object.keys(AFTER_DELETION)) {
       const [table, col] = column.split('.')

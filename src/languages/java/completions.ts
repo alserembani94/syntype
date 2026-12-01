@@ -10,7 +10,10 @@ const lang: VocabularyPack = {
   name: 'java.lang',
   globals: [
     ...items('String StringBuilder Math System Integer Long Double Boolean Character Object Record Enum Thread Runnable Iterable Comparable AutoCloseable', 'class'),
-    ...items('Exception RuntimeException IllegalArgumentException IllegalStateException NullPointerException UnsupportedOperationException IndexOutOfBoundsException InterruptedException', 'class'),
+    ...items(
+      'Exception RuntimeException IllegalArgumentException IllegalStateException NullPointerException UnsupportedOperationException IndexOutOfBoundsException InterruptedException',
+      'class',
+    ),
     ...items('Override FunctionalInterface Deprecated SuppressWarnings', 'class'),
   ],
   members: {
@@ -23,9 +26,15 @@ const lang: VocabularyPack = {
     // Without a language service the type before "." is unknown: common String, collection,
     // stream, Optional and object members are offered.
     '*': [
-      ...items('length charAt substring indexOf contains startsWith endsWith equals equalsIgnoreCase isEmpty isBlank trim strip split toUpperCase toLowerCase replace repeat formatted chars', 'method'),
+      ...items(
+        'length charAt substring indexOf contains startsWith endsWith equals equalsIgnoreCase isEmpty isBlank trim strip split toUpperCase toLowerCase replace repeat formatted chars',
+        'method',
+      ),
       ...items('get put add addAll remove size clear containsKey getOrDefault putIfAbsent merge computeIfAbsent entrySet keySet values forEach iterator', 'method'),
-      ...items('stream map filter flatMap sorted distinct limit skip collect toList reduce count anyMatch allMatch noneMatch findFirst min max sum mapToInt mapToLong average', 'method'),
+      ...items(
+        'stream map filter flatMap sorted distinct limit skip collect toList reduce count anyMatch allMatch noneMatch findFirst min max sum mapToInt mapToLong average',
+        'method',
+      ),
       ...items('orElse orElseGet orElseThrow isPresent ifPresent ofNullable', 'method'),
       ...items('toString hashCode getClass compareTo println printf print append build join close', 'method'),
     ],

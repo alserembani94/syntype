@@ -144,8 +144,15 @@ function logsToKeep(all: StoredRun[]): Set<string> {
   const keep = new Set<string>()
   const bySnippet = new Map<string, StoredRun[]>()
   for (const r of all) bySnippet.set(r.snippetKey, [...(bySnippet.get(r.snippetKey) ?? []), r])
-  for (const runs of bySnippet.values()) runs.sort(byBest).slice(0, BEST_LOGS_PER_SNIPPET).forEach((r) => keep.add(r.id))
-  ;[...all].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, RECENT_LOGS).forEach((r) => keep.add(r.id))
+  for (const runs of bySnippet.values())
+    runs
+      .sort(byBest)
+      .slice(0, BEST_LOGS_PER_SNIPPET)
+      .forEach((r) => keep.add(r.id))
+  ;[...all]
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
+    .slice(0, RECENT_LOGS)
+    .forEach((r) => keep.add(r.id))
   return keep
 }
 
@@ -177,7 +184,12 @@ function makeHistory(db: IDBDatabase): History {
 
       // The logs to keep: this snippet's best 3, and the last 10 runs overall.
       const sameSnippet = (await request(runs.index('snippetKey').getAll(run.snippetKey))) as StoredRun[]
-      const keep = new Set(sameSnippet.sort(byBest).slice(0, BEST_LOGS_PER_SNIPPET).map((r) => r.id))
+      const keep = new Set(
+        sameSnippet
+          .sort(byBest)
+          .slice(0, BEST_LOGS_PER_SNIPPET)
+          .map((r) => r.id),
+      )
       const recent: StoredRun[] = []
       let cursor = await request(runs.index('finishedAt').openCursor(null, 'prev'))
       // One past the last 10: the run that just stopped being recent.
@@ -195,7 +207,13 @@ function makeHistory(db: IDBDatabase): History {
         // The other snippet's run that left the last 10 may still be among its own best 3.
         if (r.snippetKey !== run.snippetKey) {
           const theirs = (await request(runs.index('snippetKey').getAll(r.snippetKey))) as StoredRun[]
-          if (theirs.sort(byBest).slice(0, BEST_LOGS_PER_SNIPPET).some((x) => x.id === r.id)) continue
+          if (
+            theirs
+              .sort(byBest)
+              .slice(0, BEST_LOGS_PER_SNIPPET)
+              .some((x) => x.id === r.id)
+          )
+            continue
         }
         logs.delete(r.id)
         runs.put({ ...r, hasLog: false })
@@ -214,11 +232,7 @@ function makeHistory(db: IDBDatabase): History {
     async runs(filter = {}) {
       const store = db.transaction('runs').objectStore('runs')
       const all = (await request(
-        filter.snippetKey
-          ? store.index('snippetKey').getAll(filter.snippetKey)
-          : filter.language
-            ? store.index('language').getAll(filter.language)
-            : store.getAll(),
+        filter.snippetKey ? store.index('snippetKey').getAll(filter.snippetKey) : filter.language ? store.index('language').getAll(filter.language) : store.getAll(),
       )) as StoredRun[]
       return all.map(normalise).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))
     },

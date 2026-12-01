@@ -94,7 +94,16 @@ export function CatSprite({ pose, facing = 1 }: { pose: Pose; facing?: 1 | -1 })
 /** A small decoration drawn from a grid, in the brand colour. */
 function Pixels({ rows, className, style }: { rows: string[]; className: string; style?: React.CSSProperties }) {
   return (
-    <svg className={className} style={style} width={rows[0].length * SCALE} height={rows.length * SCALE} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+    <svg
+      className={className}
+      style={style}
+      width={rows[0].length * SCALE}
+      height={rows.length * SCALE}
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d={gridPath(rows)} />
     </svg>
   )
@@ -366,7 +375,10 @@ export const Cat = memo(function Cat({ phase, paused, cheer = null }: { phase: P
     <span ref={body} className="relative block group-active/cat:translate-y-px">
       {pose === 'dash' && (
         // The "you're fast" sprint: speed lines trail behind.
-        <Pixels rows={SPEED_LINES} className={facing > 0 ? 'cat-speed absolute top-1.5 right-full fill-primary' : 'cat-speed absolute top-1.5 left-full -scale-x-100 fill-primary'} />
+        <Pixels
+          rows={SPEED_LINES}
+          className={facing > 0 ? 'cat-speed absolute top-1.5 right-full fill-primary' : 'cat-speed absolute top-1.5 left-full -scale-x-100 fill-primary'}
+        />
       )}
       <CatSprite pose={pose} facing={facing} />
       {petting && PETS[petting.kind].float === 'heart' && (

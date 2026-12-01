@@ -22,9 +22,7 @@ const KNOWN: Record<string, string> = {
   'one-dark-pro report dialog': 'the error alert text, coral on the card (4.38:1)',
 }
 const expectClean = (key: string, violations: string[]) =>
-  KNOWN[key]
-    ? expect(violations.length, `${key}: known contrast failure now passes; remove it from KNOWN`).toBeGreaterThan(0)
-    : expect(violations).toEqual([])
+  KNOWN[key] ? expect(violations.length, `${key}: known contrast failure now passes; remove it from KNOWN`).toBeGreaterThan(0) : expect(violations).toEqual([])
 
 const THEME_IDS = THEMES.map((t) => t.id).filter((id) => id !== SYSTEM_THEME)
 
@@ -35,7 +33,6 @@ function Toasts() {
 }
 
 describe.each(THEME_IDS)('%s', (theme) => {
-
   test('toast', async () => {
     await mount(
       <Toaster>
@@ -60,7 +57,19 @@ describe.each(THEME_IDS)('%s', (theme) => {
   })
 
   test('account menu', async () => {
-    await mount(<AccountMenu name="Ada Types" provider="GitHub" trigger={<>Ada Types<span className="sr-only">, account</span></>} onAction={() => {}} />, theme)
+    await mount(
+      <AccountMenu
+        name="Ada Types"
+        provider="GitHub"
+        trigger={
+          <>
+            Ada Types<span className="sr-only">, account</span>
+          </>
+        }
+        onAction={() => {}}
+      />,
+      theme,
+    )
     await page.getByRole('button', { name: /^Ada Types\s*,\s*account$/ }).click()
     await expect.element(page.getByRole('menu')).toBeVisible()
     expect(await wcagViolations()).toEqual([])

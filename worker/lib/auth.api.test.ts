@@ -61,7 +61,15 @@ describe('signing in', () => {
   it('a Google sign-in suggests a first name with digits, never the full name, and stores no email', async () => {
     const sub = `g-${nextId()}`
     const { fetchImpl } = providers({
-      google: { iss: 'https://accounts.google.com', aud: 'google-client', sub, exp: Date.now() / 1000 + 300, given_name: 'Grace', name: 'Grace Hopper', email: 'grace@example.com' },
+      google: {
+        iss: 'https://accounts.google.com',
+        aud: 'google-client',
+        sub,
+        exp: Date.now() / 1000 + 300,
+        given_name: 'Grace',
+        name: 'Grace Hopper',
+        email: 'grace@example.com',
+      },
     })
     const { session } = await signIn('google', fetchImpl)
     const m = await me(session)
@@ -106,7 +114,8 @@ describe('signing in', () => {
     // Local development on any port (the visual checks' VISUAL_PORT), but nothing that only looks local.
     expect(originOf(new Request('http://localhost:8790/api/me'), config)).toBe('http://localhost:8790')
     expect(originOf(new Request('http://127.0.0.1:5173/api/me'), config)).toBe('http://127.0.0.1:5173')
-    for (const bad of ['https://localhost:8787/api/me', 'http://localhost.evil.example/api/me', 'http://localhost.evil.example:8787/api/me']) expect(originOf(new Request(bad), config)).toBe(SITE)
+    for (const bad of ['https://localhost:8787/api/me', 'http://localhost.evil.example/api/me', 'http://localhost.evil.example:8787/api/me'])
+      expect(originOf(new Request(bad), config)).toBe(SITE)
   })
 })
 
@@ -168,8 +177,7 @@ describe('sessions', () => {
   })
 
   it('signing out clears the cookie, and only from the site itself', async () => {
-    const out = (origin: string | null) =>
-      handle(new Request(`${SITE}/api/auth/signout`, { method: 'POST', headers: origin ? { Origin: origin } : {} }), deps())
+    const out = (origin: string | null) => handle(new Request(`${SITE}/api/auth/signout`, { method: 'POST', headers: origin ? { Origin: origin } : {} }), deps())
     expect((await out('https://evil.example')).status).toBe(403)
     const res = await out(SITE)
     expect(res.status).toBe(200)

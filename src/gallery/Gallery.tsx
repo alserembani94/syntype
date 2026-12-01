@@ -92,7 +92,8 @@ export function Gallery() {
         </nav>
         <main className="grid min-w-0 gap-10">
           <p className="max-w-prose text-sm text-muted-foreground">
-            Every component and composite of the design system, in its states. The theme button switches the whole page (with a live preview); “Compare themes” on a section shows it in all {THEMES.length - 1} themes at once. Contents are made up.
+            Every component and composite of the design system, in its states. The theme button switches the whole page (with a live preview); “Compare themes” on a section shows
+            it in all {THEMES.length - 1} themes at once. Contents are made up.
           </p>
           {CONTENTS.map(([group]) => {
             const Group = GROUPS[group]

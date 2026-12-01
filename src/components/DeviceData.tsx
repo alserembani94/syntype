@@ -55,7 +55,9 @@ function ClearButton({ label, store, language, onChanged }: { label: string; sto
       <AlertDialog isOpen={confirming} onOpenChange={setConfirming} isDismissable>
         <AlertDialogHeader>
           <AlertDialogTitle>{language ? `Clear your ${language.name} runs?` : 'Clear all runs on this device?'}</AlertDialogTitle>
-          <AlertDialogDescription>Runs, their replays and your bests here are deleted. Runs on the leaderboards stay. Export a copy first if you want to keep them.</AlertDialogDescription>
+          <AlertDialogDescription>
+            Runs, their replays and your bests here are deleted. Runs on the leaderboards stay. Export a copy first if you want to keep them.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel autoFocus>Cancel</AlertDialogCancel>
@@ -144,7 +146,17 @@ export function DeviceData({ store, onChanged = () => {} }: { store: History; on
 }
 
 /** In short, for My runs: the size, clearing this language's runs, and the way to the rest in Settings. */
-export function DeviceDataLine({ store, language, onChanged, onSettings }: { store: History; language: { id: string; name: string }; onChanged: () => void; onSettings?: () => void }) {
+export function DeviceDataLine({
+  store,
+  language,
+  onChanged,
+  onSettings,
+}: {
+  store: History
+  language: { id: string; name: string }
+  onChanged: () => void
+  onSettings?: () => void
+}) {
   const [info] = useStorageInfo()
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

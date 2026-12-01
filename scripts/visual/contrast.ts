@@ -75,9 +75,16 @@ try {
         const out: Measured[] = []
         const textOf = (target: string) => (document.querySelector(target)?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)
         const aaa = new Map<string, boolean>()
-        for (const [list, ok] of [[r.passes, true], [r.violations, false]] as const)
+        for (const [list, ok] of [
+          [r.passes, true],
+          [r.violations, false],
+        ] as const)
           for (const res of list) if (res.id === 'color-contrast-enhanced') for (const n of res.nodes) aaa.set(n.target.join(' '), ok)
-        for (const [list, result] of [[r.passes, 'pass'], [r.violations, 'fail'], [r.incomplete, 'review']] as const) {
+        for (const [list, result] of [
+          [r.passes, 'pass'],
+          [r.violations, 'fail'],
+          [r.incomplete, 'review'],
+        ] as const) {
           for (const res of list) {
             if (res.id !== 'color-contrast') continue
             for (const n of res.nodes) {
@@ -114,7 +121,18 @@ try {
           continue
         }
         const key = `${m.fg}|${m.bg}|${m.size}|${m.weight}`
-        const p = pairs.get(key) ?? { fg: m.fg, bg: m.bg, ratio: m.ratio, need: m.need, size: m.size, weight: m.weight, result: m.result, aaa: m.aaa ?? null, count: 0, examples: [] }
+        const p = pairs.get(key) ?? {
+          fg: m.fg,
+          bg: m.bg,
+          ratio: m.ratio,
+          need: m.need,
+          size: m.size,
+          weight: m.weight,
+          result: m.result,
+          aaa: m.aaa ?? null,
+          count: 0,
+          examples: [],
+        }
         p.count++
         if (p.examples.length < 4 && !p.examples.some((e) => e.state === state)) p.examples.push({ state, viewport, text: m.text, target: m.target })
         pairs.set(key, p)

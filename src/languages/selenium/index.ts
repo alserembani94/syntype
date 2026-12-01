@@ -7,10 +7,7 @@ import raw from './snippets.txt?raw'
 /** Selenium's Python API, always on in this track. */
 const seleniumPack: VocabularyPack = {
   name: 'selenium',
-  globals: [
-    ...items('webdriver By Keys WebDriverWait Select ActionChains EC', 'class'),
-    ...items('expected_conditions', 'module'),
-  ],
+  globals: [...items('webdriver By Keys WebDriverWait Select ActionChains EC', 'class'), ...items('expected_conditions', 'module')],
   members: {
     webdriver: items('Chrome Firefox Edge Safari ChromeOptions FirefoxOptions Remote', 'class'),
     By: items('ID NAME CSS_SELECTOR XPATH CLASS_NAME TAG_NAME LINK_TEXT PARTIAL_LINK_TEXT', 'variable'),

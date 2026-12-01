@@ -17,10 +17,12 @@ export function reactAriaStyles() {
     // Constants the template interpolates (const $hash$var$NAME = 'value').
     const constants = Object.fromEntries([...source.matchAll(/const ([\w$]+) = '([^']*)';/g)].map((m) => [m[1], m[2]]))
     return [...source.matchAll(/style\.textContent = `([\s\S]*?)`\.trim\(\)/g)].map((m) =>
-      m[1].replace(/\$\{([^}]+)\}/g, (_, name) => {
-        if (!(name in constants)) throw new Error(`react-aria-styles: unknown \${${name}} in ${file}`)
-        return constants[name]
-      }).trim(),
+      m[1]
+        .replace(/\$\{([^}]+)\}/g, (_, name) => {
+          if (!(name in constants)) throw new Error(`react-aria-styles: unknown \${${name}} in ${file}`)
+          return constants[name]
+        })
+        .trim(),
     )
   })
 }

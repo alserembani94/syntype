@@ -241,4 +241,7 @@ export function settingsOf(lang: LanguageSettings) {
 
 /** Shorthand for a vocabulary pack: items('append extend pop', 'method'). */
 export const items = (labels: string, kind: SuggestionKind): CompletionItem[] =>
-  labels.split(/\s+/).filter(Boolean).map((label) => ({ label, kind }))
+  labels
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((label) => ({ label, kind }))

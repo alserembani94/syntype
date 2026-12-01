@@ -26,6 +26,10 @@ describe('the conformance files', () => {
 
   it('put every language in a group that runs, and leave no group empty', () => {
     for (const l of LANGUAGES) expect(CONFORMANCE_GROUPS, l.id).toContain(groupOf(l))
-    for (const g of CONFORMANCE_GROUPS) expect(LANGUAGES.some((l) => groupOf(l) === g), g).toBe(true)
+    for (const g of CONFORMANCE_GROUPS)
+      expect(
+        LANGUAGES.some((l) => groupOf(l) === g),
+        g,
+      ).toBe(true)
   })
 })

@@ -28,7 +28,7 @@ describe('a player’s own data', () => {
     snippet = lang.snippets.filter((x) => x.length === 'medium')[1]
     fp = fpOf(snippet)
     try {
-      const call = async <T,>(path: string, session: string, body?: unknown) => {
+      const call = async <T>(path: string, session: string, body?: unknown) => {
         const res = await handle(
           new Request(`${SITE}${path}`, {
             method: body === undefined ? 'GET' : 'POST',
@@ -64,7 +64,10 @@ describe('a player’s own data', () => {
       // Download: everything kept, with logs readable.
       const again = await submit(owner.session, honestRun(1.1, 93))
       await reportAs(owner.session, { player: other.id, reason: 'other', note: 'checking' })
-      const data = await call<{ player: { name: string }; bests: unknown[]; logs: { runId: string; log: unknown[] }[]; reportsMade: { note: string }[] }>('/api/me/data', owner.session)
+      const data = await call<{ player: { name: string }; bests: unknown[]; logs: { runId: string; log: unknown[] }[]; reportsMade: { note: string }[] }>(
+        '/api/me/data',
+        owner.session,
+      )
       expect(data.headers.get('Content-Disposition')).toMatch(/attachment/)
       expect(data.body.player.name).toBe('data-owner')
       expect(data.body.bests.length).toBe(2)
@@ -73,8 +76,18 @@ describe('a player’s own data', () => {
       expect(data.body.reportsMade).toEqual([expect.objectContaining({ note: 'checking' })])
       // Reports about them and moderator actions: included, without who reported, their notes, or the moderator's email.
       await reportAs(other.session, { player: owner.id, reason: 'other', note: 'written by data-other' })
-      await db.prepare("INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at, source) VALUES ('auto-about', NULL, ?, NULL, 'cheating', 'Automatic: test', ?, 'auto')").bind(owner.id, new Date().toISOString()).run()
-      await db.prepare("INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES ('act-about', 'hide', ?, NULL, NULL, ?, 'owner@example.com')").bind(owner.id, new Date().toISOString()).run()
+      await db
+        .prepare(
+          "INSERT INTO reports (id, reporter_id, target_player_id, target_run_id, reason, note, created_at, source) VALUES ('auto-about', NULL, ?, NULL, 'cheating', 'Automatic: test', ?, 'auto')",
+        )
+        .bind(owner.id, new Date().toISOString())
+        .run()
+      await db
+        .prepare(
+          "INSERT INTO admin_actions (id, action, target_player_id, target_run_id, detail, created_at, admin) VALUES ('act-about', 'hide', ?, NULL, NULL, ?, 'owner@example.com')",
+        )
+        .bind(owner.id, new Date().toISOString())
+        .run()
       const full = await call<{ reportsAboutYou: Record<string, unknown>[]; moderatorActions: Record<string, unknown>[] }>('/api/me/data', owner.session)
       const text = JSON.stringify(full.body)
       expect(text).not.toMatch(/written by data-other|owner@example\.com|reporter/)
@@ -105,12 +118,21 @@ describe('a player’s own data', () => {
     const old = await named('long-gone')
     const recent = await named('still-here')
     const now = new Date()
-    await db.prepare('UPDATE players SET last_seen_at = ? WHERE id = ?').bind(new Date(now.getTime() - 2.1 * 365 * 86_400_000).toISOString(), old.id).run()
-    await db.prepare('UPDATE players SET last_seen_at = ? WHERE id = ?').bind(new Date(now.getTime() - 1.9 * 365 * 86_400_000).toISOString(), recent.id).run()
+    await db
+      .prepare('UPDATE players SET last_seen_at = ? WHERE id = ?')
+      .bind(new Date(now.getTime() - 2.1 * 365 * 86_400_000).toISOString(), old.id)
+      .run()
+    await db
+      .prepare('UPDATE players SET last_seen_at = ? WHERE id = ?')
+      .bind(new Date(now.getTime() - 1.9 * 365 * 86_400_000).toISOString(), recent.id)
+      .run()
     // Many at once: one batch, so it stays within D1's 50 queries per invocation on the free plan.
     const stale = new Date(now.getTime() - 3 * 365 * 86_400_000).toISOString()
     for (let i = 0; i < 60; i++) {
-      await db.prepare('INSERT INTO players (id, provider, provider_id, suggested_name, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)').bind(`stale-${i}`, 'github', `stale-${i}`, 'x', stale, stale).run()
+      await db
+        .prepare('INSERT INTO players (id, provider, provider_id, suggested_name, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(`stale-${i}`, 'github', `stale-${i}`, 'x', stale, stale)
+        .run()
     }
     let queries = 0
     const counting: Db = {
@@ -145,5 +167,4 @@ describe('a player’s own data', () => {
     expect((await hide(false)).status).toBe(429)
     expect(await db.prepare('SELECT hidden FROM players WHERE id = ?').bind(p.id).first()).toEqual({ hidden: 1 })
   })
-
 })

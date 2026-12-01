@@ -16,12 +16,41 @@ const dims = editorDims(readFileSync(new URL('../styles/editor.css', import.meta
 
 /** Every colour role a theme sets (shadcn's names, plus success, overlay, shadow-color, the code colours and the tab marker). */
 export const ROLES = [
-  'background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground',
-  'primary', 'primary-foreground', 'secondary', 'secondary-foreground', 'muted', 'muted-foreground',
-  'accent', 'accent-foreground', 'destructive', 'destructive-muted', 'success',
-  'border', 'input', 'input-border', 'ring', 'overlay', 'shadow-color',
-  'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5',
-  'code-keyword', 'code-string', 'code-number', 'code-function', 'code-type', 'code-comment', 'code-punctuation',
+  'background',
+  'foreground',
+  'card',
+  'card-foreground',
+  'popover',
+  'popover-foreground',
+  'primary',
+  'primary-foreground',
+  'secondary',
+  'secondary-foreground',
+  'muted',
+  'muted-foreground',
+  'accent',
+  'accent-foreground',
+  'destructive',
+  'destructive-muted',
+  'success',
+  'border',
+  'input',
+  'input-border',
+  'ring',
+  'overlay',
+  'shadow-color',
+  'chart-1',
+  'chart-2',
+  'chart-3',
+  'chart-4',
+  'chart-5',
+  'code-keyword',
+  'code-string',
+  'code-number',
+  'code-function',
+  'code-type',
+  'code-comment',
+  'code-punctuation',
   'tab-indicator',
 ]
 const CHARTS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5']
@@ -40,16 +69,32 @@ export const MIN_DIFFERENCE = { distinct: 12, mistakeVsSuccess: 30 }
  * "<theme>: <check>". The checks still run: a new failure fails the test, and
  * so does a listed one that passes (take it off the list).
  */
-const KNOWN_FAILURES = new Set([
-  'one-dark-pro: destructive on destructive-muted',
-  'phosphor: chart colours apart',
-])
+const KNOWN_FAILURES = new Set(['one-dark-pro: destructive on destructive-muted', 'phosphor: chart colours apart'])
 
 /** Names retired by the move to roles: no stylesheet, component or script may use them. */
 const RETIRED = [
-  'bg', 'fg', 'surface', 'surface-2', 'line', 'accent-soft', 'err', 'err-soft', 'ok',
-  'tok-kw', 'tok-str', 'tok-num', 'tok-fn', 'tok-ty', 'tok-com', 'tok-pun', 'glow', 'tab-dot',
-  'f-ui', 'f-code', 'f-display', 'theme-fade',
+  'bg',
+  'fg',
+  'surface',
+  'surface-2',
+  'line',
+  'accent-soft',
+  'err',
+  'err-soft',
+  'ok',
+  'tok-kw',
+  'tok-str',
+  'tok-num',
+  'tok-fn',
+  'tok-ty',
+  'tok-com',
+  'tok-pun',
+  'glow',
+  'tab-dot',
+  'f-ui',
+  'f-code',
+  'f-display',
+  'theme-fade',
 ]
 
 /** Every colour primitive's value. */
@@ -223,8 +268,7 @@ describe.each(THEMES.filter((t) => t.vision).map((t) => [t.name, t] as const))('
   it('T4 · mistakes and success look different, and signals stay readable, as its audience sees them', () => {
     expect(difference(color('destructive'), color('success'), vision)).toBeGreaterThanOrEqual(MIN_DIFFERENCE.mistakeVsSuccess)
     expect(contrast(color('foreground'), color('card'), vision)).toBeGreaterThanOrEqual(MIN_CONTRAST.text)
-    for (const ui of ['primary', 'destructive', 'success'])
-      expect(contrast(color(ui), color('card'), vision), ui).toBeGreaterThanOrEqual(MIN_CONTRAST.ui)
+    for (const ui of ['primary', 'destructive', 'success']) expect(contrast(color(ui), color('card'), vision), ui).toBeGreaterThanOrEqual(MIN_CONTRAST.ui)
   })
 })
 

@@ -16,17 +16,14 @@ describe('in place (replays)', () => {
     const next = typeChar(start, 'i')
     expect(next).not.toBe(start)
     expect(next.states).toBe(start.states)
-    expect(backspace(createRun(code, { autoIndent: true, autoClose: false, inPlace: true }))).toEqual(
-      createRun(code, { autoIndent: true, autoClose: false, inPlace: true }),
-    )
+    expect(backspace(createRun(code, { autoIndent: true, autoClose: false, inPlace: true }))).toEqual(createRun(code, { autoIndent: true, autoClose: false, inPlace: true }))
     const atStart = createRun(code, { autoIndent: true, autoClose: false, inPlace: true })
     expect(backspace(atStart)).toBe(atStart)
   })
 
   it('gives the same run as copying', () => {
     const keys = 'if (x) {\n\b\bgo();\n}'
-    const play = (inPlace: boolean) =>
-      [...keys].reduce((r, k) => (k === '\b' ? backspace(r) : typeChar(r, k)), createRun(code, { autoIndent: true, autoClose: false, inPlace }))
+    const play = (inPlace: boolean) => [...keys].reduce((r, k) => (k === '\b' ? backspace(r) : typeChar(r, k)), createRun(code, { autoIndent: true, autoClose: false, inPlace }))
     const { inPlace: _a, ...copied } = play(false)
     const { inPlace: _b, ...edited } = play(true)
     expect(edited).toEqual(copied)
@@ -37,7 +34,7 @@ describe('in place (replays)', () => {
     for (const sn of lang.snippets) {
       let run = createRun(sn.code, { autoIndent: true, autoClose: false })
       let seed = 1
-      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
       for (let guard = 0; !isFinished(run) && guard < 20000; guard++) {
         const r = rand()
         if (r < 0.04) run = backspace(run, r < 0.01)
@@ -150,7 +147,7 @@ describe('tokenize', () => {
     expect(cls[code.indexOf('done')]).toBe('com')
   })
 
-  it('works with another language\'s rules', () => {
+  it("works with another language's rules", () => {
     const python: HighlightRules = {
       keywords: ['def', 'return'],
       lineComments: ['#'],

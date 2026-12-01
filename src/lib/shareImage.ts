@@ -33,8 +33,7 @@ const pageOf = (s: ShareScore) => `${site}/${s.languageId}`
 const dateOf = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** The post text that goes with the image. */
-export const shareText = (s: ShareScore) =>
-  `${Math.round(s.wpm)} WPM at ${Math.round(s.accuracy)}% accuracy typing ${s.language} on Syntype ${SITE_URL}/${s.languageId}`
+export const shareText = (s: ShareScore) => `${Math.round(s.wpm)} WPM at ${Math.round(s.accuracy)}% accuracy typing ${s.language} on Syntype ${SITE_URL}/${s.languageId}`
 
 /** e.g. syntype-csharp-87wpm.png */
 export const shareFileName = (s: ShareScore) => `syntype-${s.languageId}-${Math.round(s.wpm)}wpm.png`

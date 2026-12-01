@@ -2,10 +2,5 @@
   "files": [],
   // For the shadcn CLI, which reads aliases from here (the app's own config, tsconfig.app.json, has the same).
   "compilerOptions": { "paths": { "@/*": ["./src/*"] } },
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" },
-    { "path": "./tsconfig.test.json" },
-    { "path": "./tsconfig.worker.json" }
-  ]
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }, { "path": "./tsconfig.test.json" }, { "path": "./tsconfig.worker.json" }]
 }

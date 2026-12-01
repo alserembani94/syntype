@@ -13,8 +13,7 @@ import { mkdirSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 /** The flags in `names` from the command line, each with its value unless it's a switch. */
-const pick = (names, switches = []) =>
-  args.flatMap((a, i) => (switches.includes(a) ? [a] : names.includes(a) && i + 1 < args.length ? [a, args[i + 1]] : []))
+const pick = (names, switches = []) => args.flatMap((a, i) => (switches.includes(a) ? [a] : names.includes(a) && i + 1 < args.length ? [a, args[i + 1]] : []))
 
 const steps = [
   ['scripts/design/contrast-roles.ts', '--out', '.visual/contrast/roles.json'],

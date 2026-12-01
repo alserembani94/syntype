@@ -147,7 +147,8 @@ export const CodeView = memo(function CodeView({
     <div
       ref={editorRef}
       className={`editor${typing ? ' typing' : ''}${overlay ? ' unfocused' : ''}${smoothCaret ? ' smooth' : ''}`}
-      onClick={() => inputRef?.current?.focus({ preventScroll: true })}>
+      onClick={() => inputRef?.current?.focus({ preventScroll: true })}
+    >
       <div
         className="scroller"
         ref={scrollerRef}
@@ -195,21 +196,11 @@ export const CodeView = memo(function CodeView({
         >
           <strong className="text-lg font-semibold">{overlay === 'paused' ? 'Paused' : touch ? 'Tap to start typing' : 'Click here to start typing'}</strong>
           <span className="text-sm text-muted-foreground">
-            {overlay === 'paused'
-              ? `${touch ? 'Tap' : 'Click'} to continue. Time away isn't counted.`
-              : 'The clock starts on your first key.'}
+            {overlay === 'paused' ? `${touch ? 'Tap' : 'Click'} to continue. Time away isn't counted.` : 'The clock starts on your first key.'}
           </span>
         </button>
       )}
-      {suggest && !overlay && (
-        <SuggestBox
-          suggest={suggest}
-          editorRef={editorRef}
-          scrollerRef={scrollerRef}
-          codeRef={codeRef}
-          onAccept={onAccept}
-        />
-      )}
+      {suggest && !overlay && <SuggestBox suggest={suggest} editorRef={editorRef} scrollerRef={scrollerRef} codeRef={codeRef} onAccept={onAccept} />}
     </div>
   )
 })

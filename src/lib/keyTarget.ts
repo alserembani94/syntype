@@ -19,11 +19,13 @@ const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'
 const PRESS = ['Enter', ' ']
 
 /** Roles (or elements) that take every key. */
-const ALL_KEYS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="grid"], [role="combobox"], [role="searchbox"], [role="textbox"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, [contenteditable="true"]'
+const ALL_KEYS =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="grid"], [role="combobox"], [role="searchbox"], [role="textbox"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, [contenteditable="true"]'
 /** Roles whose items move with the arrow keys. */
 const COMPOSITE = '[role="radiogroup"], [role="tablist"], [role="toolbar"], [role="group"][data-slot="toggle-group"]'
 const SLIDER = '[role="slider"], input[type="range"], [data-slot="slider"]'
-const PRESSABLE = 'button, a[href], [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], input[type="checkbox"], input[type="radio"]'
+const PRESSABLE =
+  'button, a[href], [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"], input[type="checkbox"], input[type="radio"]'
 
 export function ownsKey(e: Pick<KeyboardEvent, 'key' | 'target'>): boolean {
   const el = e.target

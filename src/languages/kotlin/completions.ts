@@ -13,8 +13,14 @@ const stdlib: VocabularyPack = {
     // Without a language service the type before "." is unknown: common collection,
     // string, scope and result members are offered.
     '*': [
-      ...items('map filter filterNot filterIsInstance forEach mapNotNull flatMap first firstOrNull last lastOrNull single find any all none count sum sumOf average min max minOf maxOf', 'method'),
-      ...items('sorted sortedBy sortedByDescending sortedWith reversed distinct take drop chunked windowed zip groupBy associate associateBy associateWith partition fold reduce joinToString toList toMutableList toSet toMap toMutableMap mapValues mapKeys mapIndexed withIndex', 'method'),
+      ...items(
+        'map filter filterNot filterIsInstance forEach mapNotNull flatMap first firstOrNull last lastOrNull single find any all none count sum sumOf average min max minOf maxOf',
+        'method',
+      ),
+      ...items(
+        'sorted sortedBy sortedByDescending sortedWith reversed distinct take drop chunked windowed zip groupBy associate associateBy associateWith partition fold reduce joinToString toList toMutableList toSet toMap toMutableMap mapValues mapKeys mapIndexed withIndex',
+        'method',
+      ),
       ...items('let also apply run takeIf takeUnless copy getOrElse getOrNull getOrDefault getOrPut orEmpty isEmpty isNotEmpty isNullOrEmpty isBlank', 'method'),
       ...items('trim split lines lowercase uppercase startsWith endsWith contains replace substring padStart format toInt toIntOrNull toDouble', 'method'),
       ...items('add remove put clear containsKey onSuccess onFailure getOrThrow', 'method'),
@@ -35,10 +41,7 @@ const coroutines: VocabularyPack = {
   ],
   members: {
     Dispatchers: items('Default IO Main Unconfined', 'property'),
-    '*': [
-      ...items('await join cancel collect emit map filter take onEach catch first toList launchIn stateIn flowOn debounce', 'method'),
-      ...items('coroutines flow', 'module'),
-    ],
+    '*': [...items('await join cancel collect emit map filter take onEach catch first toList launchIn stateIn flowOn debounce', 'method'), ...items('coroutines flow', 'module')],
   },
 }
 

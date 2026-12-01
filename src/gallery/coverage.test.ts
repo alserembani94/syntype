@@ -12,8 +12,12 @@ const gallery = files(join(src, 'gallery'))
   .join('\n')
 
 it.each([
-  ...readdirSync(join(src, 'components/ui')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).map((f) => `ui/${f.slice(0, -4)}`),
-  ...readdirSync(join(src, 'components/composites')).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).map((f) => `composites/${f.slice(0, -4)}`),
+  ...readdirSync(join(src, 'components/ui'))
+    .filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+    .map((f) => `ui/${f.slice(0, -4)}`),
+  ...readdirSync(join(src, 'components/composites'))
+    .filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+    .map((f) => `composites/${f.slice(0, -4)}`),
 ])('%s is in the gallery', (name) => {
   expect(gallery).toContain(`'@/components/${name}'`)
 })

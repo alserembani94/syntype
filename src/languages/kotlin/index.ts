@@ -16,7 +16,9 @@ export const kotlin: Language = {
       ...'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while'.split(' '),
       // Soft keywords and modifiers, coloured where Kotlin code uses them.
       ...'by catch constructor finally get import init set where'.split(' '),
-      ...'abstract annotation companion const data enum external final infix inline inner internal lateinit noinline open operator out override private protected public reified sealed suspend tailrec value vararg'.split(' '),
+      ...'abstract annotation companion const data enum external final infix inline inner internal lateinit noinline open operator out override private protected public reified sealed suspend tailrec value vararg'.split(
+        ' ',
+      ),
     ],
     types: 'Int Long Short Byte Double Float Boolean Char String Unit Any Nothing'.split(' '),
     lineComments: ['//'],

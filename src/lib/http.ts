@@ -47,12 +47,10 @@ type CallOptions<K extends RouteKey> = { fallback?: string } & ([Params<K>] exte
 
 /** A route's path with its parameters filled in, and its query. */
 export function routePath(route: RouteKey, params: Record<string, string> = {}, query: Record<string, string | undefined> = {}): string {
-  const path = route
-    .slice(route.indexOf(' ') + 1)
-    .replace(/:(\w+)/g, (_, name: string) => {
-      if (params[name] === undefined) throw new Error(`${route}: missing :${name}`)
-      return encodeURIComponent(params[name])
-    })
+  const path = route.slice(route.indexOf(' ') + 1).replace(/:(\w+)/g, (_, name: string) => {
+    if (params[name] === undefined) throw new Error(`${route}: missing :${name}`)
+    return encodeURIComponent(params[name])
+  })
   const q = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => e[1] !== undefined))
   return q.size ? `${path}?${q}` : path
 }

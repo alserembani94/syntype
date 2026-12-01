@@ -56,15 +56,7 @@ export function authorizeUrl(provider: Provider, config: OAuthConfig, origin: st
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
 /** Exchanges the code the provider sent back for the player's profile. */
-export async function exchange(
-  provider: Provider,
-  config: OAuthConfig,
-  origin: string,
-  code: string,
-  verifier: string,
-  fetchImpl: Fetch,
-  now = Date.now(),
-): Promise<Profile> {
+export async function exchange(provider: Provider, config: OAuthConfig, origin: string, code: string, verifier: string, fetchImpl: Fetch, now = Date.now()): Promise<Profile> {
   return provider === 'github' ? github(config, origin, code, verifier, fetchImpl) : google(config, origin, code, verifier, fetchImpl, now)
 }
 

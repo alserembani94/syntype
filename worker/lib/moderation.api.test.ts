@@ -67,7 +67,7 @@ describe('the admin API', () => {
       }),
       deps(access.fetchImpl),
     )
-  const data = async <T,>(res: Response) => (await res.json()) as T
+  const data = async <T>(res: Response) => (await res.json()) as T
 
   it('answers only requests that came through Cloudflare Access', async () => {
     expect((await adminReq('/me', { token: null })).status).toBe(403)

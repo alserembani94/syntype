@@ -17,9 +17,25 @@ import { POLICY_LINKS } from '../seo/policyLinks'
  * the page behind from assistive tech and returns focus when it closes. On
  * phones it sits at the top, above the on-screen keyboard its fields open.
  */
-export function AccountDialog({ title, description, onClose, children, className }: { title: string; description?: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
+export function AccountDialog({
+  title,
+  description,
+  onClose,
+  children,
+  className,
+}: {
+  title: string
+  description?: ReactNode
+  onClose: () => void
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <Dialog isOpen onOpenChange={(o) => !o && onClose()} className={cn('max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md max-sm:top-[max(1rem,env(safe-area-inset-top))] max-sm:translate-y-0', className)}>
+    <Dialog
+      isOpen
+      onOpenChange={(o) => !o && onClose()}
+      className={cn('max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md max-sm:top-[max(1rem,env(safe-area-inset-top))] max-sm:translate-y-0', className)}
+    >
       <DialogHeader>
         <DialogTitle className="pr-6 font-display text-lg">{title}</DialogTitle>
         {description && <DialogDescription>{description}</DialogDescription>}
@@ -29,11 +45,16 @@ export function AccountDialog({ title, description, onClose, children, className
   )
 }
 
-const GITHUB_ICON = 'M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z'
+const GITHUB_ICON =
+  'M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z'
 
 export function SignInDialog({ onClose }: { onClose: () => void }) {
   return (
-    <AccountDialog title="Sign in to Syntype" description="To put your runs on the leaderboards. Only your public profile is used: no email, and nothing is posted anywhere." onClose={onClose}>
+    <AccountDialog
+      title="Sign in to Syntype"
+      description="To put your runs on the leaderboards. Only your public profile is used: no email, and nothing is posted anywhere."
+      onClose={onClose}
+    >
       <div className="grid gap-2">
         <Button variant="outline" size="lg" autoFocus onPress={() => signIn('github')}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -91,7 +112,11 @@ export function NameDialog({ player, onClose, onSaved }: { player: Player; onClo
   return (
     <AccountDialog
       title={player.name ? 'Change your name' : 'Your leaderboard name'}
-      description={player.name ? 'This is the name shown next to your runs on the leaderboards.' : 'Shown next to your runs on the leaderboards. Until you confirm one, your runs aren’t submitted.'}
+      description={
+        player.name
+          ? 'This is the name shown next to your runs on the leaderboards.'
+          : 'Shown next to your runs on the leaderboards. Until you confirm one, your runs aren’t submitted.'
+      }
       onClose={onClose}
     >
       <form onSubmit={(e) => void submit(e)} className="grid gap-4">

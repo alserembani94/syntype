@@ -37,7 +37,19 @@ function Item({ id, label, tip }: Option<string>) {
 const WRAP = 'max-w-full flex-wrap'
 
 /** One of several (a length, a filter). */
-export function Choice<T extends string>({ label, options, value, onChange, outline }: { label: string; options: readonly Option<T>[]; value: T; onChange: (v: T) => void; outline?: boolean }) {
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  outline,
+}: {
+  label: string
+  options: readonly Option<T>[]
+  value: T
+  onChange: (v: T) => void
+  outline?: boolean
+}) {
   return (
     <ToggleGroup
       aria-label={label}

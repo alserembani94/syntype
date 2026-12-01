@@ -151,7 +151,7 @@ describe('vocabulary packs and members (for languages without a service)', () =>
     cfg: buildSuggestConfig(code, toy, false),
   })
 
-  it('suggests a pack\'s globals anywhere a word starts', () => {
+  it("suggests a pack's globals anywhere a word starts", () => {
     const { run, cfg } = toySetup('setTimeout(f, 1);')
     expect(labels(typeAll(run, 'setT'), cfg)[0]).toBe('setTimeout')
   })
@@ -319,7 +319,7 @@ describe('PHP suggestions', () => {
     cfg: buildSuggestConfig(code, php, false),
   })
 
-  it('treats $ as part of a word, as VS Code\'s PHP word pattern does', () => {
+  it("treats $ as part of a word, as VS Code's PHP word pattern does", () => {
     const code = '$user = load();\necho $user;'
     const { run, cfg } = phpSetup(code)
     expect(labels(typeAll(run, '$user = load();\necho $us'), cfg)).toContain('$user')
@@ -384,7 +384,7 @@ describe('PostgreSQL', () => {
   })
 
   it('treats a $$ function body as one string', () => {
-    const code = "AS $$\nBEGIN\n  RETURN NEW;\nEND;\n$$;"
+    const code = 'AS $$\nBEGIN\n  RETURN NEW;\nEND;\n$$;'
     const cls = tokenize(code, pg.highlight)
     expect(cls[code.indexOf('RETURN')]).toBe('str')
   })
@@ -504,7 +504,7 @@ describe('Testing tracks: Selenium and pytest', () => {
     expect(labels(typeAll(run, '@pytest.mark.parametrize("a", [1])\ndef test_a(tmp'), cfg)).toContain('tmp_path')
   })
 
-  it('tracks keep their base language\'s settings', () => {
+  it("tracks keep their base language's settings", () => {
     expect(sel.indentSize).toBe(4)
     expect(getLanguage('playwright').completion?.serviceMode).toBe('typescript')
   })

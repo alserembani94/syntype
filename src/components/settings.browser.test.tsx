@@ -27,7 +27,11 @@ test('the fonts: twelve, each with a way to load it (Google Fonts, or files of o
   for (const f of CODE_FONTS.slice(1)) expect(!!f.google !== !!f.faces, f.name).toBe(true)
   for (const f of CODE_FONTS.filter((f) => f.google)) expect(f.google!.split(':')[0].replace(/\+/g, ' '), f.name).toBe(f.name)
   // A font with files of its own has the italic it claims.
-  for (const f of CODE_FONTS.filter((f) => f.faces)) expect(f.faces!.some((x) => x.style === 'italic'), f.name).toBe(f.italic)
+  for (const f of CODE_FONTS.filter((f) => f.faces))
+    expect(
+      f.faces!.some((x) => x.style === 'italic'),
+      f.name,
+    ).toBe(f.italic)
 })
 
 test('applying a font sets the editor’s variables, loads only that font and saves it for the boot script', () => {

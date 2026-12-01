@@ -12,9 +12,13 @@ export const swift: Language = {
   indentSize: 4,
   highlight: {
     keywords: [
-      ...'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var'.split(' '),
+      ...'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var'.split(
+        ' ',
+      ),
       ...'break case catch continue default defer do else fallthrough for guard if in repeat return switch throw throws try where while'.split(' '),
-      ...'as is nil self Self super true false some any await async actor nonisolated mutating override final lazy weak unowned convenience required get set willSet didSet'.split(' '),
+      ...'as is nil self Self super true false some any await async actor nonisolated mutating override final lazy weak unowned convenience required get set willSet didSet'.split(
+        ' ',
+      ),
       // Attributes and property wrappers: the identifier pattern below lets a name start with @.
       ...'@main @State @Binding @Observable @Published @MainActor @escaping @Sendable @ObservedObject @StateObject @Environment'.split(' '),
     ],

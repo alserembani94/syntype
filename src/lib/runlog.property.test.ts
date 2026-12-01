@@ -25,9 +25,7 @@ const SEED = 20261201
 const runs = (numRuns: number) => ({ seed: SEED, numRuns })
 
 /** Every snippet but the extended ones, which only make a case slower, not different. Printed by name in a counterexample. */
-const SNIPPETS = LANGUAGES.flatMap((lang) =>
-  lang.snippets.filter((s) => s.length !== 'extended').map((s) => ({ lang, s, [fc.toStringMethod]: () => `${lang.id}/${s.name}` })),
-)
+const SNIPPETS = LANGUAGES.flatMap((lang) => lang.snippets.filter((s) => s.length !== 'extended').map((s) => ({ lang, s, [fc.toStringMethod]: () => `${lang.id}/${s.name}` })))
 const snippetArb = fc.constantFrom(...SNIPPETS)
 const aidsArb = fc.record({ autoIndent: fc.boolean(), autoClose: fc.boolean(), autocomplete: fc.boolean() })
 const MOVES: Move[] = ['right', 'end', 'down']
@@ -35,7 +33,12 @@ const MOVES: Move[] = ['right', 'end', 'down']
 const TYPED = [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), '\n', '\t']
 
 /** An insert goes back `back` characters from the caret, as an accepted suggestion replaces the word being typed. */
-type Step = { type: 'key'; ch: string } | { type: 'back'; word: boolean } | { type: 'move'; dir: Move } | { type: 'insert'; back: number; text: string } | { type: 'pause' | 'resume' | 'tick' }
+type Step =
+  | { type: 'key'; ch: string }
+  | { type: 'back'; word: boolean }
+  | { type: 'move'; dir: Move }
+  | { type: 'insert'; back: number; text: string }
+  | { type: 'pause' | 'resume' | 'tick' }
 
 /** What a player might do on this snippet: mostly its own characters, sometimes anything else. */
 const stepArb = (code: string): fc.Arbitrary<Step> => {
@@ -117,7 +120,12 @@ describe('run logs', () => {
     fc.tuple(fc.constant('k' as const), fc.constantFrom(...TYPED), fc.nat({ max: 5000 })),
     fc.tuple(fc.constant('b' as const), fc.constantFrom(0 as const, 1 as const), fc.nat({ max: 5000 })),
     fc.tuple(fc.constant('m' as const), fc.constantFrom(...MOVES), fc.nat({ max: 5000 })),
-    fc.tuple(fc.constant('a' as const), fc.nat({ max: 3000 }), fc.string({ unit: fc.constantFrom(...TYPED.filter((c) => c !== '\n')), minLength: 1, maxLength: 80 }), fc.nat({ max: 5000 })),
+    fc.tuple(
+      fc.constant('a' as const),
+      fc.nat({ max: 3000 }),
+      fc.string({ unit: fc.constantFrom(...TYPED.filter((c) => c !== '\n')), minLength: 1, maxLength: 80 }),
+      fc.nat({ max: 5000 }),
+    ),
     fc.tuple(fc.constantFrom('p' as const, 'r' as const, 't' as const), fc.nat({ max: 5000 })),
   )
 
@@ -132,12 +140,10 @@ describe('run logs', () => {
   })
 
   it('decodeLog undoes encodeLog to within half a millisecond, however long the run', () => {
-    const actionsArb = fc
-      .array(fc.tuple(entryArb, fc.double({ min: 0, max: 2000, noNaN: true })), { maxLength: 200 })
-      .map((pairs) => {
-        let now = 12_345.678
-        return pairs.map(([e, gap]) => ({ ...decodeLog([e])[0], now: (now += gap) }) as LoggedAction)
-      })
+    const actionsArb = fc.array(fc.tuple(entryArb, fc.double({ min: 0, max: 2000, noNaN: true })), { maxLength: 200 }).map((pairs) => {
+      let now = 12_345.678
+      return pairs.map(([e, gap]) => ({ ...decodeLog([e])[0], now: (now += gap) }) as LoggedAction)
+    })
     fc.assert(
       fc.property(actionsArb, (actions) => {
         const back = decodeLog(encodeLog(actions))
@@ -164,7 +170,16 @@ describe('run logs', () => {
   // it changes how such logs replay, so it needs an engine version bump (docs/backlog.md).
   it.fails('known bug: an insert that starts past the caret jumps the caret there, even past the snippet', () => {
     const s = SNIPPETS[0].s
-    const state = replayLog(s, { autoIndent: false, autoClose: false, autocomplete: true }, snippetRules(SNIPPETS[0].lang, s.code, false), [['k', s.code[0], 0], ['a', s.code.length + 1, 'x', 100]], ENGINE_VERSION)
+    const state = replayLog(
+      s,
+      { autoIndent: false, autoClose: false, autocomplete: true },
+      snippetRules(SNIPPETS[0].lang, s.code, false),
+      [
+        ['k', s.code[0], 0],
+        ['a', s.code.length + 1, 'x', 100],
+      ],
+      ENGINE_VERSION,
+    )
     expect(state.run.pos).toBeLessThanOrEqual(s.code.length)
   })
 })

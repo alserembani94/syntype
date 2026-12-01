@@ -24,10 +24,7 @@ const langchainPack: VocabularyPack = {
     PromptTemplate: items('from_template', 'method'),
     // Model, chain, prompt, retriever, store and message methods, offered after any other ".".
     '*': [
-      ...items(
-        'invoke ainvoke stream astream batch abatch pipe with_structured_output bind_tools with_fallbacks with_retry with_config',
-        'method',
-      ),
+      ...items('invoke ainvoke stream astream batch abatch pipe with_structured_output bind_tools with_fallbacks with_retry with_config', 'method'),
       ...items('as_retriever add_documents add_texts similarity_search split_text split_documents create_documents format_messages', 'method'),
       ...items('agents chat_models embeddings tools messages prompts output_parsers runnables documents vectorstores', 'module'),
       ...items('content tool_calls page_content metadata', 'property'),

@@ -27,14 +27,5 @@ export interface CookieOptions {
 
 /** Always HttpOnly (scripts can't read it) and SameSite=Lax (not sent on other sites' requests). */
 export function cookie(name: string, value: string, o: CookieOptions): string {
-  return [
-    `${name}=${encodeURIComponent(value)}`,
-    `Path=${o.path ?? '/'}`,
-    `Max-Age=${o.maxAge}`,
-    'HttpOnly',
-    'SameSite=Lax',
-    o.secure && 'Secure',
-  ]
-    .filter(Boolean)
-    .join('; ')
+  return [`${name}=${encodeURIComponent(value)}`, `Path=${o.path ?? '/'}`, `Max-Age=${o.maxAge}`, 'HttpOnly', 'SameSite=Lax', o.secure && 'Secure'].filter(Boolean).join('; ')
 }

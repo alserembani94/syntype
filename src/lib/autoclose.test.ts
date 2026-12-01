@@ -4,8 +4,7 @@ import { computePairs } from './pairs'
 import { getLanguage } from '../languages'
 
 const js = getLanguage('javascript')
-const start = (code: string, autoIndent = true) =>
-  createRun(code, { autoIndent, autoClose: true, pairs: computePairs(code, js) })
+const start = (code: string, autoIndent = true) => createRun(code, { autoIndent, autoClose: true, pairs: computePairs(code, js) })
 const typeAll = (run: Run, text: string) => [...text].reduce(typeChar, run)
 const pendingText = (run: Run) => run.chars.filter((_, i) => run.states[i] === 'pending').join('')
 
@@ -158,10 +157,9 @@ describe('auto-close like VS Code', () => {
   })
 })
 
-describe('Python auto-close, from VS Code\'s Python configuration', () => {
+describe("Python auto-close, from VS Code's Python configuration", () => {
   const py = getLanguage('python')
-  const startPy = (code: string) =>
-    createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, py) })
+  const startPy = (code: string) => createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, py) })
 
   it('closes a quote right after a string prefix (f", r\'), which the prefixed pairs allow', () => {
     let run = typeAll(startPy('x = f"{n}"'), 'x = f"')
@@ -200,10 +198,9 @@ describe("Rust auto-close, from VS Code's Rust configuration", () => {
   })
 })
 
-describe('Go: tab indentation and VS Code\'s Go auto-close', () => {
+describe("Go: tab indentation and VS Code's Go auto-close", () => {
   const go = getLanguage('go')
-  const startGo = (code: string) =>
-    createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, go) })
+  const startGo = (code: string) => createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, go) })
 
   it('auto-indent skips tabs the way it skips spaces', () => {
     const run = typeAll(startGo('if ok {\n\treturn\n}'), 'if ok {\n')
@@ -226,8 +223,7 @@ describe('Go: tab indentation and VS Code\'s Go auto-close', () => {
 
 describe("PHP auto-close, from VS Code's PHP configuration", () => {
   const php = getLanguage('php')
-  const startPhp = (code: string) =>
-    createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, php) })
+  const startPhp = (code: string) => createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, php) })
 
   it('does not auto-close brackets inside strings, unlike other languages', () => {
     const run = typeAll(startPhp('return "Hello, {$name}!";'), 'return "Hello, {')
@@ -242,8 +238,7 @@ describe("PHP auto-close, from VS Code's PHP configuration", () => {
 
 describe("YAML auto-close, from VS Code's YAML configuration", () => {
   const yml = getLanguage('yaml')
-  const startYml = (code: string) =>
-    createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, yml) })
+  const startYml = (code: string) => createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, yml) })
 
   it('auto-closes quotes and flow collections', () => {
     expect(pendingText(typeAll(startYml('tags: ["v*"]'), 'tags: ['))).toBe(']')
@@ -258,8 +253,7 @@ describe("YAML auto-close, from VS Code's YAML configuration", () => {
 
 describe("PostgreSQL auto-close, from VS Code's SQL configuration", () => {
   const pg = getLanguage('postgresql')
-  const startPg = (code: string) =>
-    createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, pg) })
+  const startPg = (code: string) => createRun(code, { autoIndent: true, autoClose: true, pairs: computePairs(code, pg) })
 
   it("closes ' and the N' national-string prefix", () => {
     expect(pendingText(typeAll(startPg("WHERE status = 'paid';"), "WHERE status = '"))).toBe("'")

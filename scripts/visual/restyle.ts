@@ -57,8 +57,19 @@ try {
   const taskMs = tasks.reduce((s, e) => s + (e.dur ?? 0), 0) / 1000
   if (process.env.BREAKDOWN) {
     const by = new Map<string, number>()
-    for (const e of events) if (e.dur) by.set(e.name === 'EventDispatch' ? `event:${e.args?.data?.type}` : e.name, (by.get(e.name === 'EventDispatch' ? `event:${e.args?.data?.type}` : e.name) ?? 0) + e.dur / 1000)
-    console.log([...by].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([n, v]) => `${n}=${(v / KEYS).toFixed(3)}`).join(' '))
+    for (const e of events)
+      if (e.dur)
+        by.set(
+          e.name === 'EventDispatch' ? `event:${e.args?.data?.type}` : e.name,
+          (by.get(e.name === 'EventDispatch' ? `event:${e.args?.data?.type}` : e.name) ?? 0) + e.dur / 1000,
+        )
+    console.log(
+      [...by]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 14)
+        .map(([n, v]) => `${n}=${(v / KEYS).toFixed(3)}`)
+        .join(' '),
+    )
   }
   console.log(
     `${label}: main thread ${(taskMs / KEYS).toFixed(3)} ms per key; ${(elements / KEYS).toFixed(1)} elements restyled per key, ${(ms / KEYS).toFixed(3)} ms style per key (${style.length} recalcs); keydown handling ${(scriptMs / KEYS).toFixed(3)} ms per key`,

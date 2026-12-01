@@ -25,13 +25,7 @@ import { compactPairs } from '../src/lib/snippetfiles'
 
 const OUT = 'src/lib/golden-logs.json'
 
-type Step =
-  | { keys: string }
-  | { back: number }
-  | { word: true }
-  | { move: 'right' | 'end' | 'down' }
-  | { insert: string; at: number }
-  | { pause: number }
+type Step = { keys: string } | { back: number } | { word: true } | { move: 'right' | 'end' | 'down' } | { insert: string; at: number } | { pause: number }
 
 let seed = 11
 const rand = () => {
@@ -202,7 +196,9 @@ const fixtures = [
 const existing = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as unknown[]) : []
 const changed = existing.flatMap((old, i) => (JSON.stringify(old) === JSON.stringify(fixtures[i]) ? [] : [`#${i} ${fixtures[i]?.name ?? '(removed)'}`]))
 if (changed.length) {
-  throw new Error(`These golden logs record differently now: ${changed.join(', ')}. The engine's behaviour changed: bump ENGINE_VERSION and keep the old behaviour, rather than re-recording. Nothing written.`)
+  throw new Error(
+    `These golden logs record differently now: ${changed.join(', ')}. The engine's behaviour changed: bump ENGINE_VERSION and keep the old behaviour, rather than re-recording. Nothing written.`,
+  )
 }
 const added = fixtures.slice(existing.length)
 const describe = (f: (typeof fixtures)[number]) => `${f.name} (engine ${f.engine}): ${f.expected.states}`
@@ -210,7 +206,19 @@ if (!added.length) console.log(`All ${existing.length} golden logs record as bef
 else if (!process.argv.includes('--append')) console.log(`Would add, with --append:\n${added.map(describe).join('\n')}`)
 else {
   const all = [...existing, ...added]
-  const pretty = '[\n' + all.map((f) => '  {\n' + Object.entries(f as object).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n  }').join(',\n') + '\n]\n'
+  const pretty =
+    '[\n' +
+    all
+      .map(
+        (f) =>
+          '  {\n' +
+          Object.entries(f as object)
+            .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+            .join(',\n') +
+          '\n  }',
+      )
+      .join(',\n') +
+    '\n]\n'
   writeFileSync(OUT, pretty)
   console.log(`Added:\n${added.map(describe).join('\n')}`)
 }

@@ -69,8 +69,7 @@ const functions: Record<string, { c: string; output: string }> = {
 describe.skipIf(!toolsReady)('assembly snippets are real, working x86-64 code', () => {
   const dir = mkdtempSync(join(tmpdir(), 'syntype-asm-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
-  const run = (file: string, args: string[], input?: string) =>
-    execFileSync(file, args, { cwd: dir, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] })
+  const run = (file: string, args: string[], input?: string) => execFileSync(file, args, { cwd: dir, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] })
   const assemble = (name: string, code: string) => {
     const base = name.replace(/\.asm$/, '')
     writeFileSync(join(dir, name), code + '\n')

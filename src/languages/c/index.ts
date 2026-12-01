@@ -12,7 +12,9 @@ export const c: Language = {
   indentSize: 4,
   highlight: {
     keywords: [
-      ...'auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef union volatile while'.split(' '),
+      ...'auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef union volatile while'.split(
+        ' ',
+      ),
       ...'_Alignas _Alignof _Atomic _Generic _Noreturn _Static_assert _Thread_local'.split(' '),
       // stdbool.h and stddef.h, written as if they were keywords (C23 makes true and false so).
       ...'true false NULL'.split(' '),

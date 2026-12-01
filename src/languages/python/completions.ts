@@ -31,10 +31,7 @@ const builtins: VocabularyPack = {
     // We can't know a value's type without a language service, so after any
     // other "." these common methods of built-in types are offered.
     '*': [
-      ...items(
-        'split rsplit join strip lstrip rstrip lower upper title replace startswith endswith find count format encode splitlines isdigit isalpha isalnum zfill',
-        'method',
-      ),
+      ...items('split rsplit join strip lstrip rstrip lower upper title replace startswith endswith find count format encode splitlines isdigit isalpha isalnum zfill', 'method'),
       ...items('append extend insert pop remove sort reverse index copy clear', 'method'),
       ...items('get items keys values update setdefault popitem', 'method'),
       ...items('add discard union intersection difference issubset', 'method'),
@@ -43,22 +40,13 @@ const builtins: VocabularyPack = {
   },
 }
 
-const osMembers = [
-  ...items('getcwd listdir makedirs remove rename walk getenv', 'function'),
-  ...items('environ path sep', 'variable'),
-]
+const osMembers = [...items('getcwd listdir makedirs remove rename walk getenv', 'function'), ...items('environ path sep', 'variable')]
 
 export const packs: VocabularyPack[] = [
   builtins,
   stdlib('json', items('loads dumps load dump JSONDecodeError', 'function')),
-  stdlib('re', [
-    ...items('compile match search fullmatch sub subn findall finditer split escape', 'function'),
-    ...items('IGNORECASE MULTILINE DOTALL VERBOSE', 'variable'),
-  ]),
-  stdlib('math', [
-    ...items('sqrt floor ceil isclose log log2 log10 exp hypot gcd lcm prod fsum dist', 'function'),
-    ...items('pi e inf nan tau', 'variable'),
-  ]),
+  stdlib('re', [...items('compile match search fullmatch sub subn findall finditer split escape', 'function'), ...items('IGNORECASE MULTILINE DOTALL VERBOSE', 'variable')]),
+  stdlib('math', [...items('sqrt floor ceil isclose log log2 log10 exp hypot gcd lcm prod fsum dist', 'function'), ...items('pi e inf nan tau', 'variable')]),
   // os also has os.path, which gets its own member list.
   {
     ...stdlib('os', osMembers),
@@ -68,16 +56,10 @@ export const packs: VocabularyPack[] = [
     },
   },
   stdlib('collections', items('Counter defaultdict deque namedtuple OrderedDict ChainMap', 'class')),
-  stdlib(
-    'itertools',
-    items('chain groupby islice product permutations combinations count cycle repeat accumulate pairwise', 'function'),
-  ),
+  stdlib('itertools', items('chain groupby islice product permutations combinations count cycle repeat accumulate pairwise', 'function')),
   stdlib('functools', items('lru_cache cache reduce partial wraps cached_property total_ordering', 'function')),
   stdlib('dataclasses', items('dataclass field asdict astuple replace', 'function')),
-  stdlib(
-    'typing',
-    items('Any Optional Union Callable Iterable Iterator Sequence Mapping TypedDict Protocol Literal TypeVar Generic', 'class'),
-  ),
+  stdlib('typing', items('Any Optional Union Callable Iterable Iterator Sequence Mapping TypedDict Protocol Literal TypeVar Generic', 'class')),
   stdlib('datetime', items('datetime date time timedelta timezone', 'class')),
   stdlib('random', items('choice choices randint random shuffle sample uniform seed', 'function')),
   stdlib('time', items('time sleep perf_counter monotonic strftime', 'function')),

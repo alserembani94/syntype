@@ -8,11 +8,10 @@ export const TEAM = 'https://syntype-test.cloudflareaccess.com'
 export const AUD = 'test-admin-aud'
 
 export async function fakeAccess(kid = 'key-1') {
-  const pair = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair
+  const pair = (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, [
+    'sign',
+    'verify',
+  ])) as CryptoKeyPair
   const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid, alg: 'RS256', use: 'sig' }
   const encode = (o: unknown) => base64url(new TextEncoder().encode(JSON.stringify(o)))
   let certsFetched = 0

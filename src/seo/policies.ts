@@ -172,7 +172,12 @@ export const fairPlayPage: PolicyPage = {
       ],
     },
     ...(PRIVACY_CONTACT
-      ? [{ heading: 'If your run was removed', body: [`Runs and players are removed only when they break these rules. If you think a decision was wrong, write to ${PRIVACY_CONTACT}.`] }]
+      ? [
+          {
+            heading: 'If your run was removed',
+            body: [`Runs and players are removed only when they break these rules. If you think a decision was wrong, write to ${PRIVACY_CONTACT}.`],
+          },
+        ]
       : []),
   ],
 }

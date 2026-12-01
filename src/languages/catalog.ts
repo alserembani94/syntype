@@ -16,7 +16,32 @@ import type { Language, LanguageMeta } from './types'
  * Every language, in the order of the picker. LANGUAGES (./index.ts) follows it too,
  * built from the language folders; catalog.test.ts checks every folder is listed here.
  */
-export const ORDER = ['javascript', 'typescript', 'python', 'c', 'cpp', 'csharp', 'java', 'kotlin', 'objectivec', 'swift', 'rust', 'go', 'assembly', 'php', 'yaml', 'postgresql', 'cobol', 'brainfuck', 'lolcode', 'playwright', 'selenium', 'pytest', 'langchain', 'langgraph']
+export const ORDER = [
+  'javascript',
+  'typescript',
+  'python',
+  'c',
+  'cpp',
+  'csharp',
+  'java',
+  'kotlin',
+  'objectivec',
+  'swift',
+  'rust',
+  'go',
+  'assembly',
+  'php',
+  'yaml',
+  'postgresql',
+  'cobol',
+  'brainfuck',
+  'lolcode',
+  'playwright',
+  'selenium',
+  'pytest',
+  'langchain',
+  'langgraph',
+]
 
 const metas = import.meta.glob<LanguageMeta>('./*/meta.ts', { eager: true, import: 'meta' })
 const modules = import.meta.glob<Record<string, unknown>>('./*/index.ts')

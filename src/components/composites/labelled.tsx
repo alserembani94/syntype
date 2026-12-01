@@ -26,7 +26,21 @@ function useSelected({ isSelected, defaultSelected, onChange }: { isSelected?: b
   return [value, set] as const
 }
 
-function Row({ id, label, disabled, onToggle, className, children }: { id: string; label: ReactNode; disabled?: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
+function Row({
+  id,
+  label,
+  disabled,
+  onToggle,
+  className,
+  children,
+}: {
+  id: string
+  label: ReactNode
+  disabled?: boolean
+  onToggle: () => void
+  className?: string
+  children: ReactNode
+}) {
   return (
     <span className={cn('inline-flex items-center gap-2 text-sm', disabled && 'opacity-50', className)}>
       {children}
@@ -39,7 +53,14 @@ function Row({ id, label, disabled, onToggle, className, children }: { id: strin
   )
 }
 
-export function LabelledSwitch({ label, className, isSelected, defaultSelected, onChange, ...props }: Omit<SwitchProps, 'children' | 'className'> & Labelled & { size?: 'sm' | 'default' }) {
+export function LabelledSwitch({
+  label,
+  className,
+  isSelected,
+  defaultSelected,
+  onChange,
+  ...props
+}: Omit<SwitchProps, 'children' | 'className'> & Labelled & { size?: 'sm' | 'default' }) {
   const id = useId()
   const [value, set] = useSelected({ isSelected, defaultSelected, onChange })
   return (

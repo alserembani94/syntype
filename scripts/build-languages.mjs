@@ -31,19 +31,26 @@ const sections = [...new Set(specs.map((s) => s.section))]
 const counts = (s) => ['short', 'medium', 'long', 'extended'].map((len) => s.snippets.filter((x) => x.length === len).length)
 const totalSnippets = specs.reduce((t, s) => t + s.snippets.length, 0)
 const added = (s) => (s.added ? formatDate(s.added) : 'not committed yet')
-const suggestionsSummary = (s) => (s.suggestions.service ? `${s.suggestions.service} service` : s.suggestions.packs.length ? `${s.suggestions.packs.length} vocabulary ${s.suggestions.packs.length === 1 ? 'pack' : 'packs'}` : 'keywords and typed words')
+const suggestionsSummary = (s) =>
+  s.suggestions.service
+    ? `${s.suggestions.service} service`
+    : s.suggestions.packs.length
+      ? `${s.suggestions.packs.length} vocabulary ${s.suggestions.packs.length === 1 ? 'pack' : 'packs'}`
+      : 'keywords and typed words'
 
 const overview = `
 <div class="scroll"><table class="overview">
 <thead><tr><th>Language</th><th>Section</th><th>Ext</th><th>Indent</th><th class="num">Line</th><th>Suggestions</th><th class="num">S · M · L · E</th><th>Added</th></tr></thead>
 <tbody>${specs
   .map(
-    (s) => `<tr data-section="${esc(s.section)}"><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${esc(s.section)}</td><td>${code('.' + s.extension)}</td><td>${esc(s.indent)}</td><td class="num">${s.maxLineLength}</td><td>${esc(suggestionsSummary(s))}</td><td class="num">${counts(s).join(' · ')}</td><td>${esc(added(s))}</td></tr>`,
+    (s) =>
+      `<tr data-section="${esc(s.section)}"><td><a href="#${s.id}">${esc(s.name)}</a></td><td>${esc(s.section)}</td><td>${code('.' + s.extension)}</td><td>${esc(s.indent)}</td><td class="num">${s.maxLineLength}</td><td>${esc(suggestionsSummary(s))}</td><td class="num">${counts(s).join(' · ')}</td><td>${esc(added(s))}</td></tr>`,
   )
   .join('')}</tbody></table></div>`
 
 const pairRow = (p) => `<li>${code(p.pair)}${p.notIn.length ? ` <span class="muted">not in ${p.notIn.map((w) => w + 's').join(' or ')}</span>` : ''}</li>`
-const rule = (r) => `<li class="rule ${r.applies}"><span class="mark" aria-hidden="true">${r.applies === 'yes' ? '✓' : r.applies === 'no' ? '–' : '~'}</span><span>${esc(r.rule)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ''}</span><span class="sr">${r.applies === 'yes' ? 'applies' : r.applies === 'no' ? 'does not apply' : 'applies with an exception'}</span></li>`
+const rule = (r) =>
+  `<li class="rule ${r.applies}"><span class="mark" aria-hidden="true">${r.applies === 'yes' ? '✓' : r.applies === 'no' ? '–' : '~'}</span><span>${esc(r.rule)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ''}</span><span class="sr">${r.applies === 'yes' ? 'applies' : r.applies === 'no' ? 'does not apply' : 'applies with an exception'}</span></li>`
 
 const entry = (s) => {
   const [short, medium, long, extended] = counts(s)

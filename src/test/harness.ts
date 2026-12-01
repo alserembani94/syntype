@@ -77,11 +77,7 @@ function step(lang: Language, s: TestState, a: Action): TestState {
  * language's service (when it has one) or only basic suggestions, as while the
  * service is starting.
  */
-export function play(
-  lang: Language,
-  snippet: Snippet,
-  opts: { acceptSuggestions: boolean; service: boolean; aids?: Aids; typist?: Typist },
-) {
+export function play(lang: Language, snippet: Snippet, opts: { acceptSuggestions: boolean; service: boolean; aids?: Aids; typist?: Typist }) {
   const aids = opts.aids ?? ALL_AIDS
   let s = start(lang, snippet, opts.service && hasService(lang), aids)
   // Without a typist, every action happens at time 1, as the rule tests need nothing more.
@@ -162,7 +158,12 @@ export function firstMistake(s: TestState): string | null {
  */
 export function honestRun(lang: Language, snippet: Snippet, aids: Aids, opts: { seed?: number; speed?: number; acceptSuggestions?: boolean } = {}) {
   const speed = opts.speed ?? 1
-  const state = play(lang, snippet, { acceptSuggestions: opts.acceptSuggestions ?? aids.autocomplete, service: hasService(lang), aids, typist: { seed: opts.seed ?? 7, typos: 0.02 } })
+  const state = play(lang, snippet, {
+    acceptSuggestions: opts.acceptSuggestions ?? aids.autocomplete,
+    service: hasService(lang),
+    aids,
+    typist: { seed: opts.seed ?? 7, typos: 0.02 },
+  })
   const log = encodeLog(state.log).map((e) => {
     const copy = [...e] as LogEntry
     copy[copy.length - 1] = Math.round((e[e.length - 1] as number) / speed)

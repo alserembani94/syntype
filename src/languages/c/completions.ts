@@ -17,13 +17,7 @@ export const packs: VocabularyPack[] = [
     ...items('abs labs atoi atol strtol strtoul strtod rand srand', 'function'),
     ...items('EXIT_SUCCESS EXIT_FAILURE RAND_MAX', 'variable'),
   ]),
-  header(
-    'string',
-    items(
-      'strlen strcmp strncmp strcpy strncpy strcat strncat strchr strrchr strstr strtok strdup strspn strcspn memcpy memmove memset memcmp memchr',
-      'function',
-    ),
-  ),
+  header('string', items('strlen strcmp strncmp strcpy strncpy strcat strncat strchr strrchr strstr strtok strdup strspn strcspn memcpy memmove memset memcmp memchr', 'function')),
   header('ctype', items('isspace isalpha isdigit isalnum isupper islower ispunct isxdigit toupper tolower', 'function')),
   header('math', [
     ...items('sqrt pow fabs floor ceil round fmod exp log log10 log2 sin cos tan atan2 hypot fmin fmax', 'function'),

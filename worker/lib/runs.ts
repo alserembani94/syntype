@@ -257,7 +257,11 @@ export async function submitRun(deps: Deps, player: PlayerRow, body: unknown, no
   // A new best far above the player's history goes to the admin to look at (flags.ts). The run stays up.
   if (best) await flagIfUnusual(db, { playerId: player.id, runId, fingerprint: snippet.fingerprint, wpm: run.wpm, rank }, now)
   // Now and then, forget tokens too old to be used again.
-  if (Math.random() < 0.02) await db.prepare('DELETE FROM used_run_tokens WHERE used_at < ?').bind(new Date(t - 86_400_000).toISOString()).run()
+  if (Math.random() < 0.02)
+    await db
+      .prepare('DELETE FROM used_run_tokens WHERE used_at < ?')
+      .bind(new Date(t - 86_400_000).toISOString())
+      .run()
 
   return { ok: true, run: { runId, wpm: run.wpm, rawWpm: run.rawWpm, accuracy: run.accuracy, seconds: run.seconds, best, bestForAids, rank } }
 }

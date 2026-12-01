@@ -53,9 +53,7 @@ export function replay(lang: Language, snippet: Snippet, aids: TypingAids, log: 
 
 /** A unique run id: a UUID where the browser offers one (secure pages), random hex otherwise. */
 const runId = () =>
-  typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 /** The record of a finished run. */
 export async function recordRun(lang: Language, s: TestState, aids: TypingAids, finishedAt = new Date()): Promise<RunRecord> {

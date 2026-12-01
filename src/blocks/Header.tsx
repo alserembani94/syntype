@@ -30,7 +30,20 @@ interface Props {
   settingsShortcut: string
 }
 
-export const Header = memo(function Header({ view, onSite, onView, onAccountOpenChange, onPlayer, history, hasAbout, onAbout, themeName, themeShortcut, onTheme, settingsShortcut }: Props) {
+export const Header = memo(function Header({
+  view,
+  onSite,
+  onView,
+  onAccountOpenChange,
+  onPlayer,
+  history,
+  hasAbout,
+  onAbout,
+  themeName,
+  themeShortcut,
+  onTheme,
+  settingsShortcut,
+}: Props) {
   // Inside the memo: the mark only reports when this block itself renders.
   return (
     <RenderMark id="header">

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { usualWpm } from './usual'
 
 const ON = { autoIndent: true, autoClose: true, autocomplete: true }
-const run = (wpm: number, minute: number, over: object = {}) => ({ language: 'python', length: 'medium' as const, aids: ON, wpm, finishedAt: `2026-11-30T10:${String(minute).padStart(2, '0')}:00Z`, ...over })
+const run = (wpm: number, minute: number, over: object = {}) => ({
+  language: 'python',
+  length: 'medium' as const,
+  aids: ON,
+  wpm,
+  finishedAt: `2026-11-30T10:${String(minute).padStart(2, '0')}:00Z`,
+  ...over,
+})
 const like = { language: 'python', length: 'medium' as const, aids: ON, before: Date.parse('2026-11-30T11:00:00Z') }
 
 describe('usualWpm', () => {

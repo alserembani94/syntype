@@ -31,7 +31,7 @@ describe('boards', () => {
     snippet = lang.snippets.filter((x) => x.length === 'medium')[0]
     fp = fpOf(snippet)
     try {
-      const get = async <T,>(path: string, session?: string) => {
+      const get = async <T>(path: string, session?: string) => {
         const res = await handle(new Request(`${SITE}${path}`, { headers: session ? { Cookie: `${SESSION_COOKIE}=${session}` } : {} }), deps())
         return { status: res.status, cache: res.headers.get('Cache-Control'), body: (await res.json()) as T }
       }
@@ -48,7 +48,11 @@ describe('boards', () => {
       const at = new Date().toISOString()
       await db.batch([
         db.prepare("INSERT INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', 'old.py', 'short', 'print(1)', ?)").bind(old, at),
-        db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', 'old-run', 50, 50, 100, 2, '000', ?)").bind(slow.id, old, at),
+        db
+          .prepare(
+            "INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', 'old-run', 50, 50, 100, 2, '000', ?)",
+          )
+          .bind(slow.id, old, at),
       ])
 
       type Lang = { snippets: { fingerprint: string; name: string; top: { name: string; wpm: number } | null }[]; archived: { fingerprint: string; name: string }[] }
@@ -112,7 +116,7 @@ describe('boards', () => {
       expect(await removed.json()).toEqual({ ok: true, removed: 2 })
       expect((await get<Board>(`/api/boards/${fp}`)).body.rows.map((r) => r.player.name)).toEqual(['board-slow'])
       expect(await db.prepare('SELECT 1 AS x FROM logs WHERE run_id = ?').bind(fastRun.body.runId).first()).toBeNull()
-      expect(await db.prepare("SELECT action FROM admin_actions WHERE target_run_id = ?").bind(fastRun.body.runId).first()).toEqual({ action: 'remove-run' })
+      expect(await db.prepare('SELECT action FROM admin_actions WHERE target_run_id = ?').bind(fastRun.body.runId).first()).toEqual({ action: 'remove-run' })
       expect((await asAdmin(`/runs/${fastRun.body.runId}/remove`, 'POST', { player: fast.id })).status).toBe(404)
     } finally {
       ;({ snippet, fp } = saved)
@@ -124,7 +128,12 @@ describe('boards', () => {
     const withAids = await submit(p.session, honestRun(1.5, 81))
     // A slower best with every aid off, inserted as the server would keep it.
     const at = new Date().toISOString()
-    await db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, '000', 'python', 'slower-run', 40, 40, 98, 9, '000', ?)").bind(p.id, fp, at).run()
+    await db
+      .prepare(
+        "INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, '000', 'python', 'slower-run', 40, 40, 98, 9, '000', ?)",
+      )
+      .bind(p.id, fp, at)
+      .run()
     clearAccessKeys()
     const access = await fakeAccess()
     const res = await handle(
@@ -148,10 +157,19 @@ describe('boards', () => {
     // Three earlier bests around 50 WPM, on other (older) snippet versions.
     const at = new Date().toISOString()
     for (let i = 0; i < 3; i++) {
-      const old = `${i}`.repeat(64).slice(0, 64).replace(/./g, String.fromCharCode(97 + i))
+      const old = `${i}`
+        .repeat(64)
+        .slice(0, 64)
+        .replace(/./g, String.fromCharCode(97 + i))
       await db.batch([
-        db.prepare("INSERT OR IGNORE INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', 'x', ?)").bind(old, `old${i}.py`, at),
-        db.prepare("INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, 50, 50, 97, 9, '110', ?)").bind(p.id, old, `slow-${i}-${p.id}`, at),
+        db
+          .prepare("INSERT OR IGNORE INTO snippet_versions (fingerprint, language, name, length, code, first_seen_at) VALUES (?, 'python', ?, 'short', 'x', ?)")
+          .bind(old, `old${i}.py`, at),
+        db
+          .prepare(
+            "INSERT INTO bests (player_id, fingerprint, aids, language, run_id, wpm, raw_wpm, accuracy, seconds, run_aids, finished_at) VALUES (?, ?, 'any', 'python', ?, 50, 50, 97, 9, '110', ?)",
+          )
+          .bind(p.id, old, `slow-${i}-${p.id}`, at),
       ])
     }
     const run = await submit(p.session, honestRun(1, 99))
@@ -159,7 +177,14 @@ describe('boards', () => {
     clearAccessKeys()
     const access = await fakeAccess()
     const res = await handle(new Request(`${SITE}/api/admin/reports`, { headers: { [ACCESS_HEADER]: await access.token() } }), deps(access.fetchImpl))
-    type Queue = { groups: { player: { id: string }; run: string; runInfo: { snippet: string; hasLog: boolean; wpm: number } | null; reports: { automatic: boolean; reporter: string | null; note: string }[] }[] }
+    type Queue = {
+      groups: {
+        player: { id: string }
+        run: string
+        runInfo: { snippet: string; hasLog: boolean; wpm: number } | null
+        reports: { automatic: boolean; reporter: string | null; note: string }[]
+      }[]
+    }
     const group = ((await res.json()) as Queue).groups.find((g) => g.player.id === p.id)!
     expect(group.run).toBe(run.body.runId)
     expect(group.runInfo).toMatchObject({ snippet: snippet.name, hasLog: true })
@@ -192,7 +217,12 @@ describe('boards', () => {
     await myPlace(recording, p.id, fp, 'any')
     expect(seen.length).toBeGreaterThan(3)
     for (const { sql, binds } of seen.filter((x) => /^\s*(SELECT|DELETE|INSERT)/i.test(x.sql))) {
-      const plan = (await db.prepare(`EXPLAIN QUERY PLAN ${sql}`).bind(...binds).all<{ detail: string }>()).results.map((r) => r.detail)
+      const plan = (
+        await db
+          .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+          .bind(...binds)
+          .all<{ detail: string }>()
+      ).results.map((r) => r.detail)
       expect(plan.join(' | '), sql).not.toMatch(/\bSCAN (b|bests)\b/)
     }
   })
@@ -207,12 +237,14 @@ describe('boards', () => {
     // A stray log for the same snippet (as two bests submitted at once could leave) goes with the next best.
     const p = await named('two-tabs')
     const first = await submit(p.session, honestRun(1, 112))
-    await db.prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)').bind('stray-run', p.id, fp, new Uint8Array([1]), new Date().toISOString()).run()
+    await db
+      .prepare('INSERT INTO logs (run_id, player_id, fingerprint, log, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind('stray-run', p.id, fp, new Uint8Array([1]), new Date().toISOString())
+      .run()
     const second = await submit(p.session, honestRun(1.3, 113))
     expect(second.body.best).toBe(true)
     const logs = (await db.prepare('SELECT run_id FROM logs WHERE player_id = ?').bind(p.id).all<{ run_id: string }>()).results.map((r) => r.run_id)
     expect(logs).toEqual([second.body.runId])
     expect(logs).not.toContain(first.body.runId)
   })
-
 })

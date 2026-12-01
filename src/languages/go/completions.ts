@@ -24,10 +24,7 @@ const builtins: VocabularyPack = {
   members: {
     // We can't know a value's type without a language service, so after any
     // other "." these common methods are offered.
-    '*': items(
-      'Error String Len Lock Unlock RLock RUnlock Add Done Wait Close Read Write WriteString Scan Text Err Encode Decode Header Set Get Value Deadline',
-      'method',
-    ),
+    '*': items('Error String Len Lock Unlock RLock RUnlock Add Done Wait Close Read Write WriteString Scan Text Err Encode Decode Header Set Get Value Deadline', 'method'),
   },
 }
 
@@ -36,10 +33,7 @@ export const packs: VocabularyPack[] = [
   pkg('fmt', items('Println Printf Print Sprintf Sprint Sprintln Errorf Fprintf Fprintln Sscanf Stringer', 'function')),
   pkg(
     'strings',
-    items(
-      'Split Join Contains HasPrefix HasSuffix TrimSpace Trim TrimPrefix TrimSuffix ToLower ToUpper Fields Repeat ReplaceAll Index EqualFold Builder NewReader',
-      'function',
-    ),
+    items('Split Join Contains HasPrefix HasSuffix TrimSpace Trim TrimPrefix TrimSuffix ToLower ToUpper Fields Repeat ReplaceAll Index EqualFold Builder NewReader', 'function'),
   ),
   pkg('strconv', items('Itoa Atoi ParseInt ParseFloat ParseBool FormatInt FormatFloat Quote', 'function')),
   pkg('errors', items('New Is As Join Unwrap', 'function')),
