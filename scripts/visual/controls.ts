@@ -160,7 +160,7 @@ try {
   await langDialog.waitFor({ state: 'detached' })
   check('language picker: typing a name and Enter at once chooses it', (await p.locator('#language-button').innerText()).includes('Python'))
 
-  // Theme picker: live preview, put back on Esc; the caret switch's text switches it.
+  // Theme picker: live preview, put back on Esc; "More settings" goes to Settings.
   const theme = () => p.evaluate(() => document.documentElement.dataset.syntypeTheme ?? 'system')
   const themeBefore = await theme()
   await p.locator('.theme-button').focus()
@@ -173,13 +173,33 @@ try {
   const previewed = await theme()
   check('theme picker: the highlighted theme previews', previewed !== themeBefore, `${themeBefore} → ${previewed}`)
   check('theme picker: the highlighted row has its bar', await themeDialog.locator('[data-focused]').evaluate((row) => getComputedStyle(row, '::before').opacity === '1'))
-  const caretSwitch = themeDialog.getByRole('switch', { name: 'Smooth caret' })
-  const caretBefore = await caretSwitch.isChecked()
-  await themeDialog.getByText('Smooth caret', { exact: true }).click()
-  check('theme picker: clicking “Smooth caret” switches it', (await caretSwitch.isChecked()) !== caretBefore)
+  check('theme picker: themes only, no switches', (await themeDialog.getByRole('switch').count()) === 0)
   await p.keyboard.press('Escape')
   await themeDialog.waitFor({ state: 'detached' })
   check('theme picker: Esc puts the theme back', (await theme()) === themeBefore, await theme())
+  await p.locator('.theme-button').focus()
+  await p.keyboard.press('Enter')
+  await themeDialog.waitFor()
+  await themeDialog.getByRole('button', { name: /More settings/ }).click()
+  await p.getByRole('heading', { name: 'Settings' }).waitFor()
+  check('theme picker: “More settings” opens Settings at /settings', new URL(p.url()).pathname === '/settings', p.url())
+  // Settings by keyboard: a font with the arrows, the caret switch with Space; Ctrl+, from anywhere.
+  const fontGroup = p.getByRole('radiogroup', { name: 'Code font' })
+  await fontGroup.getByRole('radio', { checked: true }).focus()
+  await p.keyboard.press('ArrowDown')
+  check('settings: an arrow key chooses the next code font', (await fontGroup.getByRole('radio', { name: 'Fira Code' }).isChecked()))
+  await p.keyboard.press('ArrowUp')
+  const caretSwitch = p.getByRole('switch', { name: 'Smooth caret' })
+  const caretBefore = await caretSwitch.isChecked()
+  await caretSwitch.focus()
+  await p.keyboard.press(' ')
+  check('settings: Space switches “Smooth caret”', (await caretSwitch.isChecked()) !== caretBefore)
+  await p.keyboard.press(' ')
+  await p.getByRole('button', { name: 'Type', exact: true }).click()
+  await p.keyboard.press('Control+,')
+  await p.getByRole('heading', { name: 'Settings' }).waitFor()
+  check('settings: Ctrl+, opens Settings', new URL(p.url()).pathname === '/settings', p.url())
+  await p.getByRole('button', { name: 'Type', exact: true }).click()
 
   // About: the page's own section, in a dialog titled by its heading; Tab stays inside; put back on close.
   const aboutParent = await p.evaluate(() => document.getElementById('about')?.parentElement?.tagName)
@@ -259,10 +279,10 @@ try {
 
   // ——— My runs and the leaderboards (design system step 12) ———
   const r = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
-  await r.goto(`${BASE}/runs`)
+  await r.goto(`${BASE}/settings`)
   await r.locator('input[type="file"]').setInputFiles(HISTORY_PATH)
   await r.getByText(/^Imported/).waitFor()
-  check('runs: importing a history file confirms in a toast', true)
+  check('settings: importing a history file confirms in a toast', true)
   await r.goto(`${BASE}/runs?lang=python&length=short`)
   const openClamp = r.getByRole('button', { name: 'Open clamp.py' })
   await openClamp.waitFor()
@@ -290,7 +310,7 @@ try {
   check('runs: “custom” shows the aid toggles', (await r.getByRole('toolbar', { name: 'Exactly these aids' }).count()) === 1 || (await r.getByRole('button', { name: 'auto-indent', exact: true }).count()) === 1)
   await r.getByRole('radio', { name: 'any', exact: true }).click()
   // The language picker shows your run counts here.
-  await r.getByRole('button', { name: 'Python' }).click()
+  await r.getByRole('button', { name: 'Python', exact: true }).click()
   const runsPicker = r.getByRole('dialog', { name: 'Choose a language' })
   await runsPicker.waitFor()
   const pythonRow = (await runsPicker.getByRole('menuitemradio', { name: /Python/ }).first().innerText()).replace(/\s+/g, ' ')
@@ -298,7 +318,7 @@ try {
   await r.keyboard.press('Escape')
   await runsPicker.waitFor({ state: 'detached' })
   // Clearing asks first; Esc keeps the runs.
-  await r.getByRole('button', { name: 'Clear…' }).click()
+  await r.getByRole('button', { name: /^Clear .* runs…$/ }).click()
   const confirm = r.getByRole('alertdialog')
   await confirm.waitFor()
   check('runs: Clear asks in a dialog, focus on Cancel', await confirm.getByRole('button', { name: 'Cancel' }).evaluate((el) => el === document.activeElement))

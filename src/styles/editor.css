@@ -21,7 +21,14 @@
 
 .editor { position: relative; cursor: text; }
 .scroller { position: relative; display: grid; grid-template-columns: auto 1fr; overflow: auto; max-height: 52vh; min-height: 180px; padding: 18px 0; }
-.gutter, .code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-family: var(--font-mono); font-size: var(--text-base); line-height: 1.75; margin: 0; white-space: pre; }
+.gutter, .code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-family: var(--code-font, var(--font-mono)); font-size: calc(var(--code-base) * var(--code-fit, 1) * var(--code-scale, 1)); font-size: round(nearest, calc(var(--code-base) * var(--code-fit, 1) * var(--code-scale, 1)), var(--code-grid, .5px)); line-height: 1.75; margin: 0; white-space: pre; }
+/*
+ * The code font (Settings, src/lib/fonts.ts): its family, a fit for fonts wider than 0.6 em, the
+ * size (--code-scale) and, for pixel fonts, a grid the size snaps to. A font without an italic
+ * shows comments upright rather than slanted by the browser.
+ */
+:root { --code-base: var(--text-base); }
+[data-code-italic="no"] .com { font-style: normal; }
 .gutter { text-align: right; color: var(--muted-foreground); padding: 0 14px 0 18px; user-select: none; font-variant-numeric: tabular-nums; }
 .gutter .now { color: var(--primary); }
 .code { padding-right: 24px; min-width: 0; }
@@ -61,6 +68,8 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
  * focus or is typed into. The gutter and code are placed explicitly, so it takes no grid cell.
  */
 .hidden-input { position: sticky; top: 0; left: 0; grid-area: 1 / 1 / 2 / -1; align-self: start; justify-self: start; opacity: 0; width: 1px; height: 1px; margin-bottom: -1px; border: 0; padding: 0; resize: none; }
+/* Settings' preview: a few lines, always as tall as the largest code size makes them, so changing font or size never moves the page. */
+.preview .scroller { min-height: 0; max-height: none; padding: 10px 0; height: calc(var(--code-base) * 1.125 * 1.75 * var(--preview-lines) + 20px); }
 .scroller > .gutter { grid-area: 1 / 1; }
 .scroller > .code { grid-area: 1 / 2; }
 
@@ -148,7 +157,7 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
 .suggest {
   position: absolute; z-index: 5; margin: 0; padding: 0; list-style: none; overflow-y: auto;
   background: var(--card); border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--shadow-color) 14%, transparent); font: var(--text-sm) var(--font-mono); color: var(--foreground);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--shadow-color) 14%, transparent); font: calc(var(--text-sm) * var(--code-fit, 1)) var(--code-font, var(--font-mono)); color: var(--foreground);
 }
 .suggest li { display: flex; align-items: center; gap: 8px; padding: 0 8px; cursor: pointer; white-space: nowrap; }
 .suggest li.selected { background: var(--accent); }
@@ -194,6 +203,6 @@ svg.chart .runs-dot.best { fill: var(--primary); }
 .replay .editor { pointer-events: none; }
 
 @media (max-width: 640px) {
-  .gutter, .code { font-size: 13px; }
+  :root { --code-base: 13px; }
   .gutter { padding: 0 10px 0 10px; }
 }

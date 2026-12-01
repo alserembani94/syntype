@@ -77,7 +77,8 @@ const faq = [
   ['How is WPM counted?', 'Correct characters you typed yourself, divided by five, per minute. Text you accept from a suggestion or that the editor inserts for you counts toward a separate code speed, not your WPM.'],
   ['Can I turn the editor help off?', 'Yes. Auto-indent, auto-close and autocomplete each have a switch, and personal bests are kept apart depending on whether auto-close and autocomplete were on.'],
   ['Can I share my score?', 'Yes. On the results screen, the share button (or S) makes a square image of your run in your theme: speed, accuracy, language, snippet, the typing aids that were on and the date. Share it from your device, copy it to paste into a post, or download it. The image is made in your browser and never uploaded.'],
-  ['Who is Syncat, the cat in the status bar?', 'Syncat is a small pixel cat that keeps you company. It naps while you type and never reacts to your keys or mistakes; between runs it wanders and grooms, and on your results it celebrates, dashing across the bar when you beat your usual speed (worked out from the run history on your device). You can pet it, and turn it off in the theme dialog.'],
+  ['Can I change the code font?', 'Yes. Settings (the gear, or Ctrl+,) has twelve code fonts, from JetBrains Mono and Fira Code to pixel fonts such as Press Start 2P and Monocraft, and three code sizes. Only the font you choose is downloaded, and it never changes your score.'],
+  ['Who is Syncat, the cat in the status bar?', 'Syncat is a small pixel cat that keeps you company. It naps while you type and never reacts to your keys or mistakes; between runs it wanders and grooms, and on your results it celebrates, dashing across the bar when you beat your usual speed (worked out from the run history on your device). You can pet it, and turn it off in Settings.'],
   ['Is it free? Do I need an account?', 'It is free, and you can play without an account: everything runs in your browser, and your settings, personal bests and run history stay on your device. Signing in with GitHub or Google is optional, and only gives you a name for the leaderboards.'],
 ]
 
@@ -195,6 +196,15 @@ for (const page of pages) {
   html = between(html, 'language', languageBlock(runs, { query: true }))
   fs.writeFileSync(path.join(dist, runs.file), html)
 }
+// Settings: the app on its settings view; nothing to index.
+{
+  const settings = seo.SETTINGS_PAGE
+  const home = pages[0]
+  let html = between(template, 'seo', [`    <title>${esc(settings.title)}</title>`, `    <meta name="robots" content="noindex" />`].join('\n'))
+  html = between(html, 'about', about(home))
+  html = between(html, 'language', languageBlock(settings))
+  fs.writeFileSync(path.join(dist, settings.file), html)
+}
 // The privacy and fair-play pages: plain reading, no app (src/seo/policies.ts). Styled with the
 // design system's utility classes, written here; src/styles/app.css scans this file for them.
 const LINK = 'text-primary underline-offset-4 hover:underline'
@@ -281,7 +291,8 @@ const csp = [
   `script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com ${[...inlineScripts].join(' ')}${inlineHandlers.size ? ` 'unsafe-hashes' ${[...inlineHandlers].join(' ')}` : ''}`,
   // React Aria adds two fixed <style> elements at runtime (scripts/react-aria-styles.mjs); only those, by hash.
   `style-src 'self' https://fonts.googleapis.com ${reactAriaStyles().map(hashOf).join(' ')}`,
-  'font-src https://fonts.gstatic.com',
+  // The three code fonts Google Fonts doesn't have are served from this site (src/lib/fonts.ts).
+  "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",
   'frame-src https://challenges.cloudflare.com',
@@ -294,7 +305,7 @@ const csp = [
 const headersFile = path.join(dist, '_headers')
 fs.writeFileSync(headersFile, fs.readFileSync(headersFile, 'utf8').replace('__CSP__', `${CSP_ENFORCED ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'}: ${csp}`))
 
-console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${policyList.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`)
+console.log(`${dist}/: ${pages.length} pages, ${seo.RUNS_PAGE.file}, ${seo.SETTINGS_PAGE.file}, ${policyList.map((p) => p.file).join(', ')}, sitemap.xml, robots.txt, ${files.length} snippet data files`)
 
 // Last: the first-load budget (scripts/size-budget.mjs). Over it, the build fails, so it can't deploy.
 const size = firstLoad(dist)

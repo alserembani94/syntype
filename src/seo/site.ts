@@ -111,11 +111,16 @@ export const RUNS_PAGE = { path: '/runs', file: 'runs.html', title: 'My runs | S
 
 export const isRunsPath = (pathname: string) => /^\/runs(\.html)?\/?$/.test(pathname)
 
+/** Settings, at /settings: the same app, not a page to find in search, so not indexed and not in the sitemap. */
+export const SETTINGS_PAGE = { path: '/settings', file: 'settings.html', title: 'Settings | Syntype' }
+
+export const isSettingsPath = (pathname: string) => /^\/settings(\.html)?\/?$/.test(pathname)
+
 export const isLeaderboardPath = (pathname: string) => /^\/leaderboard(\.html)?\/?$/.test(pathname)
 
-/** Whether this page is the site itself (home, a language page, /runs or /leaderboard), so it can keep the address in step with what's shown. */
+/** Whether this page is the site itself (home, a language page, /runs, /leaderboard or /settings), so it can keep the address in step with what's shown. */
 export function isSitePath(pathname: string, languages: LanguageInfo[]): boolean {
-  return /^\/(index\.html)?$/.test(pathname) || languageFromPath(pathname, languages) !== null || isRunsPath(pathname) || isLeaderboardPath(pathname)
+  return /^\/(index\.html)?$/.test(pathname) || languageFromPath(pathname, languages) !== null || isRunsPath(pathname) || isLeaderboardPath(pathname) || isSettingsPath(pathname)
 }
 
 export function sitemapXml(pages: Page[]): string {

@@ -50,7 +50,7 @@ async function openState(browser: Browser, state: State, viewport: ViewportName,
   const page = await ctx.newPage()
   await page.clock.install({ time: new Date(FIXED_NOW) })
   if (state.history) {
-    await page.goto('/runs')
+    await page.goto('/settings')
     await page.locator('input[type="file"]').setInputFiles(HISTORY_PATH)
     await page.getByText(/Imported|Added/).first().waitFor()
   }

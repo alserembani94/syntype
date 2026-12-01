@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { LabelledSwitch } from '@/components/composites/labelled'
+import { Button } from '@/components/ui/button'
 import { Picker } from '@/components/composites/picker'
 import { THEME_SECTIONS, THEMES, type Theme } from '../themes'
 import { fuzzyMatch } from '../lib/suggest'
+import { Swatch } from './ThemeSwatch'
 
 interface Props {
   currentId: string
@@ -11,10 +12,8 @@ interface Props {
   onPreview: (id: string) => void
   onSelect: (id: string) => void
   onClose: () => void
-  smoothCaret: boolean
-  onSmoothCaret: (on: boolean) => void
-  cat: boolean
-  onCat: (on: boolean) => void
+  /** Opens Settings: the font, the caret, Syncat and the rest. */
+  onSettings: () => void
 }
 
 /** Searches that list the themes meeting WCAG AA. */
@@ -43,23 +42,9 @@ const sectionOf = (t: Theme) => t.section
 const idOf = (t: Theme) => t.id
 const textOf = (t: Theme) => t.name
 
-/** A few of the theme's own colours, drawn from its CSS by scoping the theme to the swatch. */
-function Swatch({ themeId }: { themeId: string }) {
-  return (
-    <span className="inline-flex gap-0.75 rounded-md border bg-card px-1.5 py-1" data-syntype-theme={themeId} aria-hidden="true">
-      <i className="size-2.25 rounded-full bg-foreground" />
-      <i className="size-2.25 rounded-full bg-primary" />
-      <i className="size-2.25 rounded-full bg-code-keyword" />
-      <i className="size-2.25 rounded-full bg-code-string" />
-    </span>
-  )
-}
-
 /** The theme list, opened from the theme button in the footer. */
-export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCaret, onSmoothCaret, cat, onCat }: Props) {
+export function ThemePicker({ currentId, onPreview, onSelect, onClose, onSettings }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const hint = useId()
-  const catHint = useId()
   // A preview still waiting when the picker closes must not land afterwards.
   useEffect(() => () => clearTimeout(timer.current), [])
   const preview = (id: string) => {
@@ -83,16 +68,9 @@ export function ThemePicker({ currentId, onPreview, onSelect, onClose, smoothCar
       onClose={onClose}
       empty="No theme matches."
       footer={
-        <div className="grid gap-1">
-          <LabelledSwitch label="Smooth caret" className="font-medium" isSelected={smoothCaret} onChange={onSmoothCaret} aria-describedby={hint} />
-          <p id={hint} className="text-xs text-muted-foreground">
-            Glides between letters, with a trail when a suggestion fills in a word.
-          </p>
-          <LabelledSwitch label="Syncat" className="mt-2 font-medium" isSelected={cat} onChange={onCat} aria-describedby={catHint} />
-          <p id={catHint} className="text-xs text-muted-foreground">
-            A small cat on the status bar. It naps while you type.
-          </p>
-        </div>
+        <Button variant="link" size="sm" className="justify-self-start px-0" onPress={onSettings}>
+          More settings: code font, caret, Syncat…
+        </Button>
       }
       renderItem={(theme) => (
         <>
