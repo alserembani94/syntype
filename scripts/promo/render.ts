@@ -1,6 +1,7 @@
 /**
  * npm run promo [-- --config <file.json>] [--theme <id>] [--headline <text>] [--sub <text>]
  *               [--language <id>] [--snippet <name>] [--lines <from>-<to>] [--font <id>] [--name <name>]
+ *               [--ghost <line>:<column>]
  *
  * Renders promo images from scripts/promo/promo.html into .visual/promo/:
  * <name>-square.png (1080 × 1080) and <name>-wide.png (1600 × 900). The
@@ -16,6 +17,7 @@ import { settingsOf } from '../../src/languages/types'
 import { tokens } from '../../src/lib/tokenize'
 import { CODE_FONTS, fontFamily } from '../../src/lib/fonts'
 import { SITE_URL } from '../../src/seo/site'
+import { GHOST_HEAD, gridPath } from '../../src/components/cat/sprite'
 import { SYSTEM_THEME, THEMES } from '../../src/themes'
 
 interface Promo {
@@ -35,6 +37,8 @@ interface Promo {
   footnote?: string
   /** The files' name: .visual/promo/<name>-square.png and <name>-wide.png. */
   name?: string
+  /** Draw the ghost's pin (src/components/ghostPin.ts) on this letter, "<line>:<column>", 1-based in the snippet. */
+  ghost?: string
 }
 
 const SIZES = [
@@ -49,7 +53,7 @@ const flag = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`
 
 const config = flag('config') ?? join(here, 'sample.json')
 const promo: Promo = JSON.parse(readFileSync(config, 'utf8'))
-for (const key of ['theme', 'headline', 'sub', 'language', 'snippet', 'lines', 'font', 'footnote', 'name'] as const) {
+for (const key of ['theme', 'headline', 'sub', 'language', 'snippet', 'lines', 'font', 'footnote', 'name', 'ghost'] as const) {
   const value = flag(key)
   if (value !== undefined) promo[key] = value
 }
@@ -112,7 +116,30 @@ function fontLink(): string {
   return `<style>${faces.join('\n')}</style>`
 }
 
+/** Puts `mark` before the letter at `column` (1-based) of a highlighted line, counting letters, not tags or entities. */
+function insertAt(html: string, column: number, mark: string): string {
+  let letters = 0
+  for (let i = 0; i < html.length;) {
+    if (html[i] === '<') {
+      i = html.indexOf('>', i) + 1
+      continue
+    }
+    if (++letters === column) return html.slice(0, i) + mark + html.slice(i)
+    i = html[i] === '&' ? html.indexOf(';', i) + 1 : i + 1
+  }
+  return fail(`--ghost column ${column} is past the end of its line`)
+}
+
+/** The ghost's pin, as the editor draws it: a bar with the ghost-cat head on top. */
+const PIN = `<span class="ghost"><svg viewBox="0 0 ${GHOST_HEAD[0].length} ${GHOST_HEAD.length}" shape-rendering="crispEdges"><path d="${gridPath(GHOST_HEAD)}" fill="currentColor"/></svg></span>`
+
 const lines = highlighted(snippet.code)
+if (promo.ghost) {
+  const m = promo.ghost.match(/^(\d+):(\d+)$/) ?? fail(`--ghost takes a letter like 4:12, not "${promo.ghost}"`)
+  const line = Number(m[1])
+  if (line < 1 || line > lines.length) fail(`--ghost line ${line} is outside the snippet's ${lines.length} lines`)
+  lines[line - 1] = insertAt(lines[line - 1], Number(m[2]), PIN)
+}
 const template = readFileSync(join(here, 'promo.html'), 'utf8')
 const primitives = readFileSync(join(root, 'src/design/primitives.css'), 'utf8')
 // The font stacks live in primitives.css's Tailwind-only @theme block, which a plain page ignores: set them on :root.

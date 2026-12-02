@@ -14,6 +14,13 @@ Write `docs/rounds/<date>-<name>.md` with:
 - **Spec**: numbered items (S1, S2 …) as Atif agreed them, each checkable. Quote example strings, and say which are **exact** and which are only examples.
 - **To do**, by loop: split the feature so each loop ships something whole (the core first, then what reuses it).
 - **Questions for Atif**: empty to start. Anything you build that the spec doesn't say (a side effect, a default, a changed setting) goes here **as you build it**, and to Atif before acceptance, never found in review.
+- **For the reviewers**: what the product manager and the senior reviewer need before they start, so neither re-opens what's settled or flags what's expected. Ask Atif for any heading you can't fill. Under these headings, each "none" if so:
+  - **Exact strings**: the texts that must match word for word (the rest are examples).
+  - **Out of scope**: what this feature deliberately doesn't do, and where it's tracked instead.
+  - **Decided, don't re-open**: Atif's product decisions, dated, with the reason given.
+  - **Acceptable side effects**: changes outside the spec Atif has agreed to (a setting that changes, a default).
+  - **Devices and themes**: where it must be checked (phone width, a vision theme, reduced motion, the game artifact).
+  - **Data to seed**: what the flows need to exist first (a best run, a leader with a kept log, a signed-in player).
 - **Feedback for the retrospective**: one list per agent.
 
 Report the estimate and milestones to Atif, then build.
@@ -31,13 +38,13 @@ Report the estimate and milestones to Atif, then build.
 
 Launch both in the background, each with only what it needs:
 
-- **Product manager**: [acceptance-brief.md](acceptance-brief.md), with the round file and the branch.
-- **Senior reviewer**: [../fix-round/review-brief.md](../fix-round/review-brief.md), with the diff base `origin/main`, the spec, and focus questions on the riskiest parts (state, performance, privacy). The security lens when the feature touches what the brief names.
+- **Product manager**: [acceptance-brief.md](acceptance-brief.md), with the round file (its **For the reviewers** section included) and the branch.
+- **Senior reviewer**: [../fix-round/review-brief.md](../fix-round/review-brief.md), with the diff base `origin/main`, the spec and its **For the reviewers** section, and focus questions on the riskiest parts (state, performance, privacy). The security lens when the feature touches what the brief names.
 
 Then:
 
 1. Record both reports' retrospective notes in the round file as they arrive.
-2. Questions only Atif can answer (a product decision either raises) go to him, as one question with a recommendation; the answer becomes a spec change, with its tests.
+2. Questions only Atif can answer (a product decision either raises) go to Atif, as one question with a recommendation; the answer becomes a spec change, with its tests.
 3. Fix everything you accept, test-first where it's a bug; move what you defer to `docs/backlog.md` with a reason.
 4. **Round 2**: send each agent your fixes **and the other's round-1 findings**, so each checks nothing in the other's report changes its verdict.
 5. Repeat until the product manager **accepts** and the reviewer **approves** (the brief's rules and round cap).
@@ -45,4 +52,4 @@ Then:
 ## 4. Release and retrospective
 
 - The `release` skill (two areas or more: its PR route).
-- Then offer Atif the retrospective: the round file's feedback, grouped into themes, each turned into a change to a skill, a brief or CLAUDE.md. Once he agrees, make them, move what's left to the backlog, and delete the round file in that commit.
+- Then offer Atif the retrospective: the round file's feedback, grouped into themes, each turned into a change to a skill, a brief or CLAUDE.md. Once Atif agrees, make them, move what's left to the backlog, and delete the round file in that commit.

@@ -8,7 +8,7 @@ You are the **product manager** for Syntype (a typing speed test for code). Your
 
 ## How to accept
 
-- Read the round file's **spec** (S1, S2 …) and its questions for Atif, then `CLAUDE.md`.
+- Read the round file's **spec** (S1, S2 …) and its questions for Atif and its **For the reviewers** section (don't re-open what it lists as decided or flag its agreed side effects), then `CLAUDE.md`.
 - Use evidence, not the commit messages: the code, the tests that prove behaviour (named after spec items where they can be), `npm run check:controls` (drives the site by keyboard against a seeded leaderboard), screenshots (`npm run check:visual -- --states <ids>`; `scripts/visual/README.md`), and the app itself (`npx vite --port <free port>` and Playwright from the repo's `node_modules`).
 - **Check values, not only that something shows**: every value the spec quotes (a line number, seconds, a name, a count) is compared with an independent source (the snippet's text, the run's log, the board), not just seen on screen.
 - Anything built that the spec didn't ask for: say whether it's welcome, and whether it needed Atif's word first.

@@ -51,6 +51,10 @@
   .gutter .now { color: var(--primary); }
   .code { color: var(--foreground); white-space: pre; tab-size: {{TAB_SIZE}}; }
   .caret { box-shadow: inset 3px 0 0 var(--primary); }
+  /* The ghost's pin, scaled from the editor's (editor.css: .ghost-caret, .ghost-head). */
+  .ghost { position: relative; display: inline-block; width: 0; height: 1.2em; vertical-align: -0.25em; }
+  .ghost::before { content: ""; position: absolute; left: -2px; top: 0; bottom: 0; width: 4px; background: var(--muted-foreground); }
+  .ghost svg { position: absolute; left: -18px; bottom: 100%; width: 36px; height: 24px; color: var(--muted-foreground); }
   .kw { color: var(--code-keyword); } .str { color: var(--code-string); } .num { color: var(--code-number); }
   .fn { color: var(--code-function); } .ty { color: var(--code-type); } .com { color: var(--code-comment); font-style: {{COMMENT_STYLE}}; } .pun { color: var(--code-punctuation); }
 

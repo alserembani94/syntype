@@ -19,6 +19,7 @@ A JSON file (`sample.json` by default, `--config <file>` for another), and flags
 | `language` | A language id | `python` |
 | `snippet` | One of its snippet names (an unknown name lists them) | `retry.py` |
 | `lines` | Lines to show, 1-based and inclusive; default from the top | `4-11` |
+| `ghost` | The ghost's pin on one letter, `<line>:<column>` (1-based), drawn as the editor draws it | `5:9` |
 | `font` | A code font id; default `jetbrains-mono` | `monocraft` |
 | `footnote` | Bottom right; default the language count | `New: Zig` |
 | `name` | The files' name; default `<theme>-<language>` | `release-zig` |
