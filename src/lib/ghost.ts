@@ -7,7 +7,7 @@
  * Everything here is numbers: the ghost layer asks for a place each animation
  * frame, so nothing here allocates per call.
  */
-import type { Replay } from './replay'
+import { indexAt, type Replay } from './replay'
 
 export interface GhostTrack {
   /** When each change happens (ms since the first key, pauses removed); times[0] is 0. */
@@ -35,17 +35,7 @@ export function ghostTrack(replay: Replay): GhostTrack {
 }
 
 /** Where the ghost is at time `t` (ms): its place after the last change at or before then. */
-export function ghostAt(track: GhostTrack, t: number): number {
-  const { times } = track
-  let lo = 0
-  let hi = times.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (times[mid] <= t) lo = mid
-    else hi = mid - 1
-  }
-  return track.positions[lo]
-}
+export const ghostAt = (track: GhostTrack, t: number): number => track.positions[indexAt(track.times, t)]
 
 /**
  * How far behind the ghost you are, in seconds, when you're at `pos` after `ms` of typing:
@@ -75,3 +65,14 @@ export interface PlayerClock {
 
 /** Milliseconds of typing so far, pauses removed: the ghost's clock runs on the player's. */
 export const typingMs = (p: PlayerClock, now: number) => (p.phase === 'ready' ? 0 : Math.max(0, (p.pausedAt || now) - p.startedAt - p.pausedMs))
+
+/** Each place's line in `code` (1-based; a newline belongs to the line it ends), for the off-screen marker: from the text, not the layout. */
+export function lineTable(code: string): number[] {
+  const lines = [1]
+  let line = 1
+  for (const ch of code) {
+    if (ch === '\n') line++
+    lines.push(line)
+  }
+  return lines
+}

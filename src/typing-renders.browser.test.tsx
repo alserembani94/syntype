@@ -73,46 +73,48 @@ describe('typing renders only the editor', () => {
     writeSetting('length', 'short')
     writeSetting('ghost', 'best')
     await loadLanguage('javascript')
-    await mount(
-      <RenderMark id="app">
-        <Toaster>
-          <App />
-        </Toaster>
-      </RenderMark>,
-    )
-    await expect.element(page.getByRole('textbox', { name: 'Type the code here' })).toBeInTheDocument()
-    // A first run to the end, with no best yet: it becomes the ghost of the retry.
-    while (document.querySelector('.code .cur')) await typeNext()
-    await expect.poll(() => document.querySelector('[data-results]')).not.toBeNull()
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }))
-    })
-    await expect.element(page.getByRole('button', { name: /^Ghost: your best/ })).toBeInTheDocument()
-    await typeNext()
-    await new Promise((r) => setTimeout(r, 100))
-    const w = window as Recorded
-    w.__renders = []
-    for (let i = 0; i < 20 && document.querySelector('.code .cur'); i++) await typeNext()
-    const count = (id: string) => w.__renders!.filter(([region]) => region === id).length
-    expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
-    expect(document.querySelector('.ghost-caret')).not.toBeNull()
-    while (document.querySelector('.code .cur')) await typeNext()
-    // Won or lost: "You beat your best by …" or "Your best was … faster".
-    await expect.element(page.getByRole('status').filter({ hasText: /your best/i })).toBeInTheDocument()
-
-    // Both runs pressed the same keys; the ghost added nothing to the second one's log (S17).
     const history = (await openHistory())!
-    let runs = await history.runs()
-    for (let i = 0; i < 50 && runs.length < 2; i++) {
-      await new Promise((r) => setTimeout(r, 100))
-      runs = await history.runs()
+    try {
+      await mount(
+        <RenderMark id="app">
+          <Toaster>
+            <App />
+          </Toaster>
+        </RenderMark>,
+      )
+      await expect.element(page.getByRole('textbox', { name: 'Type the code here' })).toBeInTheDocument()
+      // A first run to the end, with no best yet: it becomes the ghost of the retry.
+      while (document.querySelector('.code .cur')) await typeNext()
+      await expect.poll(() => document.querySelector('[data-results]')).not.toBeNull()
+      // Its save, then the retry: the ghost is looked for again between runs.
+      await expect.poll(async () => (await history.runs()).length).toBe(1)
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }))
+      })
+      await expect.element(page.getByRole('button', { name: /^Ghost: your best/ })).toBeInTheDocument()
+      await typeNext()
+      // The race is on once the ghost's box is in the editor (its layer loads on demand).
+      await expect.poll(() => document.querySelector('.ghost-caret')).not.toBeNull()
+      const w = window as Recorded
+      w.__renders = []
+      for (let i = 0; i < 20 && document.querySelector('.code .cur'); i++) await typeNext()
+      const count = (id: string) => w.__renders!.filter(([region]) => region === id).length
+      expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
+      while (document.querySelector('.code .cur')) await typeNext()
+      // Won or lost: "You beat your best by …" or "Your best was … faster", announced through its status region.
+      await expect.element(page.getByRole('status').filter({ hasText: /your best/i })).toBeInTheDocument()
+
+      // Both runs pressed the same keys; the ghost added nothing to the second one's log (S17).
+      await expect.poll(async () => (await history.runs()).length).toBe(2)
+      const [first, second] = (await history.runs()).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
+      const keys = (log: LogEntry[] | undefined) => (log ?? []).filter((e) => e[0] !== 't' && e[0] !== 'p' && e[0] !== 'r').map((e) => e.slice(0, -1).join(':'))
+      expect(second.ghost).toMatchObject({ kind: 'best', who: 'your best' })
+      expect(first.ghost).toBeUndefined()
+      expect(keys(await history.log(second.id))).toEqual(keys(await history.log(first.id)))
+    } finally {
+      // Whatever happened above, no runs are left for later tests.
+      await history.clear()
+      history.close()
     }
-    const keys = (log: LogEntry[] | undefined) => (log ?? []).filter((e) => e[0] !== 't' && e[0] !== 'p' && e[0] !== 'r').map((e) => e.slice(0, -1).join(':'))
-    const [second, first] = runs
-    expect(second.ghost).toMatchObject({ kind: 'best', who: 'your best' })
-    expect(first.ghost).toBeUndefined()
-    expect(keys(await history.log(second.id))).toEqual(keys(await history.log(first.id)))
-    await history.clear()
-    history.close()
   })
 })

@@ -128,9 +128,14 @@ describe('finding a ghost', () => {
     expect(ghost?.kind).toBe('best')
   })
 
-  it('the leader, with no leader and no best: no ghost, and why', async () => {
+  it('the leader, with no leader and no best: no ghost, and both reasons', async () => {
     const d = await deps({ history: historyOf([]), fetchBoard: async () => ({ rows: [] }) })
-    expect(await findGhost('leader', w, d)).toEqual({ ghost: null, note: 'No leader yet' })
+    expect(await findGhost('leader', w, d)).toEqual({ ghost: null, note: 'No leader yet · no best yet either' })
+  })
+
+  it('a leader’s replay that’s gone (hidden or removed since the board was cached) isn’t “couldn’t be reached”', async () => {
+    const d = await deps({ fetchReplay: async () => Promise.reject(new Error('That run can’t be replayed.')) })
+    expect((await findGhost('leader', w, d)).note).toBe('The leader’s run can’t be raced · racing your best')
   })
 
   it('without a leaderboard (the game artifact), the leader means your best, asking nothing', async () => {

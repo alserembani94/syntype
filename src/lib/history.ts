@@ -9,7 +9,7 @@
  * disk). openHistory() then resolves to null and the game carries on without it.
  */
 import { isEngineVersion, LEGACY_ENGINE, type LogEntry } from './runcore'
-import type { RunRecord } from './runlog'
+import type { RacedGhost, RunRecord } from './runlog'
 import type { Submission } from './submit'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
 import { isSnippetLength } from '../languages/types'
@@ -137,6 +137,14 @@ function validRun(r: unknown): r is StoredRun {
     !!x.aids &&
     ['autoIndent', 'autoClose', 'autocomplete'].every((k) => typeof x.aids[k as keyof typeof x.aids] === 'boolean')
   )
+}
+
+/** A race from a file, if it reads as one (RunRecord.ghost): whatever later shows it can trust its shape. */
+function ghostFrom(g: unknown): RacedGhost | undefined {
+  const x = g as Partial<RacedGhost> | undefined
+  if (!x || !['best', 'leader', 'run'].includes(x.kind as string) || typeof x.who !== 'string' || x.who.length > 60) return undefined
+  if (!Number.isFinite(x.wpm) || typeof x.won !== 'boolean' || !Number.isFinite(x.seconds)) return undefined
+  return { kind: x.kind!, who: x.who, wpm: x.wpm!, won: x.won, seconds: x.seconds! }
 }
 
 /** Run ids whose logs are kept: each snippet's best few, and the most recent few overall. */
@@ -280,7 +288,7 @@ function makeHistory(db: IDBDatabase): History {
         // A leaderboard status from the file is kept only if it reads as one.
         const sub = r.submission as Partial<Submission> | undefined
         const submission = sub && ['accepted', 'rejected', 'failed'].includes(sub.status as string) && typeof sub.at === 'string' ? (sub as Submission) : undefined
-        runs.put({ ...r, snippetKey: snippetKey(r), hasLog: !!log, submission })
+        runs.put({ ...r, snippetKey: snippetKey(r), hasLog: !!log, submission, ghost: ghostFrom(r.ghost) })
         if (log) logStore.put(log, r.id)
         added++
       }

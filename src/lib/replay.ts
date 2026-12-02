@@ -84,9 +84,8 @@ export function buildReplay(lang: Language, snippet: Snippet, aids: TypingAids, 
   return { times, duration: times[times.length - 1], frame }
 }
 
-/** The frame showing at time `t`: the last change at or before it. */
-export function frameAt(replay: Replay, t: number): Frame {
-  const { times } = replay
+/** The index of the last time at or before `t` in ascending `times` (0 when `t` is before them all). */
+export function indexAt(times: number[], t: number): number {
   let lo = 0
   let hi = times.length - 1
   while (lo < hi) {
@@ -94,5 +93,10 @@ export function frameAt(replay: Replay, t: number): Frame {
     if (times[mid] <= t) lo = mid
     else hi = mid - 1
   }
-  return replay.frame(lo)
+  return lo
+}
+
+/** The frame showing at time `t`: the last change at or before it. */
+export function frameAt(replay: Replay, t: number): Frame {
+  return replay.frame(indexAt(replay.times, t))
 }

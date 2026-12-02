@@ -60,7 +60,7 @@ function trackOf(w: Wanted, log: LogEntry[], engine: number, rules?: ReturnType<
   }
 }
 
-const sameAids = (a: TypingAids, b: TypingAids) => a.autoIndent === b.autoIndent && a.autoClose === b.autoClose && a.autocomplete === b.autocomplete
+const sameAids = (a: TypingAids, b: TypingAids) => aidsKey(a) === aidsKey(b)
 
 /** Your best kept run on this snippet with these aids, as a ghost. */
 async function yourBest(w: Wanted, deps: GhostDeps): Promise<Ghost | null> {
@@ -90,15 +90,16 @@ async function boardRun(w: Wanted, runId: string, kind: 'leader' | 'run', deps: 
 
 /** The leader's ghost, or why there isn't one. */
 async function theLeader(w: Wanted, deps: GhostDeps): Promise<Ghost | string> {
+  let top: BoardRow | undefined
   try {
-    const board = await deps.fetchBoard(await fingerprint(w.snippet.code), aidsKey(w.aids))
-    const top = board.rows[0]
-    if (!top) return 'No leader yet'
-    if (!top.hasLog) return 'The leader’s keys weren’t kept'
-    return (await boardRun(w, top.runId, 'leader', deps)) ?? 'The leader’s run can’t be raced'
+    top = (await deps.fetchBoard(await fingerprint(w.snippet.code), aidsKey(w.aids))).rows[0]
   } catch {
     return 'The leaderboard couldn’t be reached'
   }
+  if (!top) return 'No leader yet'
+  if (!top.hasLog) return 'The leader’s keys weren’t kept'
+  // Its replay can be gone though the board still lists it (hidden or removed since the board was cached).
+  return (await boardRun(w, top.runId, 'leader', deps).catch(() => null)) ?? 'The leader’s run can’t be raced'
 }
 
 export async function findGhost(wanted: GhostWanted, w: Wanted, deps: GhostDeps): Promise<GhostFound> {
@@ -106,7 +107,7 @@ export async function findGhost(wanted: GhostWanted, w: Wanted, deps: GhostDeps)
   const best = async (why: string | null): Promise<GhostFound> => {
     const ghost = await yourBest(w, deps)
     if (ghost) return { ghost, note: why && `${why} · racing your best` }
-    return { ghost: null, note: why ?? 'No best yet with these aids' }
+    return { ghost: null, note: why ? `${why} · no best yet either` : 'No best yet with these aids' }
   }
   if (typeof wanted === 'object') {
     // One run from a board: that run, or nothing (it never turns into another ghost).

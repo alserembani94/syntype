@@ -105,7 +105,7 @@ States: open, with its focus inside; closing returns focus.
 **BrandMark** (`composites/brand-mark.tsx`). Use: the logo, always beside the name "Syntype" (header, admin, gallery); it's decorative (`aria-hidden`), so the name carries the meaning. Size with `size-*`. Draws in `primary` with the prompt in `primary-foreground`, so it follows the theme. Rules for the logo itself: `docs/brand.md`.
 ✗ The mark alone as a link or button without a label.
 
-**GhostMenu** (`composites/ghost-menu.tsx`). The status bar's ghost control before a run: a small ghost button saying what you'd race (or why not), and a `DropdownMenu` with one choice checked (Off · Your best · The leader, each with a line on what it is; the leader only where there's a leaderboard). Loaded on demand; `GhostStatus` shows the same button, inert, until it arrives. See "Ghost" below.
+**GhostMenu** (`composites/ghost-menu.tsx`). The status bar's ghost control before a run: a small ghost button saying what you'd race (or why not), and a `DropdownMenu` with one choice checked (Off · Your best · The leader, each with a line on what it is; the leader only where there's a leaderboard). Out of the first load: it's fetched when the typing screen first shows its button, and `GhostStatus` shows the same button, inert, until it arrives. See "Ghost" below.
 
 **Crumbs** (`composites/crumbs.tsx`). Use: where a view sits (`My runs › Python › short › clamp.py`); the parts you can go back to take `onPress`.
 

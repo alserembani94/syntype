@@ -147,6 +147,21 @@ describe('local history', () => {
     expect(await b.importAll(file)).toEqual({ added: 0, skipped: 3 })
   })
 
+  it('keeps a race from a file only if it reads as one (nothing from a file is trusted)', async () => {
+    const a = await fresh()
+    const good = run({ ghost: { kind: 'leader', who: 'ada_l', wpm: 118, won: false, seconds: 9.1 } })
+    const bad = run()
+    await a.add(good)
+    await a.add(bad)
+    const file = JSON.parse(JSON.stringify(await a.exportAll()))
+    file.runs.find((r: RunRecord) => r.id === bad.id).ghost = { kind: 'cheat', who: { html: '<b>' }, wpm: 'fast', won: 1, seconds: null }
+    const b = await fresh()
+    expect(await b.importAll(file)).toEqual({ added: 2, skipped: 0 })
+    const byId = new Map((await b.runs()).map((r) => [r.id, r]))
+    expect(byId.get(good.id)!.ghost).toEqual(good.ghost)
+    expect(byId.get(bad.id)!.ghost).toBeUndefined()
+  })
+
   it('refuses a file that is not a history export, and skips runs that are malformed', async () => {
     const h = await fresh()
     await expect(h.importAll({ hello: 'world' })).rejects.toThrow('not a Syntype history file')
