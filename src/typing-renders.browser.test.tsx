@@ -30,6 +30,26 @@ async function typeNext() {
   })
 }
 
+/**
+ * Waits until the header hasn't rendered for a while: what it loads by itself (the account
+ * check, which can finish late when every suite runs at once) isn't a keystroke's render.
+ */
+async function headerSettled() {
+  const w = window as Recorded
+  let seen = -1
+  await expect
+    .poll(
+      () => {
+        const now = (w.__renders ?? []).filter(([region]) => region === 'header').length
+        const still = now === seen
+        seen = now
+        return still
+      },
+      { interval: 300, timeout: 10_000 },
+    )
+    .toBe(true)
+}
+
 /** Back to the defaults, in the settings cache and in storage, so no other test inherits these. */
 function resetSettings() {
   writeSetting('autocomplete', true)
@@ -59,7 +79,7 @@ describe('typing renders only the editor', () => {
     await expect.element(page.getByRole('textbox', { name: 'Type the code here' })).toBeInTheDocument()
     // The first key starts the run (the screen switches to typing); count from the second.
     await typeNext()
-    await new Promise((r) => setTimeout(r, 100))
+    await headerSettled()
     const w = window as Recorded
     w.__renders = []
     for (let i = 0; i < 20; i++) await typeNext()
@@ -95,6 +115,7 @@ describe('typing renders only the editor', () => {
       await typeNext()
       // The race is on once the ghost's box is in the editor (its layer loads on demand).
       await expect.poll(() => document.querySelector('.ghost-caret')).not.toBeNull()
+      await headerSettled()
       // The pin is never a bare bar (it would be your caret's shape): its head is always on it.
       expect(document.querySelector('.ghost-caret > .ghost-head path')?.getAttribute('d')).toBeTruthy()
       const w = window as Recorded
