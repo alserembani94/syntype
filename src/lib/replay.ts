@@ -13,6 +13,7 @@ import { decodeLog, engineOptions, type LogEntry, type SnippetRules, type Typing
 import { init, reducer, type LoggedAction, type TestState } from './typing'
 import { snippetRules } from './runlog'
 import type { Run } from './engine'
+import { indexAt } from './timeline'
 import type { Language, Snippet } from '../languages/types'
 
 export const CHECKPOINT_EVERY = 64
@@ -82,18 +83,6 @@ export function buildReplay(lang: Language, snippet: Snippet, aids: TypingAids, 
     return shown.frame
   }
   return { times, duration: times[times.length - 1], frame }
-}
-
-/** The index of the last time at or before `t` in ascending `times` (0 when `t` is before them all). */
-export function indexAt(times: number[], t: number): number {
-  let lo = 0
-  let hi = times.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (times[mid] <= t) lo = mid
-    else hi = mid - 1
-  }
-  return lo
 }
 
 /** The frame showing at time `t`: the last change at or before it. */

@@ -5,6 +5,7 @@
  */
 import type { Ghost, GhostWanted } from './ghostSource'
 import type { GhostChoice } from './ghostChoice'
+import type { TypingAids } from './runcore'
 
 type Phase = 'ready' | 'running' | 'done'
 
@@ -46,4 +47,14 @@ export function holdGhost(prev: Held | null, phase: Phase, found: Ghost | null):
   if (phase === 'ready') return prev?.phase === 'ready' && prev.ghost === found ? prev : { phase, ghost: found }
   if (!prev) return { phase, ghost: null }
   return prev.phase === phase ? prev : { phase, ghost: prev.ghost }
+}
+
+/**
+ * The typing aids a snippet starts with (Atif, 2 December 2026: a raced run's aids are for the
+ * race only). Aids given win (a race's, or one you switched); a retry of a race keeps the race's;
+ * the first snippet after a race brings your own, saved aids back; otherwise they stay.
+ */
+export function aidsForStart(o: { given?: TypingAids; racingNow: boolean; racingNext: boolean; current: TypingAids; saved: TypingAids }): TypingAids {
+  if (o.given) return o.given
+  return o.racingNow && !o.racingNext ? o.saved : o.current
 }

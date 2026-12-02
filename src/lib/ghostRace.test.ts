@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdGhost, lockWanted, sameWanted, wantedOf, type Held } from './ghostRace'
+import { aidsForStart, holdGhost, lockWanted, sameWanted, wantedOf, type Held } from './ghostRace'
 import { lineTable } from './ghost'
 
 describe('the off-screen marker’s line numbers come from the text, not the layout', () => {
@@ -49,5 +49,24 @@ describe('what is raced: chosen before a run, held once typing starts', () => {
     expect(h.ghost).toBe(g1)
     // The next run takes whatever is found before it.
     expect(holdGhost(h, 'ready', g2).ghost).toBe(g2)
+  })
+})
+
+describe('a raced run’s typing aids are for the race only (Atif, 2 December 2026)', () => {
+  const mine = { autoIndent: true, autoClose: true, autocomplete: true }
+  const theirs = { autoIndent: true, autoClose: false, autocomplete: false }
+
+  it('a race starts with the run’s aids; a retry keeps them', () => {
+    expect(aidsForStart({ given: theirs, racingNow: false, racingNext: true, current: mine, saved: mine })).toBe(theirs)
+    expect(aidsForStart({ racingNow: true, racingNext: true, current: theirs, saved: mine })).toBe(theirs)
+  })
+
+  it('the next snippet after a race brings your own aids back', () => {
+    expect(aidsForStart({ racingNow: true, racingNext: false, current: theirs, saved: mine })).toEqual(mine)
+  })
+
+  it('without a race, nothing changes them but you', () => {
+    expect(aidsForStart({ racingNow: false, racingNext: false, current: mine, saved: mine })).toBe(mine)
+    expect(aidsForStart({ given: theirs, racingNow: false, racingNext: false, current: mine, saved: mine })).toBe(theirs)
   })
 })

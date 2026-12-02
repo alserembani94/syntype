@@ -58,8 +58,8 @@ interface Props {
   /** The signed-in player, for "You" and reports. */
   player: Player | null
   onType: (language: string, snippet: string) => void
-  /** Race this run: type its snippet with its typing aids, with the run as the ghost (once). */
-  onRace: (language: string, snippet: string, runId: string, aids: string) => void
+  /** Race this run: type its snippet with its typing aids (for the race only), with the run as the ghost. */
+  onRace: (language: string, snippet: string, runId: string, aids: string, who: string) => void
   /** On the site: keep the board's place in the address (/leaderboard?lang=…), so Back and links work. */
   inAddress?: boolean
 }
@@ -104,7 +104,7 @@ export function LeaderboardView({ language, length, onLanguage, onLength, player
         onBack={() => go({ snippet: null, version: null, aids: 'any' }, true)}
         onReplay={(id) => go({ replay: id }, true)}
         onType={() => onType(lang.id, place.snippet!)}
-        onRace={(r) => onRace(lang.id, place.snippet!, r.runId, r.aids)}
+        onRace={(r) => onRace(lang.id, place.snippet!, r.runId, r.aids, r.player.name)}
       />
     )
   }
@@ -519,7 +519,7 @@ function BoardReplayView({
   runId: string
   admin: boolean
   onClose: () => void
-  onRace: (language: string, snippet: string, runId: string, aids: string) => void
+  onRace: (language: string, snippet: string, runId: string, aids: string, who: string) => void
 }) {
   const [data, setData] = useState<{ id: string; replay: BoardReplay } | { id: string; error: string } | null>(null)
   useEffect(() => {
@@ -578,7 +578,7 @@ function BoardReplayView({
       // Only a run on the snippet as it is today can be raced (an archived board's can't).
       onRace={
         !admin && parts.lang.snippets.some((s) => s.name === parts.snippet.name && s.code === parts.snippet.code)
-          ? () => onRace(parts.lang.id, parts.snippet.name, runId, replay.aids)
+          ? () => onRace(parts.lang.id, parts.snippet.name, runId, replay.aids, replay.player.name)
           : undefined
       }
     />

@@ -7,7 +7,8 @@
  * Everything here is numbers: the ghost layer asks for a place each animation
  * frame, so nothing here allocates per call.
  */
-import { indexAt, type Replay } from './replay'
+import type { Replay } from './replay'
+import { indexAt } from './timeline'
 
 export interface GhostTrack {
   /** When each change happens (ms since the first key, pauses removed); times[0] is 0. */

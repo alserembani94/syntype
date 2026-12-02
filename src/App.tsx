@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { aidNames, aidsOf } from './lib/aids'
+import { aidNames, aidsKey, aidsOf } from './lib/aids'
 import { pickSnippet } from './languages/snippets'
 import { CATALOG, languageInfo, loadedLanguage, loadLanguage } from './languages/catalog'
 import { settingsOf, type Language, type Snippet, type SnippetLength } from './languages/types'
@@ -45,6 +45,8 @@ import { languageFromPath } from './seo/site'
 import { Results } from './components/Results'
 import { GhostStatus } from './components/GhostStatus'
 import { useGhostRace } from './hooks/useGhostRace'
+import { nextGhost, type GhostChoice } from './lib/ghostChoice'
+import { aidsForStart } from './lib/ghostRace'
 import type { RunRecord } from './lib/runlog'
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
@@ -141,14 +143,25 @@ export default function App() {
   /** Starts a snippet. A board run raced ("race this run") lasts until another snippet starts; a retry keeps it. */
   const start = useCallback(
     (s: Snippet, changes: { languageId?: string; aids?: TypingAids; race?: string | null } = {}) => {
+      // A raced run's typing aids are for the race only: the next snippet brings yours back.
+      const startAids = aidsForStart({ given: changes.aids, racingNow: !!raceRun, racingNext: !!changes.race, current: aids, saved: savedAids() })
+      if (startAids !== aids) setAids(startAids)
       setRaceRun(changes.race ?? null)
-      loadSnippet(s, runOptions(s, changes.languageId ?? languageId, changes.aids ?? aids))
+      loadSnippet(s, runOptions(s, changes.languageId ?? languageId, startAids))
       focusInput()
     },
-    [languageId, aids, loadSnippet, focusInput, setRaceRun],
+    [languageId, aids, raceRun, loadSnippet, focusInput, setRaceRun],
   )
   const next = useCallback(() => start(pickSnippet(language.snippets, length, snippet.name)), [start, language, length, snippet.name])
   const retry = useCallback(() => start(snippet, { race: raceRun }), [start, snippet, raceRun])
+  /** A new ghost choice (status bar, Settings, shortcut). Mid-race, it ends the race: the snippet starts again with your own aids. */
+  const chooseGhost = useCallback(
+    (c: GhostChoice) => {
+      if (raceRun) start(snippet)
+      race.choose(c)
+    },
+    [raceRun, start, snippet, race],
+  )
 
   // Ctrl/⌘+K was pressed: the next key completes the two-step shortcut (or cancels it).
   // The ref is what the key handler reads; the state shows the hint.
@@ -193,7 +206,7 @@ export default function App() {
     openLanguage: () => setOverlay('language'),
     openTheme: () => setOverlay('theme'),
     openSettings: () => showView('settings'),
-    cycleGhost: race.cycle,
+    cycleGhost: () => chooseGhost(nextGhost(race.choice, onSite)),
     next,
     retry,
     type,
@@ -329,19 +342,20 @@ export default function App() {
    * From My runs or a board: type exactly this snippet, switching language and length to match it.
    * `race` races one board run as the ghost, with that run's typing aids, so it's a fair race.
    */
-  const typeSnippet = (id: string, name: string, race?: { runId: string; aids: string }) =>
+  const typeSnippet = (id: string, name: string, raced?: { runId: string; aids: string; who: string }) =>
     whenLoaded(id, (lang) => {
       const target = lang.snippets.find((x) => x.name === name)
       if (!target) return
       setLanguageId(lang.id)
       writeSetting('language', lang.id)
       setLengthNow(target.length)
-      const raceAids = race ? aidsOf(race.aids) : undefined
-      if (raceAids) {
-        setAids(raceAids)
-        for (const k of ['autoIndent', 'autoClose', 'autocomplete'] as const) writeSetting(k, raceAids[k])
+      // A race uses the run's typing aids, for the race only (not saved): say so when they differ from yours.
+      const raceAids = raced ? aidsOf(raced.aids) : undefined
+      if (raced && raceAids && aidsKey(raceAids) !== aidsKey(savedAids())) {
+        const on = aidNames(raceAids)
+        toast.show(`Racing ${raced.who}’s run with its typing aids (${on.length ? on.join(', ') : 'all off'}). Yours come back with the next snippet.`)
       }
-      start(target, { languageId: lang.id, aids: raceAids, race: race?.runId ?? null })
+      start(target, { languageId: lang.id, aids: raceAids, race: raced?.runId ?? null })
       setView('type')
       navigate('push', lang, 'type')
       requestAnimationFrame(focusInput)
@@ -390,7 +404,9 @@ export default function App() {
     })
   const toggleAid = (id: keyof TypingAids) =>
     keepingKeyboardFocus(() => {
-      const changed = { ...aids, [id]: !aids[id] }
+      // Mid-race the chips show the raced run's aids: a switch ends the race and starts from yours.
+      const base = raceRun ? savedAids() : aids
+      const changed = { ...base, [id]: !base[id] }
       setAids(changed)
       writeSetting(id, changed[id])
       start(snippet, { aids: changed })
@@ -433,7 +449,7 @@ export default function App() {
         onLength={changeLength}
         player={player.player}
         onType={typeSnippet}
-        onRace={(lang, name, runId, raceAids) => typeSnippet(lang, name, { runId, aids: raceAids })}
+        onRace={(lang, name, runId, raceAids, who) => typeSnippet(lang, name, { runId, aids: raceAids, who })}
       />
     ),
     runs: () => (
@@ -462,7 +478,7 @@ export default function App() {
         cat={cat}
         onCat={setCat}
         ghost={race.choice}
-        onGhost={race.choose}
+        onGhost={chooseGhost}
         online={onSite}
         history={runHistory}
       />
@@ -592,7 +608,7 @@ export default function App() {
                   racingRun={race.racingRun}
                   found={race.status}
                   online={onSite}
-                  onChoice={race.choose}
+                  onChoice={chooseGhost}
                   gapRef={race.gapRef}
                   shortcut={shortcutText('ghost')}
                 />

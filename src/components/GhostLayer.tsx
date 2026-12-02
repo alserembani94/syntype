@@ -12,7 +12,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { gapSeconds, typingMs, type GhostTrack, type PlayerClock } from '../lib/ghost'
 import { gapText } from '../lib/ghostChoice'
-import { indexAt } from '../lib/replay'
+import { indexAt } from '../lib/timeline'
 
 interface Props {
   track: GhostTrack

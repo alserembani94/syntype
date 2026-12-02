@@ -307,6 +307,17 @@ export async function checkControls(): Promise<boolean> {
     check('race: … with that run as the ghost', await eventually(async () => (await q.locator('.statusbar').innerText()).includes(`Ghost: ${racer} · `)), racer)
     await typeNext(q, 3)
     check('race: the ghost’s caret races beside you', await eventually(async () => (await q.locator('.ghost-caret').count()) === 1))
+    // The run's typing aids are for the race only (Atif, 2 December 2026): not saved, and yours come back.
+    const savedAutocomplete = await q.evaluate(() => localStorage.getItem('syntype:autocomplete'))
+    check('race: the run’s typing aids aren’t saved as yours', savedAutocomplete !== 'false', String(savedAutocomplete))
+    const raceAutocomplete = await pressed(q, 'autocomplete')
+    await q.keyboard.press('Control+Enter')
+    check(
+      'race: the next snippet brings your own aids back',
+      await eventually(async () => (await pressed(q, 'autocomplete')) === String(savedAutocomplete !== 'false')),
+      `${raceAutocomplete}`,
+    )
+    check('race: … and ends the race', await eventually(async () => /Ghost: off/.test(await q.locator('.statusbar').innerText())))
     await q.goto(`${BASE}/leaderboard?lang=python&length=short&snippet=clamp.py&replay=run-p01-clamppy`)
     await q.getByRole('button', { name: 'Race this run' }).click()
     check(

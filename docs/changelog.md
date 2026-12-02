@@ -5,7 +5,7 @@ What changed for players, newest first, in their words rather than the code's. T
 ## 2 December 2026
 
 - **Race a ghost.** Turn on a ghost on the status bar (or in Settings, or Ctrl/⌘+K, then G) and a dashed caret replays a past run beside you: your own best on that snippet, or the leaderboard's #1 for your typing aids. The status bar says how many seconds ahead or behind you are, and the results say who won. Off unless you turn it on.
-- **Race any run on a leaderboard.** “Race” on a board row, or “Race this run” on its replay, opens that snippet with the run as your ghost, and its typing aids, so the race is fair.
+- **Race any run on a leaderboard.** “Race” on a board row, or “Race this run” on its replay, opens that snippet with the run as your ghost, using its typing aids for that race so it's fair; your own come back with the next snippet.
 
 ## 1 December 2026
 

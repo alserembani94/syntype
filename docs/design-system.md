@@ -141,7 +141,7 @@ Decided 2 December 2026 (spec in the feature's round file while it runs; the rul
 - **Motion:** moved each animation frame by script, never by a CSS transition (a transition would cost script time per key, docs/performance.md); it glides along a line only with the smooth caret on and reduced motion off, and otherwise steps letter to letter. Off by default, and one action turns it off (WCAG 2.2.2).
 - **Out of view** (long snippets scroll): a marker at the editor's edge, "ghost ↓ line 24" (`.ghost-marker`).
 - **Announcements:** the gap isn't announced while typing; the race's result is, politely, on the results screen ("You beat your best by 2.4 s").
-- **Race this run:** a board row's "race" link (beside "replay", on current boards only) and a replay's "Race this run" button type that snippet with the run as the ghost and its typing aids. The status bar names the run instead of the menu until the next snippet.
+- **Race this run:** a board row's "race" link (beside "replay", on current boards only) and a replay's "Race this run" button type that snippet with the run as the ghost and its typing aids, for the race only (a toast says so when they differ from yours; the next snippet brings yours back). The status bar names the run instead of the menu until the next snippet.
 ✓ The typing screen. ✗ Replays, My runs and Settings' preview.
 
 ## Pages without the app
