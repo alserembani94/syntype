@@ -13,8 +13,8 @@ A typing speed test for code (Vite + React + TypeScript). See README.md for how 
 
 ## How we work
 
-- Every step is a **small change**, a **feature** or a **round**. Analyse, ask what's unclear, plan in chat, and wait for Atif's go before building; "proceed" includes deploying. A feature that touches more than one area also gets the senior review loop.
-- Skills hold the repeatable processes: `evaluate-codebase`, `fix-round` (parallel agents, the review loop, merging), `release` (deploy, live check, artifacts, changelog, cleanup), `fix-bug` (a failing test first), `promo`, `add-language`, `add-theme`, and `review-screen` after any UI change.
+- Every step is a **small change**, a **feature** or a **round**. Analyse, ask what's unclear, plan in chat, and wait for Atif's go before building; "proceed" includes deploying. A feature is built with the `build-feature` skill: a spec in a round file, loops, then a product-manager agent's acceptance and a senior review in parallel. Anything built beyond the agreed spec goes to Atif as a question before acceptance.
+- Skills hold the repeatable processes: `build-feature`, `evaluate-codebase`, `fix-round` (parallel agents, the review loop, merging), `release` (deploy, live check, artifacts, changelog, cleanup), `fix-bug` (a failing test first), `promo`, `add-language`, `add-theme`, and `review-screen` after any UI change.
 - `docs/backlog.md` is the one list of open work; a round's to-do list lives in `docs/rounds/` while it runs. Product decisions go into the doc that owns the subject, dated. Changes players notice go into `docs/changelog.md`.
 
 ## Language rules
@@ -75,7 +75,7 @@ Accessibility, to WCAG 2.2 AA:
 - **A3 · Targets.** At least 24 × 24 px.
 - **A4 · Not only colour or `title`.** Links in text keep their underline; use `Tip`, not `title`.
 - **A5 · Overlays** from React Aria: focus contained and returned, the page behind hidden.
-- **A6 · Announcements.** Results and toasts politely, errors as alerts.
+- **A6 · Announcements.** Results and toasts politely, errors as alerts. A live region must be in the page before its text changes: one created already holding its words, or filled by an effect in the same commit, often isn't announced.
 - **A7 · Motion.** Reduced motion respected. Forced-colours mode isn't styled yet: ask Atif first.
 - **A8 · Reflow.** Works at 320 px wide and 200% zoom.
 - **A9 · Checked.** `npm run check:pages` runs axe on every page (Light and Dark; `--themes <ids>` for others) and fails on WCAG A and AA; the gallery's browser test and the T6 pairs test cover every theme. Exemptions need a reason, in `AXE_EXEMPTIONS` (`src/test/axeExemptions.ts`); the only contrast exemption is One Dark Pro's.
@@ -87,6 +87,7 @@ Working with components:
 - Don't override `text-display`, `text-display-sm` or `text-shadow-glow` through `className`: `cn()` misreads them (`src/lib/cn.test.ts`).
 - Views and their addresses are one table (`src/routes.ts`); change the address through `navigate()` (`src/lib/navigate.ts`). Saved settings go through `src/lib/settings.ts` (the theme through `startTheme()`). Personal bests come from run history (`src/lib/bests.ts`).
 - Composites live in `src/components/composites`; parts shared by My runs and the leaderboards in `src/components/ViewParts.tsx`.
+- A feature that adds more than a couple of state variables to App gets its own hook in `src/hooks/` (as `useGhostRace`), with its decisions as plain tested functions; App only wires it.
 - Browser behaviour (focus, keyboard, overlays, axe) is tested in `*.browser.test.tsx`, run in Chromium by `npm test`.
 - The shadcn skill (`.claude/skills/shadcn`) is installed; its theming and preset advice doesn't apply here.
 
@@ -111,7 +112,7 @@ Typing must stay fast on slow phones. The measurements behind these rules are in
 - `CodeView` renders memoised lines, so a keystroke re-renders only the caret's line; character states are colour mixes (`--tc`, `--a` in `editor.css`), never `opacity`. Measure editor changes on the longest snippet before and after (`npm run measure:restyle`).
 - While typing, only the editor and the status bar render: the header and settings row are memoised blocks (`src/blocks/`) with handlers through `useStableCallback`. `src/typing-renders.browser.test.tsx` fails otherwise, in every `verify`.
 - No CSS transitions on anything a keystroke changes (the caret aside).
-- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. `npm run build` prints the first load and what loads later; `npm run measure:bundle` shows what's inside.
+- The first load has a budget (`scripts/size-budget.mjs`: 145 KB JS, 24 KB CSS gzip) that fails the build; a value import into a module the first load reaches can pull a whole dependency in (`src/lib/timeline.ts` exists for that); raise it only deliberately, with a comment. Languages, overlays and the views behind the header load on demand. `npm run build` prints the first load and what loads later; `npm run measure:bundle` shows what's inside.
 
 Tooling for screenshots, accessibility and speed is in `scripts/visual/README.md`.
 

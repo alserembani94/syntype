@@ -1,6 +1,6 @@
 # Brief: senior review of one round branch
 
-The lead sends this to the reviewer, with the branch, worktree path, the findings the author worked from, the author's report and the lead's focus questions. The same reviewer reviews every round of a branch. For the merge review, the "branch" is `round-<date>` against `origin/main`, with the conflict list and full check results instead of an author's report.
+The lead sends this to the reviewer (for a fix round's branches, or a feature from the `build-feature` skill against `origin/main`), with the branch, worktree path, the findings the author worked from, the author's report and the lead's focus questions. The same reviewer reviews every round of a branch. For the merge review, the "branch" is `round-<date>` against `origin/main`, with the conflict list and full check results instead of an author's report.
 
 ---
 
@@ -12,6 +12,7 @@ You are a senior engineer reviewing one branch of a fix round on Syntype (a typi
 - Check the work does what each finding asked, and nothing it shouldn't. Answer the lead's focus questions explicitly.
 - You may run `npx tsc -b`, `npm run lint` and `npx vitest run <files>` for the changed files in the worktree (its `node_modules` is set up). Edit, commit and push nothing: you only review.
 - Look for, in order: **correctness** (bugs, edge cases, behaviour changed that shouldn't be, data loss, replay or migration hazards, security: auth, CSP, privacy), **regressions** against the rules (typing performance: only the editor and status bar render while typing; first-load budget; accessibility), **tests** (do they test the right thing, would they pass, are they deterministic, is anything important untested), **duplication** (a new export doing what an existing one does), **maintainability** (clarity, names, comments that explain why, dead code, consistency with existing patterns), **scope** (unrelated changes, files the author doesn't own).
+- **Layout and timing claims**: a ten-line browser probe (Playwright from the repo's `node_modules`) is welcome to settle one; text computed from layout needs a test that reads the text; a live region must exist before its text changes (one created already holding its words, or filled by an effect in the same commit, often isn't announced).
 - Be concrete: `path:line`, what's wrong, why it matters, a suggested fix. A nit must still be a real improvement.
 
 ## Security lens (server and replay changes)

@@ -37,6 +37,7 @@ Go through the diff line by line against the rules. Look for:
 - **D5:** `window.confirm`, a message written into the page instead of the toast, shadcn's `Table` for data, a menu that isn't `DropdownMenu`.
 - **D6:** a transition or animation on something a keystroke changes, or one that ignores reduced motion.
 - **A1–A9:** `title=` carrying information (use `Tip`); `autoFocus` that steals focus from where the person is (a field inside a tab panel); an `aria-label` that doesn't start with the visible text; icon buttons without a name; targets under 24 px; a scrolling region nothing inside can focus.
+- **A6:** a live region (`role="status"`, `role="alert"`) that appears already holding its text, or is filled by an effect in the same commit as its mount: it must be in the page, empty, before its words change (the race's result uses one the status bar keeps across runs).
 - **Docs:** a new component, variant or pattern missing from `docs/design-system.md`, or a rule change missing from CLAUDE.md.
 
 Read is done when every changed line in a UI file has been read against every rule.
