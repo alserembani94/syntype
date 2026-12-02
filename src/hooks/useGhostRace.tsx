@@ -5,12 +5,12 @@
  * first key so a late one is never raced; how the race went; and the editor's ghost
  * layer. The decisions are plain functions in src/lib/ghostRace.ts, tested there.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { GhostSlot } from '../components/GhostSlot'
 import type { Language } from '../languages/types'
 import type { History } from '../lib/history'
 import { lineTable, raceResult, type PlayerClock } from '../lib/ghost'
-import { nextGhost, type GhostChoice } from '../lib/ghostChoice'
+import { nextGhost, raceText, type GhostChoice } from '../lib/ghostChoice'
 import { holdGhost, lockWanted, wantedOf } from '../lib/ghostRace'
 import type { TypingAids } from '../lib/runcore'
 import type { RacedGhost } from '../lib/runlog'
@@ -53,6 +53,11 @@ export interface GhostRace {
   gapRef: RefObject<HTMLSpanElement | null>
   /** A run was saved: the next run's ghost is looked for again (a new best). */
   onSaved: () => void
+  /**
+   * A status region the typing screen keeps mounted across runs: the race's result is written into it
+   * when the run ends, so it's announced (a region that arrives already holding its words often isn't).
+   */
+  announceRef: RefObject<HTMLSpanElement | null>
 }
 
 export function useGhostRace({ state, result, language, aids, history, online, smoothCaret }: Options): GhostRace {
@@ -107,6 +112,10 @@ export function useGhostRace({ state, result, language, aids, history, online, s
   )
   const cycle = useCallback(() => choose(nextGhost(choice, online)), [choose, choice, online])
   const onSaved = useCallback(() => setSaved((n) => n + 1), [])
+  const announceRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (announceRef.current) announceRef.current.textContent = raced ? raceText(raced) : ''
+  }, [raced])
 
   return {
     choice,
@@ -120,5 +129,6 @@ export function useGhostRace({ state, result, language, aids, history, online, s
     renderGhost,
     gapRef,
     onSaved,
+    announceRef,
   }
 }

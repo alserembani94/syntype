@@ -83,11 +83,6 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
   // The best is read when the run starts; after a very short run it can arrive once this screen is
   // up. A badge that appears late is announced (A6); one there from the start is read with the rest.
   const [bestAtFirst] = useState(isBest)
-  // How the race went, written into its status region once it's in the page, so it's announced (politely).
-  const raceSaid = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (raceSaid.current) raceSaid.current.textContent = race ? raceText(race) : ''
-  }, [race])
   /** When Share was opened (the image's date), or null while it's closed. */
   const [sharedAt, setSharedAt] = useState<Date | null>(null)
   useEffect(() => nextRef.current?.focus({ preventScroll: true }), [])
@@ -163,14 +158,14 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
       </div>
 
       {race && (
-        // Read by screen readers through the status region below, which is filled after it appears.
+        // Screen readers hear it from the typing screen's own status region, there since before the run
+        // ended (useGhostRace's `announceRef`): a region that arrives with its words often isn't announced.
         <p className={cn('m-0 -mt-2 flex items-center gap-2 text-sm', race.won ? 'font-semibold text-success' : 'text-muted-foreground')} aria-hidden="true">
           <GhostIcon className="size-4 shrink-0" />
           {raceText(race)}
         </p>
       )}
-      {/* A live region only announces a change: it's here, empty, before the race's words go in (S10, A6). */}
-      <span ref={raceSaid} className="sr-only" role="status" />
+
       {leaderboard && <LeaderboardLine view={leaderboard} onResubmit={onResubmit} />}
 
       <dl

@@ -115,7 +115,7 @@ export default function App() {
   const submission = useSubmission(player.player, player.siteKey, state, runHistory)
   // The ghost race: what's raced, held from the first key, and the editor's ghost (src/hooks/useGhostRace.tsx).
   const race = useGhostRace({ state, result, language, aids, history: runHistory, online: onSite, smoothCaret })
-  const { raceRun, setRaceRun, onSaved } = race
+  const { raceRun, setRaceRun, onSaved, choose } = race
   // A run saved: on to the leaderboard, and the next run's ghost is looked for again.
   const { submit } = submission
   const onRecorded = useCallback(
@@ -158,9 +158,9 @@ export default function App() {
   const chooseGhost = useCallback(
     (c: GhostChoice) => {
       if (raceRun) start(snippet)
-      race.choose(c)
+      choose(c)
     },
-    [raceRun, start, snippet, race],
+    [raceRun, start, snippet, choose],
   )
 
   // Ctrl/⌘+K was pressed: the next key completes the two-step shortcut (or cancels it).
@@ -629,6 +629,8 @@ export default function App() {
                   {language.indentWithTabs ? 'Tab Size' : 'Spaces'}: {indentSize}
                 </span>
                 <span>UTF-8</span>
+                {/* Mounted across runs, so the race's result is announced when it's written in (S10, A6). */}
+                <span ref={race.announceRef} className="sr-only" role="status" />
               </div>
             </section>
           </RenderMark>

@@ -100,9 +100,14 @@ describe('typing renders only the editor', () => {
       for (let i = 0; i < 20 && document.querySelector('.code .cur'); i++) await typeNext()
       const count = (id: string) => w.__renders!.filter(([region]) => region === id).length
       expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
+      // The region that announces the result is there, empty, before the run ends: a live region
+      // announces a change, so the same element must receive the words (S10, A6).
+      const announcer = document.querySelector('.statusbar [role="status"]')
+      expect(announcer?.textContent).toBe('')
       while (document.querySelector('.code .cur')) await typeNext()
-      // Won or lost: "You beat your best by …" or "Your best was … faster", announced through its status region.
-      await expect.element(page.getByRole('status').filter({ hasText: /your best/i })).toBeInTheDocument()
+      // Won or lost: "You beat your best by …" or "Your best was … faster".
+      await expect.poll(() => announcer?.textContent ?? '').toMatch(/your best/i)
+      expect(announcer!.isConnected).toBe(true)
 
       // Both runs pressed the same keys; the ghost added nothing to the second one's log (S17).
       await expect.poll(async () => (await history.runs()).length).toBe(2)
