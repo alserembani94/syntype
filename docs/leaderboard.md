@@ -141,6 +141,17 @@ A log is only a list of keys: what it adds up to depends on what the engine does
 - **Golden logs:** `src/lib/golden-logs.json` holds a few runs recorded through the real reducer (typos, Backspace and word deletes, an accepted suggestion, auto-close moves, auto-indent, a pause), each with its own text and rules and exactly the run and result it replays to. `golden.test.ts` fails if any replays differently, so a behaviour change without a version bump can't ship. A new version adds a golden log of its own.
 - **The rules a replay needs** beyond the text, its auto-close pairs and word characters (`SnippetRules`), are kept with the run, not read from today's language: the snippet data files carry them for current snippets, and each kept log stores the ones its run was checked against (`logs.rules`, migration 0007; a long snippet's pairs are about 1–2 KB of JSON, at most 20 logs a board). A language's rules can change while a snippet's text, and so its board, stays the same; keeping them per log means every replay, current or archived, uses exactly what its run was typed with. Logs kept before 0007 have none: they replay with the first rules kept with their snippet version (`snippet_versions.pairs` and `word_char`, filled by the first submission after 0007 and never overwritten), or, where there are none, with the language's rules as they are.
 
+## The ghost
+
+Decided 1–2 December 2026: race a past run while you type (the look and its accessibility: `docs/design-system.md`, "Ghost").
+
+- **What you race:** your best (your fastest kept run on this snippet with exactly these typing aids, from this device's history, at least `MIN_ACCURACY_FOR_BEST` accurate), or the leader (#1 on the snippet's board for exactly your aids), or one run picked from a board ("race this run", once, without changing the setting). `src/lib/ghostSource.ts`.
+- **No new route, no migration:** the leader comes from `GET /api/boards/:fingerprint?aids=` and `GET /api/replays/:runId`, both edge-cached, fetched when the snippet loads and only with the leader chosen. Hidden or removed runs aren't on boards or replayable, so they never become ghosts.
+- **Fallback, always said:** the leader falls back to your best, then to none ("No leader yet · racing your best"); your best falls back to none, never up to the leader. Logs are kept for the top 20 of the unfiltered board only, so a filtered board's #1 can lack one: that's "The leader's keys weren't kept", and your best is raced instead.
+- **Replay:** a ghost is the run's replay (`src/lib/replay.ts`) with the engine it was typed with and the rules kept with it, turned into where it was at each moment (`src/lib/ghost.ts`). It goes back where its typist went back. Its clock is the player's typing time, from the first key, pauses removed.
+- **Nothing about the player's run changes:** its log is the same with a ghost on (a browser test checks), so no `ENGINE_VERSION` bump and no change to `checkRun`. The ghost raced, and how it went, is kept with the run in local history only; the submission sends named fields and never it (`submit.test.ts`).
+- **Fair play:** racing a ghost is allowed, like any other pacing (the fair-play page says so).
+
 ## Leaderboards
 
 - **Browsing:** Leaderboard → language → its snippets (with each one's top WPM) → one snippet's board. The snippet list comes from the code, so new snippets get a board automatically. Each score row also stores the language, so a language's boards load in one query.

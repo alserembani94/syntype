@@ -5,6 +5,8 @@ import { AccountMenu } from '@/components/composites/account-menu'
 import { BrandMark } from '@/components/composites/brand-mark'
 import { Choice, Toggles } from '@/components/composites/choices'
 import { Crumbs } from '@/components/composites/crumbs'
+import { GhostMenu } from '@/components/composites/ghost-menu'
+import type { GhostChoice } from '@/lib/ghostChoice'
 import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/composites/data-table'
 import { Picker } from '@/components/composites/picker'
 import { ReportDialog } from '@/components/composites/report-dialog'
@@ -26,6 +28,14 @@ function ToastButtons() {
         Show an error
       </Button>
     </>
+  )
+}
+
+function GhostMenuSample({ online }: { online: boolean }) {
+  const [choice, setChoice] = useState<GhostChoice>('best')
+  const label = `Ghost: ${choice === 'off' ? 'off' : choice === 'best' ? 'your best · 62 WPM' : 'ada_l · 118 WPM'}`
+  return (
+    <GhostMenu choice={choice} online={online} onChoice={setChoice} label={label} shortcut="Ctrl+K, then G" className="h-6 font-mono text-xs font-normal text-muted-foreground" />
   )
 }
 
@@ -120,6 +130,31 @@ export function Composites() {
           onSend={async () => 'You can send 5 reports an hour. Try again later.'}
           onSent={() => {}}
         />
+      </Section>
+
+      <Section
+        id="ghost-menu"
+        title="Ghost menu"
+        note="On the status bar before a run: what to race. The button says what you'd race, or why not; the menu checks the choice. Without a leaderboard (the game artifact) the leader isn't offered."
+      >
+        <States>
+          <State label="With a leaderboard">
+            <GhostMenuSample online />
+          </State>
+          <State label="In the game artifact">
+            <GhostMenuSample online={false} />
+          </State>
+          <State label="A fallback, said on the button">
+            <GhostMenu
+              choice="leader"
+              online
+              onChoice={() => {}}
+              label="Ghost: No leader yet · racing your best (62 WPM)"
+              shortcut="Ctrl+K, then G"
+              className="h-6 font-mono text-xs font-normal text-muted-foreground"
+            />
+          </State>
+        </States>
       </Section>
 
       <Section id="account-menu" title="Account menu">

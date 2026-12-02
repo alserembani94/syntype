@@ -86,6 +86,19 @@ The extended length (over 800 characters) made the longest snippet three times l
 
 Not measured yet: the Google Fonts families, loaded from another site.
 
+## The ghost (measured 2 December 2026)
+
+Racing a ghost (`docs/design-system.md`, "Ghost") adds one element that moves on its own, so it was measured with `measure:restyle` on the longest snippet, 100 keys at a key a frame, before and after, and with a ghost racing (`--ghost`: the snippet typed once, then retried):
+
+| | Main thread per key | Elements restyled per key | Style per key (recalcs) | Keydown handling |
+| --- | --- | --- | --- | --- |
+| Before (main) | 4.64 ms | 26.8 | 0.39 ms (201) | 0.058 ms |
+| After, ghost off | 4.86 ms | 26.9 | 0.40 ms (201) | 0.055 ms |
+| After, racing a ghost | 5.48 ms | 27.9 | 0.48 ms (399) | 0.050 ms |
+
+- **Ghost off** costs nothing measurable: its code isn't loaded, and the status bar gains a button that doesn't change while you type.
+- **Racing** adds the ghost's box (+1 element) and a style recalculation on the frames it moves. Here it moves every frame, because its run was typed at a key a frame; at human speed it moves far less often. Its loop writes the box's style only when it changed (an unchanged write still restyled, 5.72 ms per key before that fix), and never through a CSS transition. Key handling is unchanged: the ghost never makes React render (`typing-renders.browser.test.tsx` checks with a ghost on too).
+
 ## What each check costs (measured 1 December 2026)
 
 On the cloud container that runs our sessions, on the maintenance round's code. These set the tiers in CLAUDE.md: `verify` runs before every push to main, `check:pages` when pages change, measurements only when their question comes up.

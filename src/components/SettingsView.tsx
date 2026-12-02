@@ -7,6 +7,8 @@
  */
 import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Choice } from '@/components/composites/choices'
+import { GHOST_CHOICES, GHOST_LABELS, type GhostChoice } from '../lib/ghostChoice'
+import { shortcutText } from '../lib/shortcuts'
 import { LabelledSwitch } from '@/components/composites/labelled'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -41,6 +43,10 @@ interface Props {
   onSmoothCaret: (on: boolean) => void
   cat: boolean
   onCat: (on: boolean) => void
+  /** The ghost to race (docs/rounds/2026-12-02-ghost.md, S12); the leader only where there's a leaderboard. */
+  ghost: GhostChoice
+  onGhost: (c: GhostChoice) => void
+  online: boolean
   history: Promise<History | null>
 }
 
@@ -229,6 +235,35 @@ export function SettingsView(p: Props) {
                   A small cat on the status bar. It naps while you type.
                 </p>
               </div>
+            </Card>
+          </Group>
+
+          <Group title="Ghost" note="Race a past run while you type. Its caret moves at that run’s pace, and the status bar says how far ahead or behind you are.">
+            <Card className="grid gap-3 p-4">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="font-medium" aria-hidden="true">
+                  Race
+                </span>
+                <Choice
+                  label="Ghost to race"
+                  options={GHOST_CHOICES.filter((c) => p.online || c !== 'leader').map((c) => ({ id: c, label: GHOST_LABELS[c].toLowerCase() }))}
+                  value={!p.online && p.ghost === 'leader' ? 'best' : p.ghost}
+                  onChange={p.onGhost}
+                  outline
+                />
+              </div>
+              <p className="m-0 text-xs text-muted-foreground">
+                <b className="font-medium text-foreground">Your best</b> is your fastest run on the snippet with the same typing aids, kept on this device, so it works offline once
+                you’ve finished the snippet.
+                {p.online && (
+                  <>
+                    {' '}
+                    <b className="font-medium text-foreground">The leader</b> is #1 on the leaderboard for the snippet and your typing aids; without one, you race your best
+                    instead, and the status bar says so.
+                  </>
+                )}{' '}
+                Also on the status bar before a run, or {shortcutText('ghost')}.
+              </p>
             </Card>
           </Group>
 

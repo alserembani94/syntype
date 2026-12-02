@@ -288,7 +288,8 @@ describe.each(THEMES.filter((t) => t.wcag && t.id !== SYSTEM_THEME).map((t) => [
   it('T6 · every colour pair it draws meets WCAG AA (4.5:1 text, 3:1 large and non-text)', () => {
     const problems: string[] = []
     for (const r of analyse(roles, theme.scheme!, dims, theme.vision)) {
-      if (r.status === 'exempt') continue
+      // Hints (the ghost's caret) are outside WCAG: their floor is checked below, for every theme.
+      if (r.status === 'exempt' || r.kind === 'hint') continue
       const views: [string, number][] = [[r.name, r.ratio]]
       if (theme.vision) views.push([`${r.name} (as seen)`, r.seenRatio!])
       for (const [name, ratio] of views) {
@@ -310,5 +311,18 @@ describe.each(THEMES.filter((t) => t.vision).map((t) => [t.name, t] as const))('
       .map((c) => ({ c, diff: difference(color('success'), color(c), seenWith) }))
       .filter((x) => x.diff < MIN_DIFFERENCE.distinct)
     expectUnlessKnown(theme.id, `success apart from code colours ${view}`, close.length === 0, close.map((x) => `--success vs --${x.c}: ${x.diff.toFixed(1)}`).join(', '))
+  })
+})
+
+describe.each(THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => [t.name, t] as const))('%s', (_, theme) => {
+  const color = colourOf(declsOf(theme.id))
+  const roles = Object.fromEntries(ROLES.map((r) => [r, color(r)]))
+  it('keeps hints visible: the ghost’s caret at 2:1 or more (a hint, outside WCAG; docs/design-system.md, Ghost)', () => {
+    const hints = analyse(roles, theme.scheme!, dims, theme.vision).filter((r) => r.kind === 'hint')
+    expect(hints.length).toBeGreaterThan(0)
+    for (const r of hints) {
+      expect(r.ratio, r.name).toBeGreaterThanOrEqual(r.need)
+      if (theme.vision) expect(r.seenRatio, `${r.name} (as seen)`).toBeGreaterThanOrEqual(r.need)
+    }
   })
 })

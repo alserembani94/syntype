@@ -45,6 +45,7 @@ export function GhostLayer({ track, codeRef, scrollerRef, player, gapRef, glide 
     }
     const lineOf = (el: HTMLElement) => Math.round(el.offsetTop / el.offsetHeight) + 1
     let shownGap = ''
+    let shownPlace = ''
     let shownMarker = ''
     let frame = 0
     const tick = () => {
@@ -56,7 +57,7 @@ export function GhostLayer({ track, codeRef, scrollerRef, player, gapRef, glide 
           box.style.opacity = '0'
           if (markerRef.current) markerRef.current.hidden = true
           if (gapRef.current) gapRef.current.textContent = ''
-          shownGap = shownMarker = ''
+          shownGap = shownMarker = shownPlace = ''
         }
         return
       }
@@ -80,10 +81,15 @@ export function GhostLayer({ track, codeRef, scrollerRef, player, gapRef, glide 
         const f = Math.min(1, (t - times[lo]) / Math.max(1, times[lo + 1] - times[lo]))
         x += (next.offsetLeft - x) * f
       }
-      box.style.transform = `translate(${x}px, ${y}px)`
-      box.style.width = `${here.offsetWidth}px`
-      box.style.height = `${here.offsetHeight}px`
-      box.style.opacity = '1'
+      // Written only when something changed: an unchanged style still makes the browser restyle.
+      const place = `translate(${x.toFixed(1)}px, ${y}px)|${here.offsetWidth}|${here.offsetHeight}`
+      if (place !== shownPlace) {
+        shownPlace = place
+        box.style.transform = `translate(${x.toFixed(1)}px, ${y}px)`
+        box.style.width = `${here.offsetWidth}px`
+        box.style.height = `${here.offsetHeight}px`
+      }
+      if (box.style.opacity !== '1') box.style.opacity = '1'
 
       // Out of view: say where, at the edge it's beyond.
       const top = code.offsetTop + y - scroller.scrollTop

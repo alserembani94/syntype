@@ -496,6 +496,9 @@ export default function App() {
         onSmoothCaret={setSmoothCaret}
         cat={cat}
         onCat={setCat}
+        ghost={ghostChoice}
+        onGhost={chooseGhost}
+        online={onSite}
         history={runHistory}
       />
     ),

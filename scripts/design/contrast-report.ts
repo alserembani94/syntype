@@ -164,7 +164,7 @@ function verdict(r: { status: string; ratio: number; need: number }) {
   return `<span class="pill fail"><i aria-hidden="true">✕</i>Fail</span>`
 }
 function sample(r: Row) {
-  if (r.kind === 'ui')
+  if (r.kind === 'ui' || r.kind === 'hint')
     return `<span class="sample ui" style="background:${r.bg}"><span style="border-color:${r.fg};background:${/Chart|Slider fill|Switch|Caret|underline/.test(r.name) ? r.fg : 'transparent'}"></span></span>`
   return `<span class="sample" style="background:${r.bg};color:${r.fg}">Aa</span>`
 }
@@ -173,7 +173,8 @@ function bar(r: { ratio: number; need: number }) {
   const at = (Math.log(r.need) / Math.log(21)) * 100
   return `<span class="bar" aria-hidden="true"><span class="fill ${r.ratio >= r.need ? 'ok' : 'bad'}" style="width:${pct}%"></span><span class="mark" style="left:${at}%"></span></span>`
 }
-const need = (r: Row) => `${r.need}:1${r.kind === 'ui' ? ' <small>1.4.11</small>' : r.kind === 'large' ? ' <small>large</small>' : ' <small>1.4.3</small>'}`
+const need = (r: Row) =>
+  `${r.need}:1${r.kind === 'ui' ? ' <small>1.4.11</small>' : r.kind === 'large' ? ' <small>large</small>' : r.kind === 'hint' ? ' <small>hint, outside WCAG</small>' : ' <small>1.4.3</small>'}`
 
 function rowHtml(r: Row, vision: boolean) {
   const sev = r.status === 'fail' ? `<span class="sev ${severity(r)}">${SEV_LABEL[severity(r)]}</span>` : ''

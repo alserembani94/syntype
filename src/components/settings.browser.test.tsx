@@ -92,6 +92,9 @@ function settings(over: Partial<Parameters<typeof SettingsView>[0]> = {}) {
     onSmoothCaret: vi.fn(),
     cat: true,
     onCat: vi.fn(),
+    ghost: 'off' as const,
+    onGhost: vi.fn(),
+    online: true,
     history: Promise.resolve(null),
     ...over,
   }
@@ -103,7 +106,7 @@ test('Settings: a preview, then theme, font and size, the editor switches and th
   await mount(ui)
   await expect.element(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect.element(page.getByRole('region', { name: 'Preview' })).toBeVisible()
-  for (const name of ['Theme', 'Code font', 'Editor', 'Data on this device']) await expect.element(page.getByRole('heading', { name })).toBeVisible()
+  for (const name of ['Theme', 'Code font', 'Editor', 'Ghost', 'Data on this device']) await expect.element(page.getByRole('heading', { name })).toBeVisible()
   await expect.element(page.getByRole('radiogroup', { name: 'Code font' })).toBeVisible()
   expect(page.getByRole('radiogroup', { name: 'Code font' }).getByRole('radio').all()).toHaveLength(12)
   await expect.element(page.getByText('This browser can’t store run history.')).toBeVisible()
@@ -151,4 +154,32 @@ test.each([
   const box = preview.getBoundingClientRect()
   expect(box.top).toBeGreaterThanOrEqual(0)
   expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
+})
+
+test('Ghost: one choice of what to race, the leader only where there is a leaderboard', async () => {
+  const { props, ui } = settings()
+  await mount(ui)
+  const race = page.getByRole('radiogroup', { name: 'Ghost to race' })
+  await expect.element(race).toBeVisible()
+  expect(
+    race
+      .getByRole('radio')
+      .all()
+      .map((r) => r.element().textContent),
+  ).toEqual(['off', 'your best', 'the leader'])
+  await race.getByRole('radio', { name: 'your best' }).click()
+  expect(props.onGhost).toHaveBeenCalledWith('best')
+})
+
+test('Ghost: without a leaderboard (the game artifact), a saved leader shows as your best, the one it races', async () => {
+  const { ui } = settings({ online: false, ghost: 'leader' })
+  await mount(ui)
+  const race = page.getByRole('radiogroup', { name: 'Ghost to race' })
+  expect(
+    race
+      .getByRole('radio')
+      .all()
+      .map((r) => r.element().textContent),
+  ).toEqual(['off', 'your best'])
+  await expect.element(race.getByRole('radio', { name: 'your best' })).toBeChecked()
 })

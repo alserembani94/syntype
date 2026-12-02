@@ -105,6 +105,8 @@ States: open, with its focus inside; closing returns focus.
 **BrandMark** (`composites/brand-mark.tsx`). Use: the logo, always beside the name "Syntype" (header, admin, gallery); it's decorative (`aria-hidden`), so the name carries the meaning. Size with `size-*`. Draws in `primary` with the prompt in `primary-foreground`, so it follows the theme. Rules for the logo itself: `docs/brand.md`.
 ✗ The mark alone as a link or button without a label.
 
+**GhostMenu** (`composites/ghost-menu.tsx`). The status bar's ghost control before a run: a small ghost button saying what you'd race (or why not), and a `DropdownMenu` with one choice checked (Off · Your best · The leader, each with a line on what it is; the leader only where there's a leaderboard). Loaded on demand; `GhostStatus` shows the same button, inert, until it arrives. See "Ghost" below.
+
 **Crumbs** (`composites/crumbs.tsx`). Use: where a view sits (`My runs › Python › short › clamp.py`); the parts you can go back to take `onPress`.
 
 **DataTable** (`composites/data-table.tsx`). Use: any table of data. A real `<table>`; `numeric` right-aligns figures in tabular numbers; `onOpen` on a row opens it on a click anywhere, while the row's own link or button is the keyboard's way in. Wrap it in `Card className="py-0"`.
@@ -129,6 +131,17 @@ A small pixel cat in the status bar's free stretch (its "lane"), so it never cov
 - Before and after a run, and while paused, it's a button ("Pet Syncat"; hover, focus ring, press). Petting picks a calm reaction at random, never the same twice running (a heart, a purr, a slow blink, kneading); its mood picks instead when it's dozing (a sleepy peek), waiting while paused (a head bump) or on a personal best's results (a happy hop, once). A pet during a reaction restarts it, so motion never stacks. A pointer press doesn't move focus, so petting never takes keys from the editor; while typing it's decoration only.
 The status bar's counters keep the width of their largest value for the snippet (monospaced `ch`), so nothing beside them shifts while you type; when the results' text takes room, the cat hops to its new spot.
 ✓ The typing screen. ✗ Replays, My runs and the leaderboards.
+
+## Ghost, a past run to race (`GhostStatus.tsx`, `GhostLayer.tsx`)
+
+Decided 2 December 2026 (spec in the feature's round file while it runs; the rules in `docs/leaderboard.md`, "The ghost"). Off by default; chosen in three places that are one setting (`ghost`): the status-bar control before a run (`GhostMenu`), Settings' Ghost section (`Choice`), and Ctrl/⌘+K, then G.
+- **The caret is a hint, not information.** A dashed box (`.ghost-caret` in `editor.css`) around the letter the ghost is on. Everything it shows is also on the status bar as text ("your best · 62 WPM · 1.2 s behind", at text contrast), so WCAG's 3:1 for graphics (1.4.11) doesn't apply to it. It still has to be seen: a `hint` pair in `pairs.ts` holds it at 2:1 in **every** theme (`themes.test.ts`), outside T6. Keep the status-bar text, or the exemption no longer holds.
+- **It never lowers the code's contrast:** it outlines the letter and doesn't fill behind it.
+- **A different shape from your caret** (a box, not a bar), so it isn't told apart by colour alone.
+- **Motion:** moved each animation frame by script, never by a CSS transition (a transition would cost script time per key, docs/performance.md); it glides along a line only with the smooth caret on and reduced motion off, and otherwise steps letter to letter. Off by default, and one action turns it off (WCAG 2.2.2).
+- **Out of view** (long snippets scroll): a marker at the editor's edge, "ghost ↓ line 24" (`.ghost-marker`).
+- **Announcements:** the gap isn't announced while typing; the race's result is, politely, on the results screen ("You beat your best by 2.4 s").
+✓ The typing screen. ✗ Replays, My runs and Settings' preview.
 
 ## Pages without the app
 

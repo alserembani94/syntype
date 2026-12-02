@@ -1,5 +1,5 @@
 /**
- * npm run measure:restyle [-- --no-build] [--label <name>]
+ * npm run measure:restyle [-- --no-build] [--label <name>] [--ghost]
  *
  * How much style work one keystroke causes, counted rather than timed: the
  * number of elements Chrome restyles (UpdateLayoutTree's elementCount, from a
@@ -7,6 +7,8 @@
  * count is exact and repeatable, so a CSS change that makes typing restyle
  * more of the page shows up even when timings are too noisy to compare.
  * Also reports the time spent handling each keydown (all listeners), unthrottled.
+ * `--ghost` measures while racing a ghost: it types the snippet once (your best),
+ * then retries with the ghost on (docs/rounds/2026-12-02-ghost.md, S20).
  */
 import { chromium } from 'playwright'
 import { join } from 'node:path'
@@ -16,6 +18,7 @@ import { build, startServer } from './server'
 const args = process.argv.slice(2)
 const label = args.includes('--label') ? args[args.indexOf('--label') + 1] : 'local'
 const KEYS = 100
+const ghost = args.includes('--ghost')
 const SNIPPET = '/leaderboard?lang=selenium&length=extended&snippet=test_checkout.py'
 const root = process.cwd()
 if (!args.includes('--no-build')) build(root)
@@ -23,13 +26,32 @@ const server = await startServer(root, join(root, 'scripts/visual/fixtures/seed.
 const browser = await chromium.launch()
 try {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } })
-  await ctx.addInitScript(() => localStorage.setItem('syntype:autocomplete', 'false'))
+  await ctx.addInitScript((g) => {
+    localStorage.setItem('syntype:autocomplete', 'false')
+    if (g) localStorage.setItem('syntype:ghost', '"best"')
+  }, ghost)
   const page = await ctx.newPage()
   const cdp = await ctx.newCDPSession(page)
   await page.goto(BASE + SNIPPET)
   await page.getByRole('button', { name: 'Type this snippet' }).click()
   await page.locator('.editor').waitFor()
   await page.waitForTimeout(800)
+  if (ghost) {
+    // A first run to the end, at a key a frame: the retry races it.
+    await page.evaluate(async () => {
+      const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+      for (;;) {
+        const t = document.querySelector('.code .cur')?.textContent
+        if (t == null) break
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: t === '↵' ? 'Enter' : t, bubbles: true, cancelable: true }))
+        await frame()
+      }
+    })
+    await page.locator('[data-results]').waitFor()
+    await page.keyboard.press('r')
+    await page.getByRole('button', { name: /^Ghost: your best/ }).waitFor()
+    await page.waitForTimeout(800)
+  }
   const events: { name: string; ph?: string; dur?: number; args?: { elementCount?: number; data?: { type?: string } } }[] = []
   // (Playwright's CDP types list only 'close'; the event is real.)
   ;(cdp as unknown as { on: (n: string, f: (e: { value: typeof events }) => void) => void }).on('Tracing.dataCollected', (e) => events.push(...e.value))

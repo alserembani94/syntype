@@ -14,6 +14,8 @@ import { page } from 'vitest/browser'
 import { Toaster } from '@/components/composites/toast'
 import { loadLanguage } from '@/languages/catalog'
 import { RenderMark } from '@/lib/renderMark'
+import { openHistory } from '@/lib/history'
+import type { LogEntry } from '@/lib/runcore'
 import { writeSetting } from '@/lib/settings'
 import { mount } from '@/test/mount'
 import App from './App'
@@ -32,6 +34,7 @@ async function typeNext() {
 function resetSettings() {
   writeSetting('autocomplete', true)
   writeSetting('length', 'medium')
+  writeSetting('ghost', 'off')
   localStorage.clear()
   delete (window as Recorded).__renders
 }
@@ -63,5 +66,52 @@ describe('typing renders only the editor', () => {
     const count = (id: string) => w.__renders!.filter(([region]) => region === id).length
     expect(count('editor')).toBeGreaterThanOrEqual(20)
     expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
+  })
+
+  test('racing a ghost: still only the editor and status bar render, and the run records the same keys', async () => {
+    writeSetting('autocomplete', false)
+    writeSetting('length', 'short')
+    writeSetting('ghost', 'best')
+    await loadLanguage('javascript')
+    await mount(
+      <RenderMark id="app">
+        <Toaster>
+          <App />
+        </Toaster>
+      </RenderMark>,
+    )
+    await expect.element(page.getByRole('textbox', { name: 'Type the code here' })).toBeInTheDocument()
+    // A first run to the end, with no best yet: it becomes the ghost of the retry.
+    while (document.querySelector('.code .cur')) await typeNext()
+    await expect.poll(() => document.querySelector('[data-results]')).not.toBeNull()
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }))
+    })
+    await expect.element(page.getByRole('button', { name: /^Ghost: your best/ })).toBeInTheDocument()
+    await typeNext()
+    await new Promise((r) => setTimeout(r, 100))
+    const w = window as Recorded
+    w.__renders = []
+    for (let i = 0; i < 20 && document.querySelector('.code .cur'); i++) await typeNext()
+    const count = (id: string) => w.__renders!.filter(([region]) => region === id).length
+    expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
+    expect(document.querySelector('.ghost-caret')).not.toBeNull()
+    while (document.querySelector('.code .cur')) await typeNext()
+    await expect.element(page.getByRole('status').filter({ hasText: /your best/ })).toBeInTheDocument()
+
+    // Both runs pressed the same keys; the ghost added nothing to the second one's log (S17).
+    const history = (await openHistory())!
+    let runs = await history.runs()
+    for (let i = 0; i < 50 && runs.length < 2; i++) {
+      await new Promise((r) => setTimeout(r, 100))
+      runs = await history.runs()
+    }
+    const keys = (log: LogEntry[] | undefined) => (log ?? []).filter((e) => e[0] !== 't' && e[0] !== 'p' && e[0] !== 'r').map((e) => e.slice(0, -1).join(':'))
+    const [second, first] = runs
+    expect(second.ghost).toMatchObject({ kind: 'best', who: 'your best' })
+    expect(first.ghost).toBeUndefined()
+    expect(keys(await history.log(second.id))).toEqual(keys(await history.log(first.id)))
+    await history.clear()
+    history.close()
   })
 })

@@ -15,7 +15,6 @@ const GHOST_BUTTON = 'h-6 max-w-full font-mono text-xs font-normal text-muted-fo
 
 const GhostMenu = lazy(() => import('@/components/composites/ghost-menu').then((m) => ({ default: m.GhostMenu })))
 
-
 interface Props {
   phase: 'ready' | 'running' | 'done'
   choice: GhostChoice

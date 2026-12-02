@@ -147,6 +147,7 @@ export const fairPlayPage: PolicyPage = {
         '- Auto-indent, auto-close and autocomplete. They are part of typing code in an editor. Each run records which ones were on, every board can be filtered by them, and characters accepted from a suggestion never count toward your WPM.',
         '- Any keyboard, layout or typing style.',
         '- Practising a snippet as often as you like. Only your best run counts.',
+        '- Racing a ghost: your own best run, or a leaderboard run replayed beside you. It paces you; you still type every key.',
       ],
     },
     {

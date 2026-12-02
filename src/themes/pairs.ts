@@ -1,7 +1,8 @@
 /**
  * Every colour pair the app draws, for checking contrast against WCAG 2.2
  * (docs/contrast-testing.md): text 4.5:1 (1.4.3), large text 3:1, non-text
- * 3:1 (1.4.11). Used by the theme test (T6, for themes flagged `wcag: 'AA'`)
+ * 3:1 (1.4.11). A `hint` (the ghost's caret) is outside WCAG: everything it shows is also
+ * written out as text, so it only has to stay visible, at 2:1, in every theme. Used by the theme test (T6, for themes flagged `wcag: 'AA'`)
  * and by the contrast report (scripts/design/contrast-roles.ts). Add a pair
  * here when a component draws a new combination, with where it's drawn.
  *
@@ -13,7 +14,7 @@
 import { contrast } from '../test/colour'
 import type { Deficiency } from '.'
 
-type Kind = 'text' | 'large' | 'ui'
+type Kind = 'text' | 'large' | 'ui' | 'hint'
 /** A colour spec: a role, or a role at an alpha over another spec. */
 type Spec = string | { role: string; alpha: number; over: Spec }
 interface Pair {
@@ -140,6 +141,11 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Cat', name: 'Cat eyes on its hovered fill', fg: 'primary', bg: 'accent', kind: 'ui', where: 'the status-bar cat, hovered' },
   { group: 'Cat', name: 'Heart on the status bar', fg: 'primary', bg: 'muted', kind: 'ui', where: 'the heart when the cat is petted' },
 
+  // ——— The ghost (docs/rounds/2026-12-02-ghost.md, S19) ———
+  { group: 'Ghost', name: 'Ghost caret on the code', fg: 'muted-foreground', bg: 'card', kind: 'hint', where: 'the dashed box over the letter a raced run is on' },
+  { group: 'Ghost', name: 'The gap on the status bar', fg: 'foreground', bg: 'muted', kind: 'text', where: '“1.2 s behind” while racing a ghost' },
+  { group: 'Ghost', name: 'Off-screen marker', fg: 'muted-foreground', bg: 'card', kind: 'text', where: '“ghost ↓ line 24” at the editor’s edge' },
+
   // ——— The editor's code ———
   { group: 'Code', name: 'Keyword', fg: 'code-keyword', bg: 'card', kind: 'text', where: 'typed code' },
   { group: 'Code', name: 'String', fg: 'code-string', bg: 'card', kind: 'text', where: 'typed code' },
@@ -222,8 +228,8 @@ const pairs = (d: EditorDims): Pair[] => [
   ...[1, 2, 3, 4, 5].map((n) => ({ group: 'Non-text', name: `Chart colour ${n}`, fg: `chart-${n}`, bg: 'card', kind: 'ui' as Kind, where: 'charts (reserved)' })),
 ]
 
-const NEED: Record<Kind, number> = { text: 4.5, large: 3, ui: 3 }
-const AAA: Record<Kind, number | null> = { text: 7, large: 4.5, ui: null }
+const NEED: Record<Kind, number> = { text: 4.5, large: 3, ui: 3, hint: 2 }
+const AAA: Record<Kind, number | null> = { text: 7, large: 4.5, ui: null, hint: null }
 
 const hex = (rgb: number[]) =>
   '#' +

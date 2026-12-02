@@ -2,6 +2,10 @@
 
 What changed for players, newest first, in their words rather than the code's. The `release` skill adds an entry for every release a player would notice; posts and promo images are drafted from it (the `promo` skill). Internal work (tooling, refactors, checks) stays in the commit history.
 
+## 2 December 2026
+
+- **Race a ghost.** Turn on a ghost on the status bar (or in Settings, or Ctrl/⌘+K, then G) and a dashed caret replays a past run beside you: your own best on that snippet, or the leaderboard's #1 for your typing aids. The status bar says how many seconds ahead or behind you are, and the results say who won. Off unless you turn it on.
+
 ## 1 December 2026
 
 - **A brand page.** [syntype.vercel.my/brand](https://syntype.vercel.my/brand) shows the logo and how to use it, the colours and type, Syncat's poses and how Syntype writes, with the logo and Syncat to download.
