@@ -283,6 +283,13 @@ export const FRAMES = {
 
 export type FrameName = keyof typeof FRAMES
 
+/**
+ * The ghost's head (docs/design-system.md, Ghost): Syncat's ghost on the ghost's cursor, a solid
+ * silhouette whose eyes are holes, drawn in one colour (never the player's) at 2 px a cell.
+ * 9 × 6 cells: small enough to sit in the gap between lines, solid so it reads as a cat, not an "H".
+ */
+export const GHOST_HEAD = ['o.......o', 'oo.....oo', 'ooooooooo', 'oo.ooo.oo', 'ooooooooo', '.ooooooo.']
+
 /** The heart the cat sends when petted (Cat.tsx), also on the brand page and its Syncat image. */
 export const HEART = ['oo.oo', 'ooooo', '.ooo.', '..o..']
 

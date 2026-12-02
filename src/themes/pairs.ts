@@ -142,7 +142,7 @@ const pairs = (d: EditorDims): Pair[] => [
   { group: 'Cat', name: 'Heart on the status bar', fg: 'primary', bg: 'muted', kind: 'ui', where: 'the heart when the cat is petted' },
 
   // ——— The ghost (docs/rounds/2026-12-02-ghost.md, S19) ———
-  { group: 'Ghost', name: 'Ghost caret on the code', fg: 'muted-foreground', bg: 'card', kind: 'hint', where: 'the dashed box over the letter a raced run is on' },
+  { group: 'Ghost', name: 'Ghost pin on the code', fg: 'muted-foreground', bg: 'card', kind: 'hint', where: 'the ghost’s bar and its cat head, over the letter a raced run is on' },
   { group: 'Ghost', name: 'The gap on the status bar', fg: 'foreground', bg: 'muted', kind: 'text', where: '“1.2 s behind” while racing a ghost' },
   { group: 'Ghost', name: 'Off-screen marker', fg: 'muted-foreground', bg: 'card', kind: 'text', where: '“ghost ↓ line 24” at the editor’s edge' },
 

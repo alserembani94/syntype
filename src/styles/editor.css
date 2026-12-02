@@ -113,15 +113,17 @@ span.c.nl { color: color-mix(in srgb, var(--tc) var(--a), transparent); }
 }
 @keyframes caret-flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 /*
- * The ghost (src/components/GhostLayer.tsx): a dashed box around the letter a past run is on,
- * moved each frame by its script, never by a transition. It frames the letter without filling
- * behind it, so the code keeps its contrast; it's a hint, with its gap on the status bar as text
- * (docs/design-system.md, Ghost).
+ * The ghost (src/components/GhostLayer.tsx): a pin, a 2 px bar over the letter a past run is on
+ * with a ghost-cat head on top (docs/design-system.md, Ghost). The bar is shorter than the
+ * player's caret and never shown without its head, so the two are told apart by shape, not
+ * colour alone; the head sits in the gap between lines, so it hides no code. Moved each frame
+ * by its script, never by a transition. A hint: its gap is on the status bar as text.
  */
 .ghost-caret {
-  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; box-sizing: border-box;
-  border: 1.5px dashed var(--muted-foreground); border-radius: 3px;
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  width: 2px; background: var(--muted-foreground); color: var(--muted-foreground);
 }
+.ghost-head { position: absolute; left: -8px; bottom: 100%; display: block; width: 18px; height: 12px; }
 .ghost-marker {
   position: absolute; right: 12px; z-index: 3; pointer-events: none;
   padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px;

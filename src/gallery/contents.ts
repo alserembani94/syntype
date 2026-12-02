@@ -72,5 +72,11 @@ export const CONTENTS: [string, [string, string][]][] = [
       ['data-table', 'Data table'],
     ],
   ],
-  ['Editor', [['cat', 'Syncat (status-bar cat)']]],
+  [
+    'Editor',
+    [
+      ['cat', 'Syncat (status-bar cat)'],
+      ['ghost-pin', 'The ghost’s pin'],
+    ],
+  ],
 ]

@@ -95,6 +95,8 @@ describe('typing renders only the editor', () => {
       await typeNext()
       // The race is on once the ghost's box is in the editor (its layer loads on demand).
       await expect.poll(() => document.querySelector('.ghost-caret')).not.toBeNull()
+      // The pin is never a bare bar (it would be your caret's shape): its head is always on it.
+      expect(document.querySelector('.ghost-caret > .ghost-head path')?.getAttribute('d')).toBeTruthy()
       const w = window as Recorded
       w.__renders = []
       for (let i = 0; i < 20 && document.querySelector('.code .cur'); i++) await typeNext()
