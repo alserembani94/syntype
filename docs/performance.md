@@ -96,6 +96,9 @@ Racing a ghost (`docs/design-system.md`, "Ghost") adds one element that moves on
 | After, ghost off | 4.86 ms | 26.9 | 0.40 ms (201) | 0.055 ms |
 | After, racing a ghost | 5.48 ms | 27.9 | 0.48 ms (399) | 0.050 ms |
 | After review: reads before writes | 5.40 ms | 27.9 | 0.48 ms (303) | 0.050 ms |
+| The pin, 2 December (box and pin measured back to back, two runs each) | box 5.93–7.50, pin 6.41–6.74 ms | 27.9 both | 0.50–0.69 / 0.55–0.57 ms (303) | 0.06–0.08 ms |
+
+The pin (a bar with a head) replaced the dashed box at the same cost: the counts are identical, and the timings, which swing by up to 2 ms between runs on this container, overlap.
 
 - **Ghost off** costs nothing measurable: its code isn't loaded, and the status bar gains a button that doesn't change while you type.
 - **First load:** 140.2 → 143.0 KB of JavaScript (gzip; budget 145). What stays in it is what shows with the ghost off: the status-bar control's placeholder, the hook that finds a ghost (`useGhost`, which loads the rest), the choice and race wording, and the results line. The replay, the ghost's caret, its sources and its menu load on demand. 2.0 KB of the budget is left. (`indexAt`, the timeline search the ghost shares with replays, lives in `src/lib/timeline.ts` so importing it doesn't pull the replay engine into the first load: that cost 3.9 KB when it did.)
