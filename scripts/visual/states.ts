@@ -308,6 +308,27 @@ export const STATES: State[] = [
     signedIn: true,
     open: (p) => p.goto('/leaderboard?lang=python&length=short&snippet=clamp.py&replay=run-p01-clamppy').then(() => holdReplay(p)),
   },
+  {
+    id: 'typing-ghost',
+    area: 'Typing',
+    title: 'Racing a ghost: a board run, a few keys in',
+    open: async (p) => {
+      await p.goto('/leaderboard?lang=python&length=short&snippet=clamp.py')
+      await p
+        .getByRole('button', { name: /^Race .+’s run$/ })
+        .first()
+        .click()
+      await p
+        .locator('.statusbar')
+        .getByText(/^Ghost: .+ WPM/)
+        .waitFor()
+      for (let i = 0; i < 6; i++) {
+        const t = await p.locator('.code .cur').innerText()
+        await p.keyboard.press(t === '↵' ? 'Enter' : t === ' ' ? 'Space' : t)
+      }
+      await p.locator('.ghost-caret').waitFor({ state: 'attached' })
+    },
+  },
 
   // ——— Pages ———
   {

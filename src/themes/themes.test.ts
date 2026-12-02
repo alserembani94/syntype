@@ -322,7 +322,8 @@ describe.each(THEMES.filter((t) => t.id !== SYSTEM_THEME).map((t) => [t.name, t]
     expect(hints.length).toBeGreaterThan(0)
     for (const r of hints) {
       expect(r.ratio, r.name).toBeGreaterThanOrEqual(r.need)
-      if (theme.vision) expect(r.seenRatio, `${r.name} (as seen)`).toBeGreaterThanOrEqual(r.need)
+      // As its audience sees it, for a colour-vision theme; as everyone sees it, otherwise.
+      expect(r.seenRatio ?? r.ratio, `${r.name} (as seen)`).toBeGreaterThanOrEqual(r.need)
     }
   })
 })

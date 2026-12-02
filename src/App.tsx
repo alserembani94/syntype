@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { aidNames } from './lib/aids'
+import { aidNames, aidsOf } from './lib/aids'
 import { pickSnippet } from './languages/snippets'
 import { CATALOG, languageInfo, loadedLanguage, loadLanguage } from './languages/catalog'
 import { settingsOf, type Language, type Snippet, type SnippetLength } from './languages/types'
@@ -378,15 +378,23 @@ export default function App() {
       () => turn === switching.current && toast.show(`${languageInfo(id).name} couldn’t be loaded. Check your connection and try again.`, { tone: 'error' }),
     )
   }
-  /** From My runs: type exactly this snippet, switching language and length to match it. */
-  const typeSnippet = (id: string, name: string) =>
+  /**
+   * From My runs or a board: type exactly this snippet, switching language and length to match it.
+   * `race` races one board run as the ghost, with that run's typing aids, so it's a fair race.
+   */
+  const typeSnippet = (id: string, name: string, race?: { runId: string; aids: string }) =>
     whenLoaded(id, (lang) => {
       const target = lang.snippets.find((x) => x.name === name)
       if (!target) return
       setLanguageId(lang.id)
       writeSetting('language', lang.id)
       setLengthNow(target.length)
-      start(target, { languageId: lang.id })
+      const raceAids = race ? aidsOf(race.aids) : undefined
+      if (raceAids) {
+        setAids(raceAids)
+        for (const k of ['autoIndent', 'autoClose', 'autocomplete'] as const) writeSetting(k, raceAids[k])
+      }
+      start(target, { languageId: lang.id, aids: raceAids, race: race?.runId ?? null })
       setView('type')
       navigate('push', lang, 'type')
       requestAnimationFrame(focusInput)
@@ -470,7 +478,17 @@ export default function App() {
 
   // The views behind the header (src/routes.ts), each with what it needs from the app.
   const views: Record<Exclude<View, 'type'>, () => ReactNode> = {
-    board: () => <ROUTES.board.Component language={languageId} length={length} onLanguage={changeLanguage} onLength={changeLength} player={player.player} onType={typeSnippet} />,
+    board: () => (
+      <ROUTES.board.Component
+        language={languageId}
+        length={length}
+        onLanguage={changeLanguage}
+        onLength={changeLength}
+        player={player.player}
+        onType={typeSnippet}
+        onRace={(lang, name, runId, raceAids) => typeSnippet(lang, name, { runId, aids: raceAids })}
+      />
+    ),
     runs: () => (
       <ROUTES.runs.Component
         history={runHistory}

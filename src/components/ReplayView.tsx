@@ -3,7 +3,7 @@ import { settingsOf, type Language, type Snippet } from '../languages/types'
 import { isEngineVersion, type LogEntry, type SnippetRules, type TypingAids } from '../lib/runcore'
 import { buildReplay, frameAt, type Replay } from '../lib/replay'
 import { duration, speed as runSpeed } from '../lib/format'
-import { PauseIcon, PlayIcon, XIcon } from 'lucide-react'
+import { GhostIcon, PauseIcon, PlayIcon, XIcon } from 'lucide-react'
 import { Choice } from '@/components/composites/choices'
 import { Crumbs } from '@/components/composites/crumbs'
 import { Tip } from '@/components/composites/tip'
@@ -25,12 +25,14 @@ interface Props {
   /** Who typed it, on a leaderboard. */
   by?: string
   onClose: () => void
+  /** Race this run (a board's, on today's snippet): type it with the run as the ghost. */
+  onRace?: () => void
 }
 
 const SPEEDS = (['0.5', '1', '2', '4'] as const).map((s) => ({ id: s, label: `${s}×` }))
 
 /** Plays a run back in the editor at its own pace, mistakes and all. */
-export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onClose }: Props) {
+export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onClose, onRace }: Props) {
   const [replay, setReplay] = useState<Replay | null | 'missing' | 'newer'>(null)
   const loadRef = useRef(loadLog)
   const { aids, engine } = run
@@ -97,12 +99,20 @@ export function ReplayView({ lang, snippet, run, rules, loadLog, crumbs, by, onC
     <section className="grid min-w-0 gap-4" aria-labelledby="replay-title">
       <ViewHead
         action={
-          <Tip label="Close the replay" shortcut="Esc">
-            <Button variant="outline" onPress={onClose}>
-              <XIcon />
-              Close
-            </Button>
-          </Tip>
+          <div className="flex flex-wrap gap-2">
+            {onRace && (
+              <Button onPress={onRace}>
+                <GhostIcon />
+                Race this run
+              </Button>
+            )}
+            <Tip label="Close the replay" shortcut="Esc">
+              <Button variant="outline" onPress={onClose}>
+                <XIcon />
+                Close
+              </Button>
+            </Tip>
+          </div>
         }
       >
         <Crumbs

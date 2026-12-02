@@ -97,7 +97,8 @@ describe('typing renders only the editor', () => {
     expect({ header: count('header'), settings: count('settings') }).toEqual({ header: 0, settings: 0 })
     expect(document.querySelector('.ghost-caret')).not.toBeNull()
     while (document.querySelector('.code .cur')) await typeNext()
-    await expect.element(page.getByRole('status').filter({ hasText: /your best/ })).toBeInTheDocument()
+    // Won or lost: "You beat your best by …" or "Your best was … faster".
+    await expect.element(page.getByRole('status').filter({ hasText: /your best/i })).toBeInTheDocument()
 
     // Both runs pressed the same keys; the ghost added nothing to the second one's log (S17).
     const history = (await openHistory())!

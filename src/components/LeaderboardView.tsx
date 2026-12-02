@@ -19,7 +19,7 @@ import { rulesOf } from '../lib/snippetfiles'
 import { whenPlayed } from '../lib/format'
 import { ReplayView } from './ReplayView'
 import { LanguagePicker } from './LanguagePicker'
-import { FlagIcon, PlayIcon } from 'lucide-react'
+import { FlagIcon, GhostIcon, PlayIcon } from 'lucide-react'
 import { Choice, Toggles } from '@/components/composites/choices'
 import { Crumbs } from '@/components/composites/crumbs'
 import { DataTable, DataTableBody, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/composites/data-table'
@@ -58,6 +58,8 @@ interface Props {
   /** The signed-in player, for "You" and reports. */
   player: Player | null
   onType: (language: string, snippet: string) => void
+  /** Race this run: type its snippet with its typing aids, with the run as the ghost (once). */
+  onRace: (language: string, snippet: string, runId: string, aids: string) => void
   /** On the site: keep the board's place in the address (/leaderboard?lang=…), so Back and links work. */
   inAddress?: boolean
 }
@@ -79,7 +81,7 @@ const ADDRESS: AddressSpec<Own> = {
   },
 }
 
-export function LeaderboardView({ language, length, onLanguage, onLength, player, onType, inAddress = true }: Props) {
+export function LeaderboardView({ language, length, onLanguage, onLength, player, onType, onRace, inAddress = true }: Props) {
   // Names and snippet lists: the index arrives with this view, out of the first load. A snippet's
   // board and a replay load their language in full.
   const languages = LANGUAGE_INDEX
@@ -88,7 +90,7 @@ export function LeaderboardView({ language, length, onLanguage, onLength, player
   // A snippet's board fingerprints the snippet's text, so it needs the language in full.
   const { language: full, failed } = useLanguage(place.snippet && !place.replay ? lang.id : null)
 
-  if (place.replay) return <BoardReplayView runId={place.replay} admin={place.admin} onClose={() => go({ replay: null, admin: false }, true)} />
+  if (place.replay) return <BoardReplayView runId={place.replay} admin={place.admin} onClose={() => go({ replay: null, admin: false }, true)} onRace={onRace} />
   if (place.snippet && !full) return <LanguageLoading name={lang.name} failed={failed} onBack={() => go({ snippet: null, version: null, aids: 'any' }, true)} />
   if (place.snippet && full) {
     return (
@@ -102,6 +104,7 @@ export function LeaderboardView({ language, length, onLanguage, onLength, player
         onBack={() => go({ snippet: null, version: null, aids: 'any' }, true)}
         onReplay={(id) => go({ replay: id }, true)}
         onType={() => onType(lang.id, place.snippet!)}
+        onRace={(r) => onRace(lang.id, place.snippet!, r.runId, r.aids)}
       />
     )
   }
@@ -245,6 +248,7 @@ function SnippetBoard({
   onBack,
   onReplay,
   onType,
+  onRace,
 }: {
   lang: Language
   name: string
@@ -255,6 +259,7 @@ function SnippetBoard({
   onBack: () => void
   onReplay: (runId: string) => void
   onType: () => void
+  onRace: (row: BoardRow) => void
 }) {
   const snippet = lang.snippets.find((s) => s.name === name)
   // The board's fingerprint: the snippet's current text, or an archived version's.
@@ -360,7 +365,7 @@ function SnippetBoard({
                 <DataTableHead numeric>Accuracy</DataTableHead>
                 <DataTableHead className="max-sm:hidden">Typing aids</DataTableHead>
                 <DataTableHead className="max-sm:hidden">When</DataTableHead>
-                <DataTableHead>Replay</DataTableHead>
+                <DataTableHead>{archived ? 'Replay' : 'Replay or race'}</DataTableHead>
                 <DataTableHead>
                   <span className="sr-only">Report</span>
                 </DataTableHead>
@@ -368,7 +373,15 @@ function SnippetBoard({
             </DataTableHeader>
             <DataTableBody>
               {board?.rows.map((r) => (
-                <Row key={r.runId} row={r} mine={r.player.id === player?.id} canReport={!!player?.name && r.player.id !== player.id} onReplay={onReplay} onReported={onReported} />
+                <Row
+                  key={r.runId}
+                  row={r}
+                  mine={r.player.id === player?.id}
+                  canReport={!!player?.name && r.player.id !== player.id}
+                  onReplay={onReplay}
+                  onRace={archived ? undefined : onRace}
+                  onReported={onReported}
+                />
               ))}
               {mine && !inTop && (
                 <>
@@ -380,7 +393,7 @@ function SnippetBoard({
                         : '⋯'}
                     </DataTableCell>
                   </DataTableRow>
-                  <Row row={mine} mine canReport={false} onReplay={onReplay} onReported={onReported} />
+                  <Row row={mine} mine canReport={false} onReplay={onReplay} onRace={archived ? undefined : onRace} onReported={onReported} />
                 </>
               )}
             </DataTableBody>
@@ -392,7 +405,23 @@ function SnippetBoard({
   )
 }
 
-function Row({ row: r, mine, canReport, onReplay, onReported }: { row: BoardRow; mine: boolean; canReport: boolean; onReplay: (id: string) => void; onReported: () => void }) {
+/** A board row. Its replay and race links sit side by side, so each is at least 24 px tall (min-h-6; WCAG 2.5.8). */
+function Row({
+  row: r,
+  mine,
+  canReport,
+  onReplay,
+  onRace,
+  onReported,
+}: {
+  row: BoardRow
+  mine: boolean
+  canReport: boolean
+  onReplay: (id: string) => void
+  /** Missing on an archived board: its snippet can't be typed any more. */
+  onRace?: (row: BoardRow) => void
+  onReported: () => void
+}) {
   return (
     <DataTableRow className={cn(mine && 'bg-accent/60')} data-mine={mine || undefined}>
       <DataTableCell numeric className="text-muted-foreground">
@@ -414,10 +443,20 @@ function Row({ row: r, mine, canReport, onReplay, onReported }: { row: BoardRow;
       <DataTableCell className="max-sm:hidden">{whenPlayed(r.finishedAt)}</DataTableCell>
       <DataTableCell>
         {r.hasLog ? (
-          <Button variant="link" size="sm" className="h-auto p-0" aria-label={`Replay ${r.player.name}’s run`} onPress={() => onReplay(r.runId)}>
-            <PlayIcon className="fill-current" />
-            replay
-          </Button>
+          <span className="inline-flex flex-wrap items-center gap-x-3">
+            <Button variant="link" size="sm" className="h-auto min-h-6 p-0" aria-label={`Replay ${r.player.name}’s run`} onPress={() => onReplay(r.runId)}>
+              <PlayIcon className="fill-current" />
+              replay
+            </Button>
+            {onRace && (
+              <Tip label="Type this snippet with this run as your ghost">
+                <Button variant="link" size="sm" className="h-auto min-h-6 p-0" aria-label={`Race ${r.player.name}’s run`} onPress={() => onRace(r)}>
+                  <GhostIcon />
+                  race
+                </Button>
+              </Tip>
+            )}
+          </span>
         ) : (
           <Tip label="Replays are kept for each board’s top 20">
             <Button
@@ -471,7 +510,17 @@ function LanguageLoading({ name, failed, onBack }: { name: string; failed: boole
   )
 }
 
-function BoardReplayView({ runId, admin, onClose }: { runId: string; admin: boolean; onClose: () => void }) {
+function BoardReplayView({
+  runId,
+  admin,
+  onClose,
+  onRace,
+}: {
+  runId: string
+  admin: boolean
+  onClose: () => void
+  onRace: (language: string, snippet: string, runId: string, aids: string) => void
+}) {
   const [data, setData] = useState<{ id: string; replay: BoardReplay } | { id: string; error: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -526,6 +575,12 @@ function BoardReplayView({ runId, admin, onClose }: { runId: string; admin: bool
       crumbs={['Leaderboards', parts.lang.name, parts.snippet.name]}
       by={replay.player.name}
       onClose={onClose}
+      // Only a run on the snippet as it is today can be raced (an archived board's can't).
+      onRace={
+        !admin && parts.lang.snippets.some((s) => s.name === parts.snippet.name && s.code === parts.snippet.code)
+          ? () => onRace(parts.lang.id, parts.snippet.name, runId, replay.aids)
+          : undefined
+      }
     />
   )
 }

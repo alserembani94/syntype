@@ -275,6 +275,49 @@ export async function checkControls(): Promise<boolean> {
     await report.waitFor({ state: 'detached' })
     check('report: Esc closes it and focus returns to the flag', await eventually(() => flag.evaluate((el) => el === document.activeElement)))
 
+    // The ghost (docs/rounds/2026-12-02-ghost.md): the status-bar menu by keyboard, and racing a board run.
+    await q.goto(`${BASE}/python`)
+    const ghostButton = q.getByRole('button', { name: /^Ghost: off/ })
+    await ghostButton.focus()
+    await q.keyboard.press('Enter')
+    await q.getByRole('menu').waitFor()
+    check('ghost: the status-bar button opens a menu of Off, Your best and The leader', (await q.getByRole('menuitemradio').count()) === 3)
+    await q.keyboard.press('Escape')
+    await q.getByRole('menu').waitFor({ state: 'detached' })
+    check('ghost: Esc closes it and focus returns to the button', await eventually(() => ghostButton.evaluate((el) => el === document.activeElement)))
+    await ghostButton.focus()
+    await q.keyboard.press('Enter')
+    await q.getByRole('menu').waitFor()
+    await q.getByRole('menuitemradio', { name: 'The leader' }).click()
+    await q.getByRole('menu').waitFor({ state: 'detached' })
+    check(
+      'ghost: choosing The leader shows who you’d race (or why not)',
+      await eventually(async () => /^Ghost: (?!off|loading)/.test(await q.getByRole('button', { name: /^Ghost:/ }).innerText())),
+    )
+    await q.locator('#type-input').focus()
+    await q.keyboard.press('Control+k')
+    await q.keyboard.press('g')
+    check('ghost: Ctrl+K, then G cycles it (The leader → Off)', await eventually(async () => (await q.getByRole('button', { name: /^Ghost: off/ }).count()) === 1))
+    await q.goto(`${BASE}/leaderboard?lang=python&length=short&snippet=clamp.py`)
+    // The rows whose keys were kept offer "race"; the first one's player is the ghost.
+    const race = q.getByRole('button', { name: /^Race .+’s run$/ }).first()
+    const racer = ((await race.getAttribute('aria-label')) ?? '').replace(/^Race (.+)’s run$/, '$1')
+    await race.click()
+    check('race: a board row’s “race” opens its snippet', await eventually(async () => (await q.locator('.tab').innerText()).includes('clamp.py')))
+    check('race: … with that run as the ghost', await eventually(async () => (await q.locator('.statusbar').innerText()).includes(`Ghost: ${racer} · `)), racer)
+    await typeNext(q, 3)
+    check('race: the ghost’s caret races beside you', await eventually(async () => (await q.locator('.ghost-caret').count()) === 1))
+    await q.goto(`${BASE}/leaderboard?lang=python&length=short&snippet=clamp.py&replay=run-p01-clamppy`)
+    await q.getByRole('button', { name: 'Race this run' }).click()
+    check(
+      'race: a replay’s “Race this run” does the same',
+      await eventually(async () => /Ghost: .+ · \d+ WPM/.test(await q.locator('.statusbar').innerText())),
+      await q
+        .locator('.statusbar')
+        .innerText()
+        .catch(() => q.url()),
+    )
+
     // A sign-in problem shows as an error toast that stays until dismissed.
     await q.goto(`${BASE}/python?signin=expired`)
     const alert = q.locator('[data-slot="toast"][data-tone="error"]')
