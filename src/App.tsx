@@ -43,6 +43,14 @@ import { applyCodeFont, knownCodeFont } from './lib/fonts'
 import { applyTheme, getTheme, loadTheme, saveTheme } from './themes'
 import { languageFromPath } from './seo/site'
 import { Results } from './components/Results'
+import { GhostStatus } from './components/GhostStatus'
+import { useGhost } from './hooks/useGhost'
+import { raceResult, type PlayerClock } from './lib/ghost'
+import { nextGhost, type GhostChoice } from './lib/ghostChoice'
+import type { GhostWanted } from './lib/ghostSource'
+import type { RacedGhost, RunRecord } from './lib/runlog'
+// The ghost in the editor: fetched only when a ghost is raced.
+const GhostLayer = lazy(() => import('./components/GhostLayer').then((m) => ({ default: m.GhostLayer })))
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
 
@@ -91,6 +99,10 @@ export default function App() {
   // The typing aids, as one object: it stays the same object while typing, so the memoised
   // settings row never redraws for it.
   const [aids, setAids] = useState(savedAids)
+  // The ghost to race (off by default; the status bar, Settings and Ctrl/⌘+K, then G choose it),
+  // and one board run raced this time instead ("race this run"), until the next snippet.
+  const [ghostChoice, setGhostChoice] = useSetting('ghost')
+  const [raceRun, setRaceRun] = useState<string | null>(null)
   const [firstSnippet] = useState(() => pickSnippet(language.snippets, length))
   // Only the first render's options are used; later snippets get theirs from start().
   const [firstOptions] = useState(() => runOptions(firstSnippet, languageId, aids))
@@ -98,6 +110,17 @@ export default function App() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const focusInput = useCallback(() => inputRef.current?.focus({ preventScroll: true }), [])
   const { run, phase, snippet } = state
+
+  // The ghost is chosen before a run: what's asked for while typing waits for the next one. It's
+  // found again after each saved run (`saved`), so a new best is the next run's ghost, but only
+  // between runs: the results screen keeps the ghost that was raced.
+  const [saved, setSaved] = useState(0)
+  const wantedKey = raceRun ? `run:${raceRun}` : ghostChoice
+  const [locked, setLocked] = useState({ key: wantedKey, saved })
+  // Adjusted while rendering (React's pattern for state that follows other state), not in an effect.
+  if (phase === 'ready' && (locked.key !== wantedKey || locked.saved !== saved)) setLocked({ key: wantedKey, saved })
+  const racingRun = locked.key.startsWith('run:')
+  const wanted: GhostWanted = racingRun ? { runId: locked.key.slice(4) } : (locked.key as GhostChoice)
 
   const result = useMemo(() => (phase === 'done' ? summarize(run, elapsed, state.samples, state.pausedMs / 1000) : null), [phase, run, elapsed, state.samples, state.pausedMs])
 
@@ -108,6 +131,22 @@ export default function App() {
   const [player, setPlayer] = useState<{ player: Player | null; siteKey: string | null }>({ player: null, siteKey: null })
   const onPlayer = useCallback((p: Player | null, siteKey: string | null) => setPlayer({ player: p, siteKey }), [])
   const submission = useSubmission(player.player, player.siteKey, state, runHistory)
+  // A run saved: on to the leaderboard, and the next run's ghost is looked for again.
+  const { submit } = submission
+  const onRecorded = useCallback(
+    (id: number, record: RunRecord) => {
+      submit(id, record)
+      setSaved((n) => n + 1)
+    },
+    [submit],
+  )
+  const ghostFound = useGhost(wanted, language, snippet, aids, runHistory, onSite, locked.saved)
+  const { ghost } = ghostFound
+  // How the race went, once the run is done: on the results screen, and kept with the run on this device.
+  const raced = useMemo<RacedGhost | null>(
+    () => (result && ghost ? { kind: ghost.kind, who: ghost.who, wpm: ghost.wpm, ...raceResult(ghost.track, result.seconds * 1000) } : null),
+    [result, ghost],
+  )
   // Recording the run, its personal best and the cat's cheer (src/hooks/useRunOutcome.ts).
   const { isBest, best, cheer } = useRunOutcome({
     state,
@@ -119,18 +158,50 @@ export default function App() {
     // Account settings can delete the account with this device's runs, without leaving the typing
     // view: closing it reads history again, as coming back from My runs or Settings does.
     active: view === 'type' && overlay !== 'account',
-    onRecorded: submission.submit,
+    onRecorded: onRecorded,
+    raced,
   })
 
+  // Where the player is, for the ghost's animation frames: kept current here, read there, so
+  // the ghost never makes anything render (docs/performance.md).
+  const playerRef = useRef<PlayerClock>({ pos: 0, phase: 'ready', startedAt: 0, pausedAt: 0, pausedMs: 0 })
+  useLayoutEffect(() => {
+    playerRef.current = { pos: run.pos, phase, startedAt: state.startedAt, pausedAt: state.pausedAt, pausedMs: state.pausedMs }
+  })
+  const gapRef = useRef<HTMLSpanElement>(null)
+  const track = ghost?.track ?? null
+  // Stable while the ghost and the caret setting stay the same, so the memoised CodeView isn't redrawn for it.
+  const renderGhost = useMemo(
+    () =>
+      track
+        ? (code: React.RefObject<HTMLPreElement | null>, scroller: React.RefObject<HTMLDivElement | null>) => (
+            <Suspense fallback={null}>
+              <GhostLayer track={track} codeRef={code} scrollerRef={scroller} player={playerRef} gapRef={gapRef} glide={smoothCaret} />
+            </Suspense>
+          )
+        : undefined,
+    [track, smoothCaret],
+  )
+
+  /** Starts a snippet. A board run raced ("race this run") lasts until another snippet starts; a retry keeps it. */
   const start = useCallback(
-    (s: Snippet, changes: { languageId?: string; aids?: TypingAids } = {}) => {
+    (s: Snippet, changes: { languageId?: string; aids?: TypingAids; race?: string | null } = {}) => {
+      setRaceRun(changes.race ?? null)
       loadSnippet(s, runOptions(s, changes.languageId ?? languageId, changes.aids ?? aids))
       focusInput()
     },
     [languageId, aids, loadSnippet, focusInput],
   )
   const next = useCallback(() => start(pickSnippet(language.snippets, length, snippet.name)), [start, language, length, snippet.name])
-  const retry = useCallback(() => start(snippet), [start, snippet])
+  const retry = useCallback(() => start(snippet, { race: raceRun }), [start, snippet, raceRun])
+  /** From the status bar or the shortcut: a new choice, which also ends racing a board run. */
+  const chooseGhost = useCallback(
+    (c: GhostChoice) => {
+      setRaceRun(null)
+      setGhostChoice(c)
+    },
+    [setGhostChoice],
+  )
 
   // Ctrl/⌘+K was pressed: the next key completes the two-step shortcut (or cancels it).
   // The ref is what the key handler reads; the state shows the hint.
@@ -175,6 +246,7 @@ export default function App() {
     openLanguage: () => setOverlay('language'),
     openTheme: () => setOverlay('theme'),
     openSettings: () => showView('settings'),
+    cycleGhost: () => chooseGhost(nextGhost(ghostChoice, onSite)),
     next,
     retry,
     type,
@@ -518,6 +590,7 @@ export default function App() {
                   highlight={language.highlight}
                   onNext={next}
                   onRetry={retry}
+                  race={raced}
                   leaderboard={submission.view}
                   onResubmit={submission.retry}
                 />
@@ -534,6 +607,7 @@ export default function App() {
                   smoothCaret={smoothCaret}
                   overlay={cover}
                   touch={isTouch()}
+                  ghost={renderGhost}
                 />
               )}
 
@@ -544,6 +618,16 @@ export default function App() {
                 <span style={{ minWidth: `${counterWidths.chars}ch` }}>
                   {run.pos} / {run.chars.length} chars
                 </span>
+                <GhostStatus
+                  phase={phase}
+                  choice={ghostChoice}
+                  racingRun={racingRun}
+                  found={ghostFound}
+                  online={onSite}
+                  onChoice={chooseGhost}
+                  gapRef={gapRef}
+                  shortcut={shortcutText('ghost')}
+                />
                 {cat && (
                   <Suspense fallback={<span className="cat-lane" />}>
                     <Cat phase={phase} paused={cover === 'paused'} cheer={cheer} />

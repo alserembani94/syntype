@@ -38,6 +38,24 @@ export interface RunRecord {
   /** The engine version the log was typed with (runcore.ts, ENGINE_VERSION); replays use its behaviour. */
   engine: number
   log: LogEntry[]
+  /**
+   * The ghost this run raced, and how the race went. Kept only on this device, in local history:
+   * the leaderboard is sent named fields (src/lib/submit.ts), never this.
+   */
+  ghost?: RacedGhost
+}
+
+/** A race against a ghost, as it ended (docs/rounds/2026-12-02-ghost.md, S10, S16). */
+export interface RacedGhost {
+  kind: 'best' | 'leader' | 'run'
+  /** "your best", or the player whose run it was. */
+  who: string
+  /** The ghost's speed. */
+  wpm: number
+  /** Finished first (a tie counts). */
+  won: boolean
+  /** By how many seconds. */
+  seconds: number
 }
 
 /** What the engine needs from the snippet's language, as today's language rules give it. */

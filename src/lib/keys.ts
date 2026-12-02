@@ -37,6 +37,8 @@ export interface KeyActions {
   openLanguage(): void
   openTheme(): void
   openSettings(): void
+  /** The next ghost to race: off, your best, the leader (Ctrl/⌘+K, then G). */
+  cycleGhost(): void
   next(): void
   retry(): void
   type(ch: string): void
@@ -71,6 +73,8 @@ export function handleKey(e: KeyEventLike, s: KeyState, a: KeyActions): void {
     else if (command === 'language') a.openLanguage()
     else if (command === 'theme') a.openTheme()
     else if (command === 'settings') a.openSettings()
+    // The ghost is chosen before a run: once typing has started, the race is set.
+    else if (command === 'ghost' && s.typing && s.phase === 'ready') a.cycleGhost()
     // 'chordCancel': the key that cancelled is swallowed, as VS Code does.
     return
   }

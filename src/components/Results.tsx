@@ -11,7 +11,9 @@ import { Kbd } from '@/components/ui/kbd'
 import { Toggle } from '@/components/ui/toggle'
 import { Tip } from '@/components/composites/tip'
 import { cn } from '@/lib/utils'
-import { InfoIcon } from 'lucide-react'
+import { GhostIcon, InfoIcon } from 'lucide-react'
+import { raceText } from '../lib/ghostChoice'
+import type { RacedGhost } from '../lib/runlog'
 import type { ShareScore } from '../lib/shareImage'
 
 /** Loaded when someone shares, never with the typing screen. */
@@ -48,6 +50,8 @@ interface Props {
   /** What happened on the leaderboard, for signed-in players. */
   leaderboard?: SubmitView | null
   onResubmit?: () => void
+  /** The ghost this run raced, and how it went (docs/rounds/2026-12-02-ghost.md, S10). */
+  race?: RacedGhost | null
 }
 
 const keyLabel = (c: string) => (c === '\n' ? 'enter' : c === ' ' ? 'space' : c)
@@ -73,7 +77,7 @@ const ICONS = {
   share: 'M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
 }
 
-export function Results({ result: r, isBest, info, run, highlight, onNext, onRetry, leaderboard, onResubmit }: Props) {
+export function Results({ result: r, isBest, info, run, highlight, onNext, onRetry, leaderboard, onResubmit, race }: Props) {
   const nextRef = useRef<HTMLButtonElement>(null)
   const [reviewing, setReviewing] = useState(false)
   // The best is read when the run starts; after a very short run it can arrive once this screen is
@@ -153,6 +157,13 @@ export function Results({ result: r, isBest, info, run, highlight, onNext, onRet
         </div>
       </div>
 
+      {race && (
+        // Announced politely, once, as the results appear (S10, S19).
+        <p className={cn('m-0 -mt-2 flex items-center gap-2 text-sm', race.won ? 'font-semibold text-success' : 'text-muted-foreground')} role="status">
+          <GhostIcon className="size-4 shrink-0" aria-hidden="true" />
+          {raceText(race)}
+        </p>
+      )}
       {leaderboard && <LeaderboardLine view={leaderboard} onResubmit={onResubmit} />}
 
       <dl

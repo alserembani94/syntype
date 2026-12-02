@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { tokenize } from '../lib/tokenize'
 import type { Run } from '../lib/engine'
 import type { HighlightRules } from '../languages/types'
@@ -28,6 +28,11 @@ interface Props {
   markSuggested?: boolean
   /** The number of the first line shown (a window of a longer snippet, as in Settings' preview). */
   firstLine?: number
+  /**
+   * A ghost to race (GhostLayer), given the code and its scroller: drawn over the letters and kept
+   * out of this component's renders. Keep the function stable, or CodeView renders on every change.
+   */
+  ghost?: (code: RefObject<HTMLPreElement | null>, scroller: RefObject<HTMLDivElement | null>) => ReactNode
 }
 
 /** Kept in the hidden textarea so a mobile Backspace still fires an input event. */
@@ -53,6 +58,7 @@ export const CodeView = memo(function CodeView({
   smoothCaret = false,
   markSuggested = false,
   firstLine = 1,
+  ghost,
 }: Props) {
   const readOnly = !inputRef
   const classes = useMemo(() => tokenize(code, highlight), [code, highlight])
@@ -200,6 +206,7 @@ export const CodeView = memo(function CodeView({
           </span>
         </button>
       )}
+      {ghost?.(codeRef, scrollerRef)}
       {suggest && !overlay && <SuggestBox suggest={suggest} editorRef={editorRef} scrollerRef={scrollerRef} codeRef={codeRef} onAccept={onAccept} />}
     </div>
   )

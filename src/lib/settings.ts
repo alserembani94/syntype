@@ -11,6 +11,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { isSnippetLength, type SnippetLength } from '../languages/types'
 import type { CodeSize } from './fonts'
+import { GHOST_CHOICES, type GhostChoice } from './ghostChoice'
 import { load, save } from './storage'
 
 /** Personal bests keyed by "languageId:length", plus a suffix for each assist that was on. */
@@ -54,6 +55,8 @@ const SETTINGS = {
   smoothCaret: define({ default: true, parse: bool }),
   /** The status-bar cat (Settings). */
   cat: define({ default: true, parse: bool }),
+  /** The ghost to race (docs/rounds/2026-12-02-ghost.md): off by default. */
+  ghost: define<GhostChoice>({ default: 'off', parse: (v) => (GHOST_CHOICES.includes(v as GhostChoice) ? (v as GhostChoice) : undefined) }),
   /** The code font's id (src/lib/fonts.ts checks it's a known font). */
   codeFont: define<string>({ default: 'jetbrains-mono', parse: string }),
   codeSize: define<CodeSize>({ default: 'medium', parse: (v) => (CODE_SIZE_IDS.includes(v as CodeSize) ? (v as CodeSize) : undefined) }),

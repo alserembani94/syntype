@@ -15,10 +15,7 @@ import { fingerprint, isEngineVersion, LEGACY_ENGINE, type LogEntry, type Typing
 import { rulesOf } from './snippetfiles'
 import { MIN_ACCURACY_FOR_BEST } from './stats'
 import { ghostTrack, type GhostTrack } from './ghost'
-
-/** The saved choice (the `ghost` setting). */
-export type GhostChoice = 'off' | 'best' | 'leader'
-export const GHOST_CHOICES: GhostChoice[] = ['off', 'best', 'leader']
+import type { GhostChoice } from './ghostChoice'
 
 /** What to race this time: the saved choice, or one run from a board ("race this run"). */
 export type GhostWanted = GhostChoice | { runId: string }

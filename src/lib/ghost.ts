@@ -62,3 +62,16 @@ export function raceResult(track: GhostTrack, ms: number): { won: boolean; secon
   const diff = Math.round(track.duration - ms) / 1000
   return { won: diff >= 0, seconds: Math.abs(diff) }
 }
+
+/** Where the player is: kept current by the app on every render, read here every frame. */
+export interface PlayerClock {
+  pos: number
+  phase: 'ready' | 'running' | 'done'
+  startedAt: number
+  /** 0 while running; when the clock stopped, while paused. */
+  pausedAt: number
+  pausedMs: number
+}
+
+/** Milliseconds of typing so far, pauses removed: the ghost's clock runs on the player's. */
+export const typingMs = (p: PlayerClock, now: number) => (p.phase === 'ready' ? 0 : Math.max(0, (p.pausedAt || now) - p.startedAt - p.pausedMs))

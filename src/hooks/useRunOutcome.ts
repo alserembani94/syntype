@@ -16,7 +16,7 @@ import type { Language, SnippetLength } from '../languages/types'
 import { bestSource, type Before } from '../lib/bests'
 import type { History } from '../lib/history'
 import type { TypingAids } from '../lib/runcore'
-import { recordRun, type RunRecord } from '../lib/runlog'
+import { recordRun, type RacedGhost, type RunRecord } from '../lib/runlog'
 import { MIN_ACCURACY_FOR_BEST, type Result } from '../lib/stats'
 import type { TestState } from '../lib/typing'
 import type { Cheer } from '../components/Cat'
@@ -36,9 +36,11 @@ interface Options {
   active: boolean
   /** Called once the run is recorded (and saved, where history is kept): sends it to the leaderboard. */
   onRecorded: (runId: number, record: RunRecord) => void
+  /** The ghost the finished run raced, and how it went: kept with the run on this device only. */
+  raced?: RacedGhost | null
 }
 
-export function useRunOutcome({ state, result, language, length, aids, history, active, onRecorded }: Options) {
+export function useRunOutcome({ state, result, language, length, aids, history, active, onRecorded, raced = null }: Options) {
   const { phase, runId } = state
   const of = useMemo(() => ({ language: language.id, length, aids }), [language.id, length, aids])
 
@@ -71,10 +73,10 @@ export function useRunOutcome({ state, result, language, length, aids, history, 
     // recordRun needs crypto.subtle (the snippet's fingerprint): on an insecure page it rejects,
     // and the run, and so its best, isn't recorded.
     source
-      .save(recordRun(language, state, aids))
+      .save(recordRun(language, state, aids).then((record) => (raced ? { ...record, ghost: raced } : record)))
       .then((record) => onRecorded(runId, record))
       .catch((err) => console.warn('This run could not be saved to local history:', err))
-  }, [phase, runId, state, language, aids, source, onRecorded])
+  }, [phase, runId, state, language, aids, source, onRecorded, raced])
 
   const known = before?.runId === runId ? before : null
   const isBest = !!result && !!known && result.wpm > known.best && result.accuracy >= MIN_ACCURACY_FOR_BEST

@@ -150,3 +150,24 @@ describe('finding a ghost', () => {
     expect((await findGhost('leader', w, d)).note).toBe('The leader’s run can’t be raced · racing your best')
   })
 })
+
+describe('the shortcut’s order', () => {
+  it('goes off, your best, the leader, and round again; without a leaderboard it skips the leader', async () => {
+    const { nextGhost } = await import('./ghostChoice')
+    expect(['off', 'best', 'leader'].map((c) => nextGhost(c as 'off', true))).toEqual(['best', 'leader', 'off'])
+    expect(nextGhost('off', false)).toBe('best')
+    expect(nextGhost('best', false)).toBe('off')
+    expect(nextGhost('leader', false)).toBe('off')
+  })
+})
+
+describe('the race, in words', () => {
+  it('says who won and by how much', async () => {
+    const { raceText } = await import('./ghostChoice')
+    expect(raceText({ kind: 'best', who: 'your best', won: true, seconds: 2.4 })).toBe('You beat your best by 2.4 s')
+    expect(raceText({ kind: 'best', who: 'your best', won: false, seconds: 1 })).toBe('Your best was 1.0 s faster')
+    expect(raceText({ kind: 'leader', who: 'ada_l', won: false, seconds: 9.1 })).toBe('ada_l finished 9.1 s ahead')
+    expect(raceText({ kind: 'run', who: 'ada_l', won: true, seconds: 0.3 })).toBe('You beat ada_l by 0.3 s')
+    expect(raceText({ kind: 'leader', who: 'ada_l', won: true, seconds: 0 })).toBe('Dead heat with ada_l')
+  })
+})

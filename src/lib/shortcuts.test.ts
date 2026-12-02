@@ -47,6 +47,12 @@ describe('shortcuts', () => {
     expect(shortcut(press('Shift', { shiftKey: true }), true)).toBeNull()
   })
 
+  it('Ctrl or ⌘ + K, then G cycles the ghost', () => {
+    expect(shortcut(press('g'), true)).toBe('ghost')
+    expect(shortcut(press('G', { shiftKey: true }), true)).toBe('ghost')
+    expect(shortcut(press('g'), false)).toBeNull()
+  })
+
   it('leaves Alt combinations and plain letters alone', () => {
     expect(shortcut(press('Enter', { ctrlKey: true, altKey: true }), false)).toBeNull()
     expect(shortcut(press('k'), false)).toBeNull()

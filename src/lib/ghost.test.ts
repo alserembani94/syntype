@@ -70,3 +70,21 @@ describe('the race', () => {
     expect(raceResult(track, track.duration)).toEqual({ won: true, seconds: 0 })
   })
 })
+
+describe('the ghost’s clock and the gap’s words', () => {
+  it('runs on the player’s typing time: nothing before the first key, and pauses don’t count', async () => {
+    const { typingMs } = await import('./ghost')
+    const p = { pos: 0, phase: 'running' as const, startedAt: 1000, pausedAt: 0, pausedMs: 0 }
+    expect(typingMs({ ...p, phase: 'ready' }, 5000)).toBe(0)
+    expect(typingMs(p, 4000)).toBe(3000)
+    // Paused at 3000 after 500 ms paused earlier: frozen at 1500, whatever the time now.
+    expect(typingMs({ ...p, pausedAt: 3000, pausedMs: 500 }, 9000)).toBe(1500)
+  })
+
+  it('says behind, ahead or level, to a tenth of a second', async () => {
+    const { gapText } = await import('./ghostChoice')
+    expect(gapText(1.26)).toBe('1.3 s behind')
+    expect(gapText(-0.8)).toBe('0.8 s ahead')
+    expect(gapText(0.04)).toBe('level')
+  })
+})

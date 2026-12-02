@@ -8,8 +8,9 @@
  * - Ctrl/⌘+K, then T: change theme. Two steps, like VS Code's Ctrl+K Ctrl+T;
  *   the second is a plain T because browsers keep Ctrl+T for a new tab.
  * - Ctrl/⌘+, (comma): Settings, as in VS Code
+ * - Ctrl/⌘+K, then G: the ghost to race (off, your best, the leader), before a run
  */
-export type Command = 'newSnippet' | 'language' | 'theme' | 'settings' | 'chordStart' | 'chordCancel'
+export type Command = 'newSnippet' | 'language' | 'theme' | 'settings' | 'ghost' | 'chordStart' | 'chordCancel'
 
 export interface KeyLike {
   key: string
@@ -30,7 +31,8 @@ export function shortcut(e: KeyLike, chordPending: boolean): Command | null {
   const key = e.key.toLowerCase()
   if (chordPending) {
     if (MODIFIERS.has(e.key)) return null
-    return key === 't' && !e.altKey ? 'theme' : 'chordCancel'
+    if (e.altKey) return 'chordCancel'
+    return key === 't' ? 'theme' : key === 'g' ? 'ghost' : 'chordCancel'
   }
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey
   if (!mod) return null
@@ -54,11 +56,11 @@ const isMac = () => {
 export const keyLabels = () => (isMac() ? { mod: '⌘', shift: '⇧' } : { mod: 'ctrl', shift: 'shift' })
 
 /** Shortcuts written out for tooltips, e.g. "Ctrl+Shift+L" or "⌘⇧L". */
-export function shortcutText(command: 'newSnippet' | 'language' | 'theme' | 'settings'): string {
+export function shortcutText(command: 'newSnippet' | 'language' | 'theme' | 'settings' | 'ghost'): string {
   const mac = isMac()
   const mod = mac ? '⌘' : 'Ctrl+'
   if (command === 'settings') return `${mod},`
   if (command === 'newSnippet') return `${mod}${mac ? '↩' : 'Enter'}`
   if (command === 'language') return mac ? '⌘⇧L' : 'Ctrl+Shift+L'
-  return `${mod}K, then T`
+  return `${mod}K, then ${command === 'ghost' ? 'G' : 'T'}`
 }

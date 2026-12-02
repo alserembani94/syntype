@@ -31,6 +31,7 @@ function setup(state: Partial<KeyState> = {}) {
     openLanguage: vi.fn(),
     openTheme: vi.fn(),
     openSettings: vi.fn(),
+    cycleGhost: vi.fn(),
     next: vi.fn(),
     retry: vi.fn(),
     type: vi.fn(),
@@ -171,6 +172,20 @@ describe('shortcuts', () => {
     expect(second.actions.openTheme).toHaveBeenCalled()
     expect(second.actions.setChord).toHaveBeenCalledWith(false)
     expect(second.actions.type).not.toHaveBeenCalled()
+  })
+
+  it('Ctrl+K, then G cycles the ghost before a run, and does nothing once typing has started', () => {
+    const ready = setup({ chordPending: true, phase: 'ready' })
+    ready.press(key('g'))
+    expect(ready.actions.cycleGhost).toHaveBeenCalled()
+    expect(ready.actions.type).not.toHaveBeenCalled()
+    const running = setup({ chordPending: true, phase: 'running' })
+    running.press(key('g'))
+    expect(running.actions.cycleGhost).not.toHaveBeenCalled()
+    expect(running.actions.type).not.toHaveBeenCalled()
+    const elsewhere = setup({ chordPending: true, typing: false, phase: 'ready' })
+    elsewhere.press(key('g'))
+    expect(elsewhere.actions.cycleGhost).not.toHaveBeenCalled()
   })
 
   it('while the two-step shortcut waits, a modifier is part of the next key and any other key cancels', () => {
