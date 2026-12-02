@@ -97,6 +97,7 @@ Racing a ghost (`docs/design-system.md`, "Ghost") adds one element that moves on
 | After, racing a ghost | 5.48 ms | 27.9 | 0.48 ms (399) | 0.050 ms |
 
 - **Ghost off** costs nothing measurable: its code isn't loaded, and the status bar gains a button that doesn't change while you type.
+- **First load:** 140.2 → 142.3 KB of JavaScript (gzip; budget 145). What stays in it is what shows with the ghost off: the status-bar control's placeholder, the hook that finds a ghost (`useGhost`, which loads the rest), the choice and race wording, and the results line. The replay, the ghost's caret, its sources and its menu load on demand. 2.7 KB of the budget is left.
 - **Racing** adds the ghost's box (+1 element) and a style recalculation on the frames it moves. Here it moves every frame, because its run was typed at a key a frame; at human speed it moves far less often. Its loop writes the box's style only when it changed (an unchanged write still restyled, 5.72 ms per key before that fix), and never through a CSS transition. Key handling is unchanged: the ghost never makes React render (`typing-renders.browser.test.tsx` checks with a ghost on too).
 
 ## What each check costs (measured 1 December 2026)
