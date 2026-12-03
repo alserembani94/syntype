@@ -77,7 +77,18 @@ function step(lang: Language, s: TestState, a: Action): TestState {
  * language's service (when it has one) or only basic suggestions, as while the
  * service is starting.
  */
-export function play(lang: Language, snippet: Snippet, opts: { acceptSuggestions: boolean; service: boolean; aids?: Aids; typist?: Typist }) {
+export function play(
+  lang: Language,
+  snippet: Snippet,
+  opts: {
+    acceptSuggestions: boolean
+    service: boolean
+    aids?: Aids
+    typist?: Typist
+    /** Told each time Enter would take a different word, before the player presses Esc instead. */
+    onEnterTrap?: (s: TestState) => void
+  },
+) {
   const aids = opts.aids ?? ALL_AIDS
   let s = start(lang, snippet, opts.service && hasService(lang), aids)
   // Without a typist, every action happens at time 1, as the rule tests need nothing more.
@@ -136,6 +147,7 @@ export function play(lang: Language, snippet: Snippet, opts: { acceptSuggestions
       s = step(lang, s, (pendingBreaks++ % 2 === 0 ? { type: 'key', ch: '\n', now } : { type: 'move', dir: 'down', now }) as Action)
     } else if (ch === '\n' && s.suggest && enterAccepts(s)) {
       // Enter would accept a different word; someone who wants a new line presses Esc first.
+      opts.onEnterTrap?.(s)
       s = step(lang, s, { type: 'dismiss' })
     } else s = step(lang, s, { type: 'key', ch, now })
   }

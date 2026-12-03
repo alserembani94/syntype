@@ -150,7 +150,7 @@ services:
     ports:
       - "9090:9090"
   grafana:
-    image: grafana/grafana:13.3.0
+    image: grafana/grafana:13.3.1
     environment:
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
     secrets:
@@ -170,7 +170,7 @@ secrets:
 === wordpress.compose.yaml
 services:
   wordpress:
-    image: wordpress:6.9-apache
+    image: wordpress:7.1-apache
     restart: unless-stopped
     ports:
       - "8080:80"

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '.'
 import { tokenize } from '../lib/tokenize'
 import { composePack as yamlComposePack } from './yaml/completions'
+import { play } from '../test/harness'
 
 const lang = (id: string) => LANGUAGES.find((l) => l.id === id)!
 
@@ -44,17 +45,25 @@ describe('Docker Compose suggestions (S10)', () => {
   })
 })
 
-describe('Dockerfile line ends (acceptance G1)', () => {
-  it('offers no vocabulary word that lengthens a word a line ends with, so Enter there makes the new line', () => {
+describe('Dockerfile line ends (acceptance G1, G1b)', () => {
+  // Words the snippet itself typed earlier can still be taken, as in every language
+  // (docs/backlog.md, Known limits); what the language adds must not be.
+  it('never lets Enter at a line end take a keyword or a vocabulary word', () => {
     const dockerfile = lang('dockerfile')
-    const vocabulary = (dockerfile.completion?.packs ?? []).flatMap((p) => p.globals ?? []).map((i) => i.label)
-    const traps = dockerfile.snippets.flatMap((s) =>
-      s.code.split('\n').flatMap((line) => {
-        const last = /(\w+)$/.exec(line)?.[1]
-        if (!last) return []
-        return vocabulary.filter((w) => w !== last && w.toLowerCase().startsWith(last.toLowerCase())).map((w) => `${s.name}: "${line.trim()}" offers ${w}`)
-      }),
-    )
+    const own = new Set([...dockerfile.highlight.keywords, ...(dockerfile.completion?.packs ?? []).flatMap((p) => (p.globals ?? []).map((i) => i.label))])
+    const traps: string[] = []
+    for (const snippet of dockerfile.snippets) {
+      play(dockerfile, snippet, {
+        acceptSuggestions: false,
+        service: false,
+        onEnterTrap: (s) => {
+          const offered = s.suggest?.items[s.suggest.selected].label ?? ''
+          if (!own.has(offered)) return
+          const line = s.run.chars.slice(0, s.run.pos).join('').split('\n').pop()
+          traps.push(`${snippet.name}: "${line?.trim()}" offers ${offered}`)
+        },
+      })
+    }
     expect(traps).toEqual([])
   })
 })

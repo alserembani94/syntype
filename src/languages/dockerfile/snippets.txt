@@ -24,10 +24,11 @@ CMD ["python", "report.py"]
 === node-dev.dockerfile
 FROM node:26-alpine
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
+RUN chown node:node /app
 USER node
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci
+COPY --chown=node:node . .
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
 === flask.dockerfile
@@ -64,7 +65,7 @@ FROM debian:trixie-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git \
     && rm -rf /var/lib/apt/lists/*
-WORKDIR /work
+WORKDIR /workspace
 ENTRYPOINT ["/bin/bash"]
 === node-api.dockerfile
 # syntax=docker/dockerfile:1
@@ -93,8 +94,8 @@ CMD ["node", "dist/server.js"]
 FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
