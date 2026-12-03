@@ -19,6 +19,8 @@ Each item has a title, then `added <date> · impact · effort`, then why it matt
 - **One announcer for the app.** added 2026-12-02 · low · M. The race's result is announced through a status region the status bar keeps across runs, because a region that arrives with its words often isn't read. Results' "New personal best" and other one-off announcements could use one always-mounted announcer, so the timing is solved once (review of the ghost, round 2).
 - **Ghost: leftovers from review.** added 2026-12-02 · low · S each. (1) The menu describes each choice in general; it could name the run you'd race ("62 WPM", "ada_l · 118 WPM") once known. (2) Visual states for the off-screen marker, a results screen with a race, and the leader found (`check:visual`, against the seeded server), so acceptance doesn't need a hand-written script. (3) The suggestion list can cover the ghost's box (a hint, so acceptable). (4) The loop keeps running while a run is paused, writing nothing; it could stop until resume.
 
+- **Enter takes only a word that starts with what's typed.** added 2026-12-03 · medium · M. At a line end, smart Enter accepts a fuzzy match (`./src` → `service_healthy`, `secret` → `secrets`), so players must press Esc first: 65 line ends in the languages without a service, 28 in Docker Compose (Known limits). Accept on Enter only when the selected word starts with the typed word (still VS Code-like for completing a prefix), keeping Tab for fuzzy matches. Changes how logs replay: bump `ENGINE_VERSION`, keep the old behaviour in `engineOptions`, add a golden log; count again with the harness's `onEnterTrap`.
+
 ## Waiting on something
 
 - **Compare real usage with the cost simulation.** added 2026-11-29 · medium · M. Once the site has had a few weeks of real traffic, compare Cloudflare's dashboard (Workers requests and CPU per request, D1 rows read and written per day, storage) with the 30-day simulation and cost table in `docs/leaderboard.md` ("Cost and limits"), and update the doc and the limits where real usage differs. Needs the numbers from Atif's Cloudflare account.
@@ -36,6 +38,6 @@ Each item has a title, then `added <date> · impact · effort`, then why it matt
 
 ## Known limits, accepted
 
-- Enter accepts a suggestion when the list offers a different word from the one typed (44 line ends across all snippets on 29 Nov 2026, such as `data` → `dataTaskWithRequest`), as VS Code does; press Esc first for a new line. Where the list only repeats the typed word, Enter makes the new line (`enterAccepts`).
+- Enter accepts a suggestion when the list offers a different word from the one typed (44 line ends across all snippets on 29 Nov 2026, such as `data` → `dataTaskWithRequest`; on 3 Dec 2026, 65 in the languages without a service, 28 of them in Docker Compose, such as `./src` → `service_healthy`), as VS Code does; press Esc first for a new line. Docker Compose's count was accepted by Atif on 3 Dec 2026, with the engine change below to follow. Where the list only repeats the typed word, Enter makes the new line (`enterAccepts`).
 - `cn()` misreads `text-display`, `text-display-sm` and `text-shadow-glow` (`docs/performance.md`); don't override them through `className`.
 - In the single-file artifact, the share dialog's Download (and possibly Share and Copy) are blocked by the artifact's frame. The live site isn't affected.
