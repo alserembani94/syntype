@@ -85,7 +85,7 @@ export function play(
     service: boolean
     aids?: Aids
     typist?: Typist
-    /** Told each time Enter would take a different word, before the player presses Esc instead. */
+    /** Told each time Enter at a typed line break would take a different word, before the player presses Esc instead (not at a line break the editor already inserted, where the list is closed first). */
     onEnterTrap?: (s: TestState) => void
   },
 ) {
