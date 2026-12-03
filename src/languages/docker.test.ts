@@ -43,3 +43,18 @@ describe('Docker Compose suggestions (S10)', () => {
     expect(lang('yaml').completion?.packs).toContain(yamlComposePack)
   })
 })
+
+describe('Dockerfile line ends (acceptance G1)', () => {
+  it('offers no vocabulary word that lengthens a word a line ends with, so Enter there makes the new line', () => {
+    const dockerfile = lang('dockerfile')
+    const vocabulary = (dockerfile.completion?.packs ?? []).flatMap((p) => p.globals ?? []).map((i) => i.label)
+    const traps = dockerfile.snippets.flatMap((s) =>
+      s.code.split('\n').flatMap((line) => {
+        const last = /(\w+)$/.exec(line)?.[1]
+        if (!last) return []
+        return vocabulary.filter((w) => w !== last && w.toLowerCase().startsWith(last.toLowerCase())).map((w) => `${s.name}: "${line.trim()}" offers ${w}`)
+      }),
+    )
+    expect(traps).toEqual([])
+  })
+})
