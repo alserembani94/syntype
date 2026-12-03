@@ -2,6 +2,10 @@
 
 What changed for players, newest first, in their words rather than the code's. The `release` skill adds an entry for every release a player would notice; posts and promo images are drafted from it (the `promo` skill). Internal work (tooling, refactors, checks) stays in the commit history.
 
+## 3 December 2026
+
+- **Dockerfile and Docker Compose.** Two new entries in Data & config: Dockerfiles (multi-stage builds, cache mounts, slim and distroless images, health checks) and Compose files (services with health checks, workers, proxies, secrets and watch).
+
 ## 2 December 2026
 
 - **The ghost is a cat.** The ghost you race is now a cursor with Syncat's ghost on top, in place of the dashed box: easier to follow, and it never covers the code you're about to type.

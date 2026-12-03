@@ -32,6 +32,8 @@ export const ORDER = [
   'assembly',
   'php',
   'yaml',
+  'dockerfile',
+  'docker-compose',
   'postgresql',
   'cobol',
   'brainfuck',

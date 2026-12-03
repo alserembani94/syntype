@@ -25,6 +25,8 @@ Each language's version and style. Its section, indent, line length, what its sn
 | Swift | Swift 6 with Foundation, following Swift's API Design Guidelines: braces on the same line, `let` over `var`, structs and enums first, `guard` for early exits, trailing closures, `switch` cases aligned with `switch` (Xcode's style). async/await, an actor and a task group in three snippets; SwiftUI (`@State`, `@Observable`, `NavigationStack`) in two |
 | Python | Python 3, PEP 8, type hints where natural |
 | YAML | Real configuration files |
+| Dockerfile | Current Dockerfile syntax (BuildKit), following hadolint's rules except pinning apt and apk package versions (DL3008, DL3018): multi-stage builds, pinned base image tags, exec-form `CMD` and `ENTRYPOINT`, a non-root `USER` for images that run a service, `RUN` chains continued with `\` and indented 4 spaces, cache mounts (`RUN --mount=type=cache`), `HEALTHCHECK`, `ARG` and `ENV`. Node, Python, Go, Java, Rust, nginx and small utility images. A file's snippet name ends in `.dockerfile`, as VS Code recognises |
+| Docker Compose | Built on YAML: the current Compose Specification, with no `version:` key; `healthcheck` with `depends_on` and `condition: service_healthy`, named volumes and networks, `secrets`, `profiles`, `develop.watch`, `deploy.resources`. Images pinned to a tag. A file's snippet name ends in `.compose.yaml` |
 | PostgreSQL | Upper-case keywords, one clause per line |
 | COBOL | Fixed format: code from column 8 (Area A), statements from column 12 (Area B), 4 columns per level, nothing past column 72 |
 | Brainfuck | The eight commands; everything else is a comment |
@@ -55,4 +57,5 @@ Enter with the suggestion list open follows VS Code's `acceptSuggestionOnEnter: 
 - **Go:** indented with tabs, as gofmt does; auto-indent skips them and Tab types one.
 - **Rust:** no `'` pair, because of lifetimes.
 - **PHP:** brackets don't auto-close inside strings, so `"{$name}"` types as written; `$` is part of a word.
-- **Framework tracks** (Playwright, Selenium, pytest, LangChain, LangGraph) spread their base language and add only snippets and vocabulary; their snippets must be self-contained (CLAUDE.md, Framework tracks).
+- **Dockerfile:** instructions are keywords; a variable's name in `$NAME` and `${NAME}` is coloured as a key. VS Code's indentation rule (indent after a line ending in `:` or `-`) is for YAML-like content and isn't followed: continuation lines are indented by hand, 4 spaces.
+- **Framework tracks** (Playwright, Selenium, pytest, LangChain, LangGraph, Docker Compose) spread their base language and add only snippets and vocabulary; their snippets must be self-contained (CLAUDE.md, Framework tracks).
