@@ -11,6 +11,14 @@ const format = (name: string, detect: RegExp, keys: string, values = ''): Vocabu
   globals: [...items(keys, 'property'), ...items(values, 'enumMember')],
 })
 
+/** Docker Compose's keys, for a file with a top-level `services:`. The Docker Compose track replaces it with its own. */
+export const composePack = format(
+  'Docker Compose',
+  /^services:/m,
+  'services image build context dockerfile ports volumes environment env_file depends_on restart networks command healthcheck test interval',
+  'always unless-stopped',
+)
+
 export const packs: VocabularyPack[] = [
   format(
     'GitHub Actions',
@@ -18,12 +26,7 @@ export const packs: VocabularyPack[] = [
     'name on push pull_request workflow_dispatch schedule branches tags paths jobs runs-on steps uses with run env strategy matrix needs if permissions outputs timeout-minutes',
     'ubuntu-latest macos-latest windows-latest',
   ),
-  format(
-    'Docker Compose',
-    /^services:/m,
-    'services image build context dockerfile ports volumes environment env_file depends_on restart networks command healthcheck test interval',
-    'always unless-stopped',
-  ),
+  composePack,
   format(
     'Kubernetes',
     /^apiVersion:/m,

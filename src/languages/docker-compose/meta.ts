@@ -5,7 +5,7 @@ export const meta = {
   id: 'docker-compose',
   name: 'Docker Compose',
   category: 'Data & config',
-  aliases: ['compose', 'docker compose', 'compose.yaml'],
+  aliases: ['compose'],
   basedOn: 'YAML',
   extension: 'yaml',
 } satisfies LanguageMeta
