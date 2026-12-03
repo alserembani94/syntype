@@ -1,20 +1,20 @@
 === redis.compose.yaml
 services:
   cache:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     ports:
       - "6379:6379"
 === mailpit.compose.yaml
 services:
   mail:
-    image: axllent/mailpit:v1.21
+    image: axllent/mailpit:v1.34
     ports:
       - "8025:8025"
       - "1025:1025"
 === adminer.compose.yaml
 services:
   adminer:
-    image: adminer:4
+    image: adminer:6
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -35,7 +35,7 @@ services:
       db:
         condition: service_healthy
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_PASSWORD: example
     healthcheck:
@@ -59,7 +59,7 @@ services:
   app:
     image: ghcr.io/acme/app:1.4
   debug:
-    image: nicolaka/netshoot:v0.13
+    image: nicolaka/netshoot:v0.17
     profiles: [debug]
     network_mode: service:app
     command: sleep infinity
@@ -100,7 +100,7 @@ services:
           cpus: "0.5"
           memory: 256M
   queue:
-    image: rabbitmq:4.0-management-alpine
+    image: rabbitmq:4.4-management-alpine
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -108,7 +108,7 @@ services:
 === proxy.compose.yaml
 services:
   proxy:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     ports:
       - "80:80"
     volumes:
@@ -128,7 +128,7 @@ services:
       - front
       - back
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_PASSWORD: example
     networks:
@@ -140,7 +140,7 @@ networks:
 === monitoring.compose.yaml
 services:
   prometheus:
-    image: prom/prometheus:v3.0.1
+    image: prom/prometheus:v3.16.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=15d
@@ -150,7 +150,7 @@ services:
     ports:
       - "9090:9090"
   grafana:
-    image: grafana/grafana:11.4.0
+    image: grafana/grafana:13.3.0
     environment:
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
     secrets:
@@ -170,7 +170,7 @@ secrets:
 === wordpress.compose.yaml
 services:
   wordpress:
-    image: wordpress:6.7-apache
+    image: wordpress:6.9-apache
     restart: unless-stopped
     ports:
       - "8080:80"
@@ -185,7 +185,7 @@ services:
       db:
         condition: service_healthy
   db:
-    image: mariadb:11.4
+    image: mariadb:12.3
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: wordpress
@@ -248,7 +248,7 @@ services:
     networks:
       - back
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: shop
       POSTGRES_USER: shop
@@ -256,7 +256,7 @@ services:
     secrets:
       - db_password
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
       interval: 5s
@@ -265,7 +265,7 @@ services:
     networks:
       - back
   cache:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     networks:
       - back
 
@@ -306,25 +306,25 @@ services:
       db:
         condition: service_healthy
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
     ports:
       - "5432:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 10
   mail:
-    image: axllent/mailpit:v1.21
+    image: axllent/mailpit:v1.34
     ports:
       - "8025:8025"
   adminer:
-    image: adminer:4
+    image: adminer:6
     profiles: [tools]
     ports:
       - "8080:8080"
